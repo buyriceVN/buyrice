@@ -276,7 +276,7 @@ body.bfull{overflow:hidden}
 .gchips .chip{font-size:12px;padding:3px 10px}
 .gbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 14px;border-top:1px solid var(--line2);background:#fbfaf7}
 .gsnd{display:flex;align-items:center;gap:6px;cursor:pointer}
-.gmodebar .chip{font-size:12.5px;padding:4px 11px}.gmodebar .chip:disabled{opacity:.45;cursor:not-allowed}.ghow{flex-basis:100%}
+.ghow{flex-basis:100%}
 .gtest{font-size:12px;padding:3px 10px}.gsndhint{color:#c0392b;flex-basis:100%}
 .gavbar,.gsetbar{border-top:1px solid var(--line2)}
 .gsets{display:flex;gap:6px;flex-wrap:wrap}.gsets .chip{font-size:12.5px;padding:4px 11px}.gsets .chip:disabled{opacity:.45;cursor:default}
@@ -1142,7 +1142,7 @@ function vGame() {
 function buildGame(owner) {
   const el = document.createElement('div'); el.className = 'game';
   el.innerHTML = '<div class="gwrap"><canvas></canvas><div class="gov"></div></div>' +
-    '<div class="gbar gmodebar"><span class="small muted">Cách nhảy:</span><button type="button" class="chip" data-mode="voice">🎤 Đọc đúng từ để nhảy</button><button type="button" class="chip" data-mode="tap">👆 Bấm để nhảy</button><span class="small muted ghow"></span></div>' +
+    '<div class="gbar gmodebar"><span class="small muted ghow"></span></div>' +
     '<div class="gbar"><span class="grow"></span><span class="gspd small"><span class="muted">Tốc độ:</span>' + GAME_SPEEDS.map((v, i) => '<button type="button" class="chip" data-spd="' + i + '">' + v[0] + '</button>').join('') + '</span><label class="small gsnd"><input type="checkbox"> Đọc to từ vừa vượt qua</label><button type="button" class="chip gtest">🔊 Thử tiếng</button><span class="small gsndhint" hidden></span></div>' +
     '<div class="gbar gsetbar"><span class="small muted">Bộ từ:</span><div class="gsets"></div></div>' +
     '<div class="gbar gavbar"><span class="small muted">Nhân vật:</span><div class="gavs">' + AVATARS.map(a => '<button type="button" class="gav" data-av="' + a.id + '" title="' + esc(a.name) + '"><img src="' + a.src + '" alt="' + esc(a.name) + '"></button>').join('') + '</div>' +
@@ -1156,24 +1156,15 @@ function buildGame(owner) {
   paintSpd();
   /* ---- chế độ "đọc đúng từ để nhảy" (nhận dạng giọng nói của trình duyệt) ---- */
   const SRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const LS_MODE = 'dino-mode';
-  let mode = 'tap'; try { mode = localStorage.getItem(LS_MODE) || (SRec ? 'voice' : 'tap'); } catch (e) { }
-  if (!SRec) mode = 'tap';
-  const voice = () => mode === 'voice';
+  const voice = () => true;   // chỉ còn một cách chơi: đọc đúng từ thì cún nhảy
   let rec = null, recOn = false, recWant = false, micDenied = false;
   const mic = { heard: '', heardAt: 0, ok: '', okAt: 0 };
   const paintMode = () => {
-    el.querySelectorAll('[data-mode]').forEach(b => { b.classList.toggle('on', b.dataset.mode === mode); if (b.dataset.mode === 'voice' && !SRec) { b.disabled = true; b.title = 'Trình duyệt này chưa hỗ trợ nhận giọng nói. Hãy dùng Chrome (máy tính/Android) hoặc Safari (iPhone).'; } });
-    el.querySelector('.ghow').innerHTML = voice()
-      ? 'Từ nào tới gần thì <b>đọc to từ đó</b>, cún sẽ tự nhảy qua. Đọc sai hoặc chưa kịp: mất 1 ❤️ (có 3 ❤️).'
-      : (SRec ? '' : 'Trình duyệt này chưa nghe được giọng nói (hãy mở bằng Chrome/Safari). ') + 'Nhảy: <b>Space</b> / <b>↑</b> hoặc chạm · Bấm thêm lần nữa khi đang bay để nhảy cao hơn · Rơi nhanh: <b>↓</b>';
-    snd.disabled = voice(); snd.closest('label').title = voice() ? 'Ở chế độ đọc, game không tự đọc từ để micro không nghe nhầm.' : '';
+    el.querySelector('.ghow').innerHTML = SRec
+      ? '🎤 Từ nào tới gần thì <b>đọc to từ đó</b>, đọc đúng là cún nhảy qua. Đọc sai hoặc chưa kịp: mất 1 ❤️ (có 3 ❤️).'
+      : '⚠️ Trình duyệt này chưa nghe được giọng nói nên chưa chơi được. Hãy mở trang bằng <b>Chrome</b> (máy tính/Android) hoặc <b>Safari</b> (iPhone).';
+    snd.checked = false; snd.closest('label').style.display = 'none';
   };
-  el.querySelector('.gmodebar').addEventListener('click', e => {
-    const b = e.target.closest('[data-mode]'); if (!b || b.disabled) return; b.blur();
-    if (g.state === 'play') { toast('Đổi cách nhảy sau khi kết thúc lượt chơi nhé.'); return; }
-    mode = b.dataset.mode; try { localStorage.setItem(LS_MODE, mode); } catch (e2) { } micDenied = false; paintMode(); if (g.state === 'ready') menu();
-  });
   const normW = t => String(t || '').toLowerCase().replace(/[’`]/g, "'").replace(/[^a-z0-9' ]+/g, ' ').replace(/'/g, '').trim().split(/\s+/).filter(Boolean);
   function lev(a, b) { const m = a.length, n = b.length; if (!m) return n; if (!n) return m; let prev = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const cur = [i]; for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; } return prev[n]; }
   const close = (h, t) => h === t || (t.length >= 4 && 1 - lev(h, t) / Math.max(h.length, t.length) >= 0.75) || (t.length >= 3 && h.replace(/s$/, '') === t.replace(/s$/, ''));
@@ -1193,7 +1184,7 @@ function buildGame(owner) {
     try {
       rec = new SRec(); rec.lang = 'en-US'; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 5;
       rec.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) onHeard([...e.results[i]].map(a => a.transcript)); };
-      rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { micDenied = true; recWant = false; mode = 'tap'; paintMode(); toast('Trình duyệt chưa cho dùng micro nên game chuyển sang “👆 Bấm để nhảy”. Muốn đọc để nhảy: cho phép micro cho trang này rồi chọn lại “🎤 Đọc đúng từ để nhảy”.'); } };
+      rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { micDenied = true; recWant = false; micBlocked(); } };
       rec.onend = () => { recOn = false; if (recWant && g.state === 'play' && voice()) setTimeout(() => { if (recWant && !recOn && g.state === 'play') micStart(); }, 120); };
       rec.start(); recOn = true;
     } catch (e) { recOn = false; }
@@ -1408,15 +1399,19 @@ function buildGame(owner) {
   function kick() { if (!raf) { lastTs = 0; raf = requestAnimationFrame(loop); } }
   function chips(list) { const seen = new Set(); return list.filter(w => { const k2 = w.text.toLowerCase(); if (seen.has(k2)) return false; seen.add(k2); return true; }).slice(-40).map(w => '<button class="chip" data-act="speak" data-t="' + esc(w.text) + '" title="' + esc(w.meaning || '') + '">' + esc(w.text) + (w.meaning ? ' <span class="muted">· ' + esc(w.meaning) + '</span>' : '') + '</button>').join(''); }
   function showOv(html) { ov.innerHTML = html; ov.hidden = !html; }
+  function micBlocked() {
+    if (g.state !== 'play') return; g.state = 'ready'; micStop();
+    showOv('<div class="gcard"><div class="gtitle">Cần bật micro 🎤</div><p>Game cần nghe em đọc nên phải được dùng micro.</p><p class="small muted">Bấm vào biểu tượng 🔒 / “aA” cạnh địa chỉ trang → cho phép <b>Micro</b>, rồi bấm Thử lại.</p><button class="btn pri" data-g="start">' + ICON.play + 'Thử lại</button></div>');
+  }
   function menu() {
     loadWords();
     showOv('<div class="gcard"><div class="gtitle">Cún con học từ</div>' + (voice()
-      ? '<p>🎤 <b>Đọc to và đúng</b> từ trên chướng ngại vật đang tới gần, cún sẽ tự nhảy qua. Em có 3 ❤️, đọc sai hoặc chưa kịp thì mất 1 ❤️.</p><p class="small muted">Khi bấm Bắt đầu, trình duyệt sẽ xin quyền dùng micro: chọn <b>Cho phép</b>. Nên chơi ở chỗ yên tĩnh, đọc rõ từng từ.</p>'
-      : '<p>Mỗi chướng ngại vật lớn mang một từ em đã học. Nhảy qua để “thu” từ, va vào thì xem lại nghĩa của từ đó. Cẩn thận cả những hòn đá nhỏ ở giữa nhé!</p>') +
+      ? '<p>🎤 <b>Đọc to, đúng</b> từ đang tới gần là cún nhảy qua. Em có 3 ❤️.</p><p class="small muted">Trình duyệt hỏi micro thì chọn <b>Cho phép</b>.</p>'
+      : '') +
       '<p class="small muted">' + (g.sample ? 'Các folder chưa có từ nên đang dùng vài từ mẫu.' : g.words.length + ' từ / cụm từ trong folder <b>' + g.setNames.map(esc).join(', ') + '</b> sẽ xuất hiện ngẫu nhiên.') + (best ? ' · Kỷ lục: ' + Math.floor(best) : '') + '</p>' +
-      '<button class="btn pri" data-g="start">' + ICON.play + 'Bắt đầu</button><div class="small muted" style="margin-top:10px">' + (voice() ? 'Muốn bấm để nhảy thì chọn “👆 Bấm để nhảy” bên dưới' : 'Nhấn Space hoặc chạm để nhảy, bấm 2 lần để nhảy cao hơn') + ' · Chọn bộ từ, tốc độ và nhân vật ở bên dưới</div></div>');
+      (SRec ? '<button class="btn pri" data-g="start">' + ICON.play + 'Bắt đầu</button>' : '<p style="color:#c0392b"><b>Trình duyệt này chưa nghe được giọng nói.</b> Hãy mở trang bằng Chrome (máy tính/Android) hoặc Safari (iPhone) để chơi.</p>') + '</div>');
   }
-  function start() { reset(); g.state = 'play'; showOv(''); try { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); } catch (e) { } kick(); if (voice()) { micDenied = false; micStart(); } else jump(); }
+  function start() { reset(); g.state = 'play'; showOv(''); try { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); } catch (e) { } if (!SRec) { g.state = 'ready'; menu(); return; } kick(); micDenied = false; micStart(); }
   function pause() { if (g.state !== 'play') return; g.state = 'pause'; micStop(); showOv('<div class="gcard sm"><div class="gtitle">Tạm dừng</div><button class="btn pri" data-g="resume">' + ICON.play + 'Chơi tiếp</button></div>'); }
   function resume() { g.state = 'play'; showOv(''); kick(); if (voice()) micStart(); }
   function over(o) {
@@ -1446,7 +1441,7 @@ function buildGame(owner) {
     if (!dino.jumping) { dino.jumping = true; dino.jumps = 1; dino.vy = -11.6; return; }
     if (dino.jumps < 2) { dino.jumps = 2; dino.vy = -Math.sqrt(2 * 0.62 * Math.max(30, dino.y - 34)); dino.flip = Math.PI * 2; }  // nhảy kép: bay cao hơn và lộn một vòng
   }
-  function act() { if (g.state === 'play') { if (voice()) { if (!recOn) { micDenied = false; micStart(); } return; } jump(); } else if (g.state === 'ready') start(); else if (g.state === 'pause') resume(); else if (g.state === 'over' && Date.now() - g.overAt > 500) start(); }
+  function act() { if (g.state === 'play') { if (!recOn) { micDenied = false; micStart(); } return; } else if (g.state === 'ready') start(); else if (g.state === 'pause') resume(); else if (g.state === 'over' && Date.now() - g.overAt > 500) start(); }
   ov.addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; e.stopPropagation(); const v = b.dataset.g; if (v === 'start') start(); else if (v === 'resume') resume(); });
   el.querySelector('.gwrap').addEventListener('pointerdown', e => { if (e.target.closest('.gov') && g.state !== 'play') return; e.preventDefault(); act(); });
   const typing = t => t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);

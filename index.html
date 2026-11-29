@@ -276,6 +276,7 @@ body.bfull{overflow:hidden}
 .gchips .chip{font-size:12px;padding:3px 10px}
 .gbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 14px;border-top:1px solid var(--line2);background:#fbfaf7}
 .gsnd{display:flex;align-items:center;gap:6px;cursor:pointer}
+.gmodebar .chip{font-size:12.5px;padding:4px 11px}.gmodebar .chip:disabled{opacity:.45;cursor:not-allowed}.ghow{flex-basis:100%}
 .gtest{font-size:12px;padding:3px 10px}.gsndhint{color:#c0392b;flex-basis:100%}
 .gavbar,.gsetbar{border-top:1px solid var(--line2)}
 .gsets{display:flex;gap:6px;flex-wrap:wrap}.gsets .chip{font-size:12.5px;padding:4px 11px}.gsets .chip:disabled{opacity:.45;cursor:default}
@@ -1141,7 +1142,8 @@ function vGame() {
 function buildGame(owner) {
   const el = document.createElement('div'); el.className = 'game';
   el.innerHTML = '<div class="gwrap"><canvas></canvas><div class="gov"></div></div>' +
-    '<div class="gbar"><span class="small muted">Nhảy: <b>Space</b> / <b>↑</b> hoặc chạm · Bấm thêm lần nữa khi đang bay để <b>nhảy cao hơn</b> · Rơi nhanh: <b>↓</b></span><span class="grow"></span><span class="gspd small"><span class="muted">Tốc độ:</span>' + GAME_SPEEDS.map((v, i) => '<button type="button" class="chip" data-spd="' + i + '">' + v[0] + '</button>').join('') + '</span><label class="small gsnd"><input type="checkbox"> Đọc to từ vừa vượt qua</label><button type="button" class="chip gtest">🔊 Thử tiếng</button><span class="small gsndhint" hidden></span></div>' +
+    '<div class="gbar gmodebar"><span class="small muted">Cách nhảy:</span><button type="button" class="chip" data-mode="voice">🎤 Đọc đúng từ để nhảy</button><button type="button" class="chip" data-mode="tap">👆 Bấm để nhảy</button><span class="small muted ghow"></span></div>' +
+    '<div class="gbar"><span class="grow"></span><span class="gspd small"><span class="muted">Tốc độ:</span>' + GAME_SPEEDS.map((v, i) => '<button type="button" class="chip" data-spd="' + i + '">' + v[0] + '</button>').join('') + '</span><label class="small gsnd"><input type="checkbox"> Đọc to từ vừa vượt qua</label><button type="button" class="chip gtest">🔊 Thử tiếng</button><span class="small gsndhint" hidden></span></div>' +
     '<div class="gbar gsetbar"><span class="small muted">Bộ từ:</span><div class="gsets"></div></div>' +
     '<div class="gbar gavbar"><span class="small muted">Nhân vật:</span><div class="gavs">' + AVATARS.map(a => '<button type="button" class="gav" data-av="' + a.id + '" title="' + esc(a.name) + '"><img src="' + a.src + '" alt="' + esc(a.name) + '"></button>').join('') + '</div>' +
     '<input class="inp gl" maxlength="32" placeholder="Chữ trên đầu nhân vật…" aria-label="Chữ trên đầu nhân vật"><span class="grow"></span><span class="small muted gcred">Hình cún: © Nudaeng</span></div>';
@@ -1152,6 +1154,52 @@ function buildGame(owner) {
   const paintSpd = () => el.querySelectorAll('[data-spd]').forEach(b => b.classList.toggle('on', +b.dataset.spd === spd));
   el.querySelector('.gspd').addEventListener('click', e => { const b = e.target.closest('[data-spd]'); if (!b) return; spd = +b.dataset.spd; try { localStorage.setItem(LS_SPD, String(spd)); } catch (e2) { } paintSpd(); b.blur(); });
   paintSpd();
+  /* ---- chế độ "đọc đúng từ để nhảy" (nhận dạng giọng nói của trình duyệt) ---- */
+  const SRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const LS_MODE = 'dino-mode';
+  let mode = 'tap'; try { mode = localStorage.getItem(LS_MODE) || (SRec ? 'voice' : 'tap'); } catch (e) { }
+  if (!SRec) mode = 'tap';
+  const voice = () => mode === 'voice';
+  let rec = null, recOn = false, recWant = false, micDenied = false;
+  const mic = { heard: '', heardAt: 0, ok: '', okAt: 0 };
+  const paintMode = () => {
+    el.querySelectorAll('[data-mode]').forEach(b => { b.classList.toggle('on', b.dataset.mode === mode); if (b.dataset.mode === 'voice' && !SRec) { b.disabled = true; b.title = 'Trình duyệt này chưa hỗ trợ nhận giọng nói. Hãy dùng Chrome (máy tính/Android) hoặc Safari (iPhone).'; } });
+    el.querySelector('.ghow').innerHTML = voice()
+      ? 'Từ nào tới gần thì <b>đọc to từ đó</b>, cún sẽ tự nhảy qua. Đọc sai hoặc chưa kịp: mất 1 ❤️ (có 3 ❤️).'
+      : (SRec ? '' : 'Trình duyệt này chưa nghe được giọng nói (hãy mở bằng Chrome/Safari). ') + 'Nhảy: <b>Space</b> / <b>↑</b> hoặc chạm · Bấm thêm lần nữa khi đang bay để nhảy cao hơn · Rơi nhanh: <b>↓</b>';
+    snd.disabled = voice(); snd.closest('label').title = voice() ? 'Ở chế độ đọc, game không tự đọc từ để micro không nghe nhầm.' : '';
+  };
+  el.querySelector('.gmodebar').addEventListener('click', e => {
+    const b = e.target.closest('[data-mode]'); if (!b || b.disabled) return; b.blur();
+    if (g.state === 'play') { toast('Đổi cách nhảy sau khi kết thúc lượt chơi nhé.'); return; }
+    mode = b.dataset.mode; try { localStorage.setItem(LS_MODE, mode); } catch (e2) { } micDenied = false; paintMode(); if (g.state === 'ready') menu();
+  });
+  const normW = t => String(t || '').toLowerCase().replace(/[’`]/g, "'").replace(/[^a-z0-9' ]+/g, ' ').replace(/'/g, '').trim().split(/\s+/).filter(Boolean);
+  function lev(a, b) { const m = a.length, n = b.length; if (!m) return n; if (!n) return m; let prev = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const cur = [i]; for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; } return prev[n]; }
+  const close = (h, t) => h === t || (t.length >= 4 && 1 - lev(h, t) / Math.max(h.length, t.length) >= 0.75) || (t.length >= 3 && h.replace(/s$/, '') === t.replace(/s$/, ''));
+  function saidIt(alts, target) {
+    const tw = normW(target); if (!tw.length) return false;
+    return alts.some(a => { const hw = normW(a); if (!hw.length) return false; if (hw.join('') === tw.join('')) return true; const hit = tw.filter(t => hw.some(h => close(h, t))).length; return hit / tw.length >= (tw.length === 1 ? 1 : 0.67); });
+  }
+  function onHeard(alts) {
+    mic.heard = alts[0] || ''; mic.heardAt = performance.now();
+    if (g.state !== 'play' || !voice()) return;
+    const cand = g.obs.filter(o => o.word && !o.passed && !o.cleared).sort((a, b) => a.x - b.x).slice(0, 2);
+    for (const o of cand) if (saidIt(alts, o.word.text)) { o.cleared = true; mic.ok = o.word.text + (o.word.meaning ? ' — ' + o.word.meaning : ''); mic.okAt = performance.now(); g.read = (g.read || 0) + 1; break; }
+  }
+  function micStart() {
+    if (!SRec || recOn || micDenied) return;
+    recWant = true;
+    try {
+      rec = new SRec(); rec.lang = 'en-US'; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 5;
+      rec.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) onHeard([...e.results[i]].map(a => a.transcript)); };
+      rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { micDenied = true; recWant = false; mode = 'tap'; paintMode(); toast('Trình duyệt chưa cho dùng micro nên game chuyển sang “👆 Bấm để nhảy”. Muốn đọc để nhảy: cho phép micro cho trang này rồi chọn lại “🎤 Đọc đúng từ để nhảy”.'); } };
+      rec.onend = () => { recOn = false; if (recWant && g.state === 'play' && voice()) setTimeout(() => { if (recWant && !recOn && g.state === 'play') micStart(); }, 120); };
+      rec.start(); recOn = true;
+    } catch (e) { recOn = false; }
+  }
+  function micStop() { recWant = false; try { if (rec) rec.abort(); } catch (e) { } recOn = false; }
+  paintMode();
   const LS_AV = 'dino-avatar-' + owner, LS_LB = 'dino-label-' + owner + '-';
   let av = AVATARS[0]; try { av = AVATARS.find(a => a.id === localStorage.getItem(LS_AV)) || AVATARS[0]; } catch (e) { }
   const lbIn = el.querySelector('.gl');
@@ -1213,20 +1261,20 @@ function buildGame(owner) {
   function spawn() {
     const w = nextWord(); const tw = tagW(w.text);
     let o;
-    if (g.score > 250 && Math.random() < 0.28) { const high = Math.random() < 0.4; o = { kind: 'bird', w: 42, h: 28, y: high ? GROUND - 104 : GROUND - 34, high }; }
+    if (g.score > 250 && Math.random() < 0.28) { const high = !voice() && Math.random() < 0.4; o = { kind: 'bird', w: 42, h: 28, y: high ? GROUND - 104 : GROUND - 34, high }; }
     else { const n = g.score > 120 && Math.random() < 0.35 ? (Math.random() < 0.5 ? 2 : 3) : 1; const ch = 34 + Math.random() * 18; o = { kind: 'cactus', n, w: n * 20 + (n - 1) * 4, h: ch, y: GROUND - ch }; }
     o.x = W + 20; o.word = w; o.tw = tw; o.passed = false; o.flap = 0;
     g.obs.push(o); g.lastBig = o;
     const air = 38 * g.speed;  // quãng đường bay được trong 1 lần nhảy
-    const gap = Math.max(air * (6.9 + Math.random() * 2.4), tw / 2 + 300 + o.w, 1080);   // giãn khoảng cách để kịp đọc từ trước khi từ mới tới (~4,5–6 giây)
+    const gap = voice() ? Math.max(air * (5.4 + Math.random() * 1.6), tw / 2 + 300 + o.w, 860) : Math.max(air * (6.9 + Math.random() * 2.4), tw / 2 + 300 + o.w, 1080);   // giãn khoảng cách để kịp đọc từ trước khi từ mới tới (~4,5–6 giây)
     g.nextGap = gap;
-    if (Math.random() < 0.75) {
+    if (!voice() && Math.random() < 0.75) {
       const sw = 14 + Math.random() * 9, sh = 10 + Math.random() * 7;
       g.obs.push({ kind: 'stone', w: sw, h: sh, y: GROUND - sh, x: o.x + o.w + (gap - o.w) / 2 - sw / 2 + (Math.random() - 0.5) * air * 0.3, tw: 0, passed: false, seed: Math.random() });
     }
   }
   function reset() {
-    loadWords(); g.lastBig = null; g.score = 0; g.speed = 6.2 * sf; g.t = 0; g.obs = []; g.floats = []; g.passed = []; g.hit = null; g.nextGap = 120; g.run = 0;
+    loadWords(); g.lastBig = null; g.score = 0; g.speed = 6.2 * sf; g.t = 0; g.obs = []; g.floats = []; g.passed = []; g.hit = null; g.nextGap = 120; g.run = 0; g.hearts = 3; g.read = 0; g.missed = []; g.hurt = 0; mic.heard = ''; mic.ok = '';
     g.clouds = [0, 1, 2].map(i => ({ x: 120 + i * 300 + Math.random() * 100, y: 30 + Math.random() * 60 }));
     Object.assign(dino, { y: GROUND - DH, vy: 0, duck: false, jumping: false, jumps: 0, flip: 0 });
   }
@@ -1268,14 +1316,37 @@ function buildGame(owner) {
     ctx.fillStyle = '#fff'; ctx.fillRect(o.x + 33, o.y + 8, 3, 3);
   }
   function drawTag(o) {
-    const cx = o.x + o.w / 2, ty = o.y - 36, w = o.tw, x = cx - w / 2;
+    const cx = o.x + o.w / 2, ty = o.y - 36, w = o.tw, x = cx - w / 2, act = voice() && o === activeObs();
     ctx.strokeStyle = '#b8b2a6'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(cx, ty + 26); ctx.lineTo(cx, o.y); ctx.stroke();
-    ctx.fillStyle = o.passed ? '#e7f3e2' : '#fff'; rr(x, ty, w, 26, 8);
-    ctx.strokeStyle = o.passed ? '#7fb36a' : '#2d2a26'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.fillStyle = o.missed ? '#fdecea' : (o.passed || o.cleared) ? '#e7f3e2' : act ? '#fff6d6' : '#fff'; rr(x, ty, w, 26, 8);
+    ctx.strokeStyle = o.missed ? '#d63031' : (o.passed || o.cleared) ? '#7fb36a' : act ? '#e0a100' : '#2d2a26'; ctx.lineWidth = act ? 2.6 : 1.6; ctx.stroke();
     ctx.fillStyle = '#2d2a26'; ctx.font = font(600, 16); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(o.word.text, cx, ty + 13.5); ctx.textAlign = 'left';
   }
+  function activeObs() { let a = null; for (const o of g.obs) if (o.word && !o.passed && !o.cleared && (!a || o.x < a.x)) a = o; return a; }
+  function drawVoiceHud() {
+    const now = performance.now();
+    // ❤️ còn lại
+    ctx.textBaseline = 'top'; ctx.textAlign = 'left'; ctx.font = font(600, 18); ctx.fillText('❤️'.repeat(Math.max(0, g.hearts)) + '🤍'.repeat(Math.max(0, 3 - g.hearts)), 14, 12);
+    // micro
+    ctx.font = font(600, 12.5); ctx.fillStyle = recOn ? '#d63031' : '#9a948a';
+    ctx.fillText(recOn ? '● Đang nghe…' : micDenied ? '🎤 Micro bị chặn' : '🎤 Micro tắt – chạm để bật', 14, 38);
+    // từ cần đọc
+    const a = activeObs();
+    if (a && g.state === 'play') {
+      const w = a.word, line1 = '🎤 Đọc: ' + w.text, line2 = (w.ipa || '') + (w.meaning ? (w.ipa ? '  ·  ' : '') + w.meaning : '');
+      ctx.font = font(800, 24); const w1 = ctx.measureText(line1).width; ctx.font = font(500, 14); const w2 = ctx.measureText(line2).width;
+      const bw = Math.min(W - 40, Math.max(w1, w2) + 36), bx = W / 2 - bw / 2, by = 60;
+      ctx.fillStyle = 'rgba(255,246,214,.96)'; rr(bx, by, bw, line2 ? 62 : 42, 14); ctx.strokeStyle = '#e0a100'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.textAlign = 'center'; ctx.fillStyle = '#2d2a26'; ctx.font = font(800, 24); ctx.fillText(line1, W / 2, by + 8, bw - 20);
+      if (line2) { ctx.font = font(500, 14); ctx.fillStyle = '#6b6b6b'; ctx.fillText(line2, W / 2, by + 40, bw - 20); }
+    }
+    // em vừa nói
+    if (mic.heard && now - mic.heardAt < 2500) { ctx.textAlign = 'center'; ctx.font = font(500, 13); ctx.fillStyle = '#6b6b6b'; ctx.fillText('Nghe được: “' + mic.heard.trim().slice(0, 60) + '”', W / 2, 130); }
+    if (mic.ok && now - mic.okAt < 1600) { ctx.textAlign = 'center'; ctx.font = font(800, 20); ctx.fillStyle = '#2e7d32'; ctx.fillText('✓ Chuẩn rồi!  ' + mic.ok, W / 2, 152, W - 40); }
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  }
   function draw() {
-    ctx.fillStyle = '#fbfaf6'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = g.hurt > 0 ? 'rgba(253,236,234,1)' : '#fbfaf6'; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = '#e6e2d9'; g.clouds.forEach(c => { rr(c.x, c.y, 54, 14, 7); rr(c.x + 12, c.y - 8, 26, 14, 7); });
     ctx.fillStyle = '#7a756b'; ctx.fillRect(0, GROUND, W, 1.5);
     ctx.fillStyle = '#c9c3b7'; for (let x = -((g.groundX) % 46); x < W; x += 46) { ctx.fillRect(x, GROUND + 7, 9, 1.5); ctx.fillRect(x + 23, GROUND + 14, 4, 1.5); }
@@ -1287,10 +1358,11 @@ function buildGame(owner) {
     ctx.fillStyle = '#9a948a'; ctx.font = font(500, 13); ctx.fillText('Từ đã vượt: ' + g.passed.length, W - 16, 36); ctx.textAlign = 'left';
     g.floats.forEach(f => {
       const a = Math.max(0, Math.min(1, f.life / 40)); ctx.globalAlpha = a; ctx.font = font(600, 17); const txt = '✓ ' + f.w.text + (f.w.meaning ? ' — ' + f.w.meaning : '');
-      const tw = Math.min(W - 40, ctx.measureText(txt).width + 26), x = Math.max(16, Math.min(W - tw - 16, W / 2 - tw / 2)), y = 52 - (90 - f.life) * 0.15;
+      const tw = Math.min(W - 40, ctx.measureText(txt).width + 26), x = Math.max(16, Math.min(W - tw - 16, W / 2 - tw / 2)), y = (voice() ? 176 : 52) - (90 - f.life) * 0.15;
       ctx.fillStyle = '#2f6d3a'; rr(x, y, tw, 30, 15); ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x + 13, y + 15, tw - 26); ctx.globalAlpha = 1;
     });
     ctx.textBaseline = 'alphabetic';
+    if (voice() && g.state !== 'ready') drawVoiceHud();
   }
   const hits = (o) => {
     const duck = dino.duck && !dino.jumping;
@@ -1299,7 +1371,12 @@ function buildGame(owner) {
     return dx < ox + ow && dx + dw > ox && dy < oy + oh && dy + dh > oy;
   };
   function step(f) {
-    g.t += f; g.speed = GAME_SPEEDS[spd][1] * sf * Math.min(13.5, 6.2 + g.t * 0.0013);
+    g.t += f; g.speed = GAME_SPEEDS[spd][1] * sf * Math.min(13.5, 6.2 + g.t * 0.0013) * (voice() ? 0.72 : 1);
+    if (g.hurt > 0) g.hurt -= f;
+    if (voice()) {  // đọc đúng rồi thì cún tự nhảy đúng lúc
+      const DWv = aw();
+      for (const o of g.obs) if (o.word && o.cleared && !o.jumped && !o.passed) { const dist = o.x - (dino.x + DWv * 0.85); if (dist < g.speed * 13 + 6) { o.jumped = true; if (!dino.jumping) jump(); } }
+    }
     g.score += g.speed * f * 0.03 / sf; g.groundX += g.speed * f;
     g.clouds.forEach(c => { c.x -= g.speed * f * 0.2; if (c.x < -70) { c.x = W + Math.random() * 200; c.y = 26 + Math.random() * 70; } });
     if (dino.jumping) { dino.vy += (dino.duck ? 2.2 : 0.62) * f; dino.y += dino.vy * f; if (dino.y >= GROUND - DH) { dino.y = GROUND - DH; dino.vy = 0; dino.jumping = false; dino.jumps = 0; dino.flip = 0; } }
@@ -1309,8 +1386,15 @@ function buildGame(owner) {
     g.run = (g.run || 0) + g.speed * f;   // quãng đường đã chạy kể từ từ trước (không phụ thuộc chướng ngại vật còn trên màn hình hay không)
     if (!g.lastBig || g.run >= g.nextGap) { g.run = 0; spawn(); }
     for (const o of g.obs) {
-      if (!o.passed && o.x + o.w < dino.x + 10) { o.passed = true; if (!o.word) continue; g.passed.push(o.word); g.floats.push({ w: o.word, life: 90 }); if (g.floats.length > 1) g.floats.shift(); if (snd.checked) sayText(o.word.text, { rate: 1.0 }); }
-      if (!o.passed && hits(o)) { over(o); return; }
+      if (!o.passed && o.x + o.w < dino.x + 10) { o.passed = true; if (!o.word || o.missed) continue; g.passed.push(o.word); if (!voice()) { g.floats.push({ w: o.word, life: 90 }); if (g.floats.length > 1) g.floats.shift(); } if (snd.checked && !voice()) sayText(o.word.text, { rate: 1.0 }); }
+      if (!o.passed && hits(o)) {
+        if (voice() && o.word && !o.missed) {   // chế độ đọc: mất 1 tim, cún đi xuyên qua
+          o.missed = true; g.hearts--; g.hurt = 18; g.missed.push(o.word);
+          if (g.hearts <= 0) { over(o); return; }
+          continue;
+        }
+        if (!(voice() && o.missed)) { over(o); return; }
+      }
     }
     g.obs = g.obs.filter(o => o.x + Math.max(o.w, o.tw / 2 + o.w / 2) > -10);
     g.floats.forEach(f2 => f2.life -= f); g.floats = g.floats.filter(f2 => f2.life > 0);
@@ -1326,15 +1410,17 @@ function buildGame(owner) {
   function showOv(html) { ov.innerHTML = html; ov.hidden = !html; }
   function menu() {
     loadWords();
-    showOv('<div class="gcard"><div class="gtitle">Cún con học từ</div><p>Mỗi chướng ngại vật lớn mang một từ em đã học. Nhảy qua để “thu” từ, va vào thì xem lại nghĩa của từ đó. Cẩn thận cả những hòn đá nhỏ ở giữa nhé!</p>' +
+    showOv('<div class="gcard"><div class="gtitle">Cún con học từ</div>' + (voice()
+      ? '<p>🎤 <b>Đọc to và đúng</b> từ trên chướng ngại vật đang tới gần, cún sẽ tự nhảy qua. Em có 3 ❤️, đọc sai hoặc chưa kịp thì mất 1 ❤️.</p><p class="small muted">Khi bấm Bắt đầu, trình duyệt sẽ xin quyền dùng micro: chọn <b>Cho phép</b>. Nên chơi ở chỗ yên tĩnh, đọc rõ từng từ.</p>'
+      : '<p>Mỗi chướng ngại vật lớn mang một từ em đã học. Nhảy qua để “thu” từ, va vào thì xem lại nghĩa của từ đó. Cẩn thận cả những hòn đá nhỏ ở giữa nhé!</p>') +
       '<p class="small muted">' + (g.sample ? 'Các folder chưa có từ nên đang dùng vài từ mẫu.' : g.words.length + ' từ / cụm từ trong folder <b>' + g.setNames.map(esc).join(', ') + '</b> sẽ xuất hiện ngẫu nhiên.') + (best ? ' · Kỷ lục: ' + Math.floor(best) : '') + '</p>' +
-      '<button class="btn pri" data-g="start">' + ICON.play + 'Bắt đầu</button><div class="small muted" style="margin-top:10px">Nhấn Space hoặc chạm để nhảy, bấm 2 lần để nhảy cao hơn · Chọn bộ từ, tốc độ và nhân vật ở bên dưới</div></div>');
+      '<button class="btn pri" data-g="start">' + ICON.play + 'Bắt đầu</button><div class="small muted" style="margin-top:10px">' + (voice() ? 'Muốn bấm để nhảy thì chọn “👆 Bấm để nhảy” bên dưới' : 'Nhấn Space hoặc chạm để nhảy, bấm 2 lần để nhảy cao hơn') + ' · Chọn bộ từ, tốc độ và nhân vật ở bên dưới</div></div>');
   }
-  function start() { reset(); g.state = 'play'; showOv(''); try { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); } catch (e) { } kick(); jump(); }
-  function pause() { if (g.state !== 'play') return; g.state = 'pause'; showOv('<div class="gcard sm"><div class="gtitle">Tạm dừng</div><button class="btn pri" data-g="resume">' + ICON.play + 'Chơi tiếp</button></div>'); }
-  function resume() { g.state = 'play'; showOv(''); kick(); }
+  function start() { reset(); g.state = 'play'; showOv(''); try { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); } catch (e) { } kick(); if (voice()) { micDenied = false; micStart(); } else jump(); }
+  function pause() { if (g.state !== 'play') return; g.state = 'pause'; micStop(); showOv('<div class="gcard sm"><div class="gtitle">Tạm dừng</div><button class="btn pri" data-g="resume">' + ICON.play + 'Chơi tiếp</button></div>'); }
+  function resume() { g.state = 'play'; showOv(''); kick(); if (voice()) micStart(); }
   function over(o) {
-    g.state = 'over'; g.hit = o.word; g.overAt = Date.now();
+    g.state = 'over'; g.hit = o.word; g.overAt = Date.now(); micStop();
     const newBest = g.score > best; if (newBest) { best = g.score; try { localStorage.setItem(LS_BEST, String(Math.floor(best))); } catch (e) { } }
     const w = o.word;
     if (!w) {
@@ -1343,13 +1429,14 @@ function buildGame(owner) {
         (g.passed.length ? '<div class="gchips">' + chips(g.passed) + '</div>' : '') + '<button class="btn pri" data-g="start">' + ICON.play + 'Chơi lại</button></div>');
       draw(); return;
     }
-    showOv('<div class="gcard"><div class="small muted">Em vừa va vào từ</div>' +
+    showOv('<div class="gcard"><div class="small muted">' + (voice() ? 'Hết ❤️ ở từ' : 'Em vừa va vào từ') + '</div>' +
       '<div class="ghit">' + esc(w.text) + ' <button class="spk" data-act="speak" data-t="' + esc(w.text) + '" title="Nghe phát âm">' + ICON.sound + '</button></div>' +
       (w.ipa || w.pos ? '<div class="ipa">' + (w.pos ? '<span class="wpos">' + esc(w.pos) + '</span>' : '') + esc(w.ipa || '') + '</div>' : '') +
       (w.meaning ? '<div class="gmean">' + esc(w.meaning) + '</div>' : '') +
       (w.example ? '<div class="ex">“' + esc(w.example) + '”</div>' : '') +
-      '<div class="gscore">' + (newBest ? '🎉 Kỷ lục mới: ' : 'Điểm: ') + Math.floor(g.score) + (newBest ? '' : ' · Kỷ lục: ' + Math.floor(best)) + ' · Vượt qua ' + g.passed.length + ' từ</div>' +
-      (g.passed.length ? '<div class="gchips">' + chips(g.passed) + '</div>' : '') +
+      '<div class="gscore">' + (newBest ? '🎉 Kỷ lục mới: ' : 'Điểm: ') + Math.floor(g.score) + (newBest ? '' : ' · Kỷ lục: ' + Math.floor(best)) + ' · ' + (voice() ? 'Đọc đúng ' + (g.read || 0) + ' từ' : 'Vượt qua ' + g.passed.length + ' từ') + '</div>' +
+      (voice() && g.missed.length ? '<div class="small muted" style="margin-bottom:4px">Từ cần luyện đọc lại (bấm để nghe):</div><div class="gchips">' + chips(g.missed) + '</div>' : '') +
+      (!voice() && g.passed.length ? '<div class="gchips">' + chips(g.passed) + '</div>' : '') +
       '<button class="btn pri" data-g="start">' + ICON.play + 'Chơi lại</button></div>');
     draw();
     if (snd.checked) sayText(w.text);
@@ -1359,7 +1446,7 @@ function buildGame(owner) {
     if (!dino.jumping) { dino.jumping = true; dino.jumps = 1; dino.vy = -11.6; return; }
     if (dino.jumps < 2) { dino.jumps = 2; dino.vy = -Math.sqrt(2 * 0.62 * Math.max(30, dino.y - 34)); dino.flip = Math.PI * 2; }  // nhảy kép: bay cao hơn và lộn một vòng
   }
-  function act() { if (g.state === 'play') jump(); else if (g.state === 'ready') start(); else if (g.state === 'pause') resume(); else if (g.state === 'over' && Date.now() - g.overAt > 500) start(); }
+  function act() { if (g.state === 'play') { if (voice()) { if (!recOn) { micDenied = false; micStart(); } return; } jump(); } else if (g.state === 'ready') start(); else if (g.state === 'pause') resume(); else if (g.state === 'over' && Date.now() - g.overAt > 500) start(); }
   ov.addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; e.stopPropagation(); const v = b.dataset.g; if (v === 'start') start(); else if (v === 'resume') resume(); });
   el.querySelector('.gwrap').addEventListener('pointerdown', e => { if (e.target.closest('.gov') && g.state !== 'play') return; e.preventDefault(); act(); });
   const typing = t => t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);

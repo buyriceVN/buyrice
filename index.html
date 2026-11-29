@@ -1167,15 +1167,27 @@ function buildGame(owner) {
   };
   const normW = t => String(t || '').toLowerCase().replace(/[’`]/g, "'").replace(/[^a-z0-9' ]+/g, ' ').replace(/'/g, '').trim().split(/\s+/).filter(Boolean);
   function lev(a, b) { const m = a.length, n = b.length; if (!m) return n; if (!n) return m; let prev = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const cur = [i]; for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; } return prev[n]; }
-  const close = (h, t) => h === t || (t.length >= 4 && 1 - lev(h, t) / Math.max(h.length, t.length) >= 0.75) || (t.length >= 3 && h.replace(/s$/, '') === t.replace(/s$/, ''));
+  // khóa “đọc giống nhau”: weather = whether, break = brake, ice = eyes…
+  const pkey = w => w.replace(/ph/g, 'f').replace(/gh/g, 'g').replace(/ck/g, 'k').replace(/c(?=[eiy])/g, 's').replace(/[cq]/g, 'k').replace(/x/g, 'ks').replace(/z/g, 's').replace(/wh/g, 'w').replace(/th/g, 't').replace(/dg/g, 'j').replace(/(.)\1+/g, '$1').replace(/(.{2,})e$/, '$1').replace(/[aeiouy]+/g, 'a').replace(/h/g, '');
+  const stem = w => w.length > 3 ? w.replace(/ies$/, 'y').replace(/(es|s|ed)$/, '') : w;
+  const sim = (a, b) => 1 - lev(a, b) / Math.max(a.length, b.length, 1);
+  const close = (h, t) => h === t || stem(h) === stem(t) || (t.length >= 3 && pkey(h) === pkey(t)) || (t.length >= 5 && sim(h, t) >= 0.75) || (t.length >= 5 && pkey(stem(h)) === pkey(stem(t)));
   function saidIt(alts, target) {
     const tw = normW(target); if (!tw.length) return false;
-    return alts.some(a => { const hw = normW(a); if (!hw.length) return false; if (hw.join('') === tw.join('')) return true; const hit = tw.filter(t => hw.some(h => close(h, t))).length; return hit / tw.length >= (tw.length === 1 ? 1 : 0.67); });
+    return alts.some(a => {
+      const hw = normW(a); if (!hw.length) return false;
+      const hj = hw.join(''), tj = tw.join('');
+      if (hj.includes(tj) || (tw.length > 1 && sim(hj, tj) >= 0.8)) return true;
+      const hw2 = hw.concat(hw.slice(1).map((h, i) => hw[i] + h));   // “his story” → “history”
+      const ct = tw.filter(t => !/^(a|an|the|to|of|in|on|at|for|and|or|is|be|my|your|his|her|their|one|ones|someone|someones|somebody|something|sth|sb|s)$/.test(t)), need = ct.length ? ct : tw;
+      const hit = need.filter(t => hw2.some(h => close(h, t))).length;
+      return hit / need.length >= (need.length <= 2 ? 1 : 0.67);
+    });
   }
   function onHeard(alts) {
     mic.heard = alts[0] || ''; mic.heardAt = performance.now();
     if (g.state !== 'play' || !voice()) return;
-    const cand = g.obs.filter(o => o.word && !o.passed && !o.cleared).sort((a, b) => a.x - b.x).slice(0, 2);
+    const cand = g.pending.filter(o => !o.cleared && !o.missed).concat(g.obs.filter(o => o.word && !o.passed && !o.cleared && o.graceAt == null).sort((a, b) => a.x - b.x).slice(0, 2));
     for (const o of cand) if (saidIt(alts, o.word.text)) { o.cleared = true; mic.ok = o.word.text + (o.word.meaning ? ' — ' + o.word.meaning : ''); mic.okAt = performance.now(); g.read = (g.read || 0) + 1; break; }
   }
   function micStart() {
@@ -1183,9 +1195,11 @@ function buildGame(owner) {
     recWant = true;
     try {
       rec = new SRec(); rec.lang = 'en-US'; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 5;
-      rec.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) onHeard([...e.results[i]].map(a => a.transcript)); };
+      rec.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i], alts = []; for (let j = 0; j < r.length; j++) alts.push(r[j].transcript); onHeard(alts); } };
+      const ready = () => { if (g.state === 'wait') { g.state = 'play'; showOv(''); kick(); } };
+      rec.onaudiostart = ready; rec.onstart = () => setTimeout(ready, 1500);
       rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { micDenied = true; recWant = false; micBlocked(); } };
-      rec.onend = () => { recOn = false; if (recWant && g.state === 'play' && voice()) setTimeout(() => { if (recWant && !recOn && g.state === 'play') micStart(); }, 120); };
+      rec.onend = () => { recOn = false; if (g.state === 'wait' && !micDenied) { micBlocked(); return; } if (recWant && g.state === 'play' && voice()) setTimeout(() => { if (recWant && !recOn && g.state === 'play') micStart(); }, 120); };
       rec.start(); recOn = true;
     } catch (e) { recOn = false; }
   }
@@ -1211,7 +1225,7 @@ function buildGame(owner) {
   setTimeout(checkVoice, 1500);
   el.querySelector('.gtest').addEventListener('click', e => { e.currentTarget.blur(); if (!SPEECH_OK) { checkVoice(); toast('Trình duyệt này không hỗ trợ đọc phát âm.'); return; } sayText('Hello! Let us learn English!'); setTimeout(checkVoice, 800); });
   const H = 300, GROUND = 252; let W = 900, k = 1, sf = 1;
-  const g = { state: 'ready', score: 0, speed: 6, t: 0, obs: [], clouds: [], floats: [], passed: [], hit: null, overAt: 0, words: [], sample: false, bag: [], last: null, groundX: 0 };
+  const g = { state: 'ready', pending: [], score: 0, speed: 6, t: 0, obs: [], clouds: [], floats: [], passed: [], hit: null, overAt: 0, words: [], sample: false, bag: [], last: null, groundX: 0 };
   const dino = { x: 64, y: GROUND - DH, vy: 0, duck: false, jumping: false, frame: 0, ft: 0 };
   let raf = null, lastTs = 0;
   const font = (w, z) => w + ' ' + z + 'px "Be Vietnam Pro", system-ui, sans-serif';
@@ -1265,7 +1279,7 @@ function buildGame(owner) {
     }
   }
   function reset() {
-    loadWords(); g.lastBig = null; g.score = 0; g.speed = 6.2 * sf; g.t = 0; g.obs = []; g.floats = []; g.passed = []; g.hit = null; g.nextGap = 120; g.run = 0; g.hearts = 3; g.read = 0; g.missed = []; g.hurt = 0; mic.heard = ''; mic.ok = '';
+    loadWords(); g.lastBig = null; g.score = 0; g.speed = 6.2 * sf; g.t = 0; g.obs = []; g.floats = []; g.passed = []; g.hit = null; g.nextGap = 120; g.run = 0; g.hearts = 3; g.read = 0; g.missed = []; g.pending = []; g.hurt = 0; mic.heard = ''; mic.ok = '';
     g.clouds = [0, 1, 2].map(i => ({ x: 120 + i * 300 + Math.random() * 100, y: 30 + Math.random() * 60 }));
     Object.assign(dino, { y: GROUND - DH, vy: 0, duck: false, jumping: false, jumps: 0, flip: 0 });
   }
@@ -1313,7 +1327,7 @@ function buildGame(owner) {
     ctx.strokeStyle = o.missed ? '#d63031' : (o.passed || o.cleared) ? '#7fb36a' : act ? '#e0a100' : '#2d2a26'; ctx.lineWidth = act ? 2.6 : 1.6; ctx.stroke();
     ctx.fillStyle = '#2d2a26'; ctx.font = font(600, 16); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(o.word.text, cx, ty + 13.5); ctx.textAlign = 'left';
   }
-  function activeObs() { let a = null; for (const o of g.obs) if (o.word && !o.passed && !o.cleared && (!a || o.x < a.x)) a = o; return a; }
+  function activeObs() { const p = g.pending.find(o => !o.cleared && !o.missed); if (p) return p; let a = null; for (const o of g.obs) if (o.word && !o.passed && !o.cleared && (!a || o.x < a.x)) a = o; return a; }
   function drawVoiceHud() {
     const now = performance.now();
     // ❤️ còn lại
@@ -1332,7 +1346,7 @@ function buildGame(owner) {
       if (line2) { ctx.font = font(500, 14); ctx.fillStyle = '#6b6b6b'; ctx.fillText(line2, W / 2, by + 40, bw - 20); }
     }
     // em vừa nói
-    if (mic.heard && now - mic.heardAt < 2500) { ctx.textAlign = 'center'; ctx.font = font(500, 13); ctx.fillStyle = '#6b6b6b'; ctx.fillText('Nghe được: “' + mic.heard.trim().slice(0, 60) + '”', W / 2, 130); }
+    if (mic.heard && now - mic.heardAt < 3500) { ctx.textAlign = 'center'; ctx.font = font(600, 15); ctx.fillStyle = '#6b6b6b'; ctx.fillText('Nghe được: “' + mic.heard.trim().slice(0, 60) + '”', W / 2, 130); }
     if (mic.ok && now - mic.okAt < 1600) { ctx.textAlign = 'center'; ctx.font = font(800, 20); ctx.fillStyle = '#2e7d32'; ctx.fillText('✓ Chuẩn rồi!  ' + mic.ok, W / 2, 152, W - 40); }
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   }
@@ -1362,7 +1376,7 @@ function buildGame(owner) {
     return dx < ox + ow && dx + dw > ox && dy < oy + oh && dy + dh > oy;
   };
   function step(f) {
-    g.t += f; g.speed = GAME_SPEEDS[spd][1] * sf * Math.min(13.5, 6.2 + g.t * 0.0013) * (voice() ? 0.72 : 1);
+    g.t += f; g.speed = GAME_SPEEDS[spd][1] * sf * Math.min(13.5, 6.2 + g.t * 0.0013) * (voice() ? 0.62 : 1);
     if (g.hurt > 0) g.hurt -= f;
     if (voice()) {  // đọc đúng rồi thì cún tự nhảy đúng lúc
       const DWv = aw();
@@ -1378,15 +1392,19 @@ function buildGame(owner) {
     if (!g.lastBig || g.run >= g.nextGap) { g.run = 0; spawn(); }
     for (const o of g.obs) {
       if (!o.passed && o.x + o.w < dino.x + 10) { o.passed = true; if (!o.word || o.missed) continue; g.passed.push(o.word); if (!voice()) { g.floats.push({ w: o.word, life: 90 }); if (g.floats.length > 1) g.floats.shift(); } if (snd.checked && !voice()) sayText(o.word.text, { rate: 1.0 }); }
-      if (!o.passed && hits(o)) {
-        if (voice() && o.word && !o.missed) {   // chế độ đọc: mất 1 tim, cún đi xuyên qua
-          o.missed = true; g.hearts--; g.hurt = 18; g.missed.push(o.word);
-          if (g.hearts <= 0) { over(o); return; }
+      if (!o.passed && !o.cleared && hits(o)) {
+        if (voice() && o.word && !o.missed) {   // chế độ đọc: chưa đọc kịp thì cún đi xuyên qua, chờ thêm ~1,5 giây cho em đọc chậm
+          if (o.graceAt == null) { o.graceAt = g.t; g.pending.push(o); }
           continue;
         }
         if (!(voice() && o.missed)) { over(o); return; }
       }
     }
+    for (const o of g.pending) if (!o.cleared && !o.missed && g.t - o.graceAt > 90) {   // hết giờ chờ mà vẫn chưa đọc đúng: mất 1 tim
+      o.missed = true; g.hearts--; g.hurt = 18; g.missed.push(o.word); g.passed = g.passed.filter(w => w !== o.word);
+      if (g.hearts <= 0) { over(o); return; }
+    }
+    g.pending = g.pending.filter(o => !o.cleared && !o.missed);
     g.obs = g.obs.filter(o => o.x + Math.max(o.w, o.tw / 2 + o.w / 2) > -10);
     g.floats.forEach(f2 => f2.life -= f); g.floats = g.floats.filter(f2 => f2.life > 0);
   }
@@ -1400,7 +1418,7 @@ function buildGame(owner) {
   function chips(list) { const seen = new Set(); return list.filter(w => { const k2 = w.text.toLowerCase(); if (seen.has(k2)) return false; seen.add(k2); return true; }).slice(-40).map(w => '<button class="chip" data-act="speak" data-t="' + esc(w.text) + '" title="' + esc(w.meaning || '') + '">' + esc(w.text) + (w.meaning ? ' <span class="muted">· ' + esc(w.meaning) + '</span>' : '') + '</button>').join(''); }
   function showOv(html) { ov.innerHTML = html; ov.hidden = !html; }
   function micBlocked() {
-    if (g.state !== 'play') return; g.state = 'ready'; micStop();
+    if (g.state !== 'play' && g.state !== 'wait') return; g.state = 'ready'; micStop();
     showOv('<div class="gcard"><div class="gtitle">Cần bật micro 🎤</div><p>Game cần nghe em đọc nên phải được dùng micro.</p><p class="small muted">Bấm vào biểu tượng 🔒 / “aA” cạnh địa chỉ trang → cho phép <b>Micro</b>, rồi bấm Thử lại.</p><button class="btn pri" data-g="start">' + ICON.play + 'Thử lại</button></div>');
   }
   function menu() {
@@ -1411,9 +1429,9 @@ function buildGame(owner) {
       '<p class="small muted">' + (g.sample ? 'Các folder chưa có từ nên đang dùng vài từ mẫu.' : g.words.length + ' từ / cụm từ trong folder <b>' + g.setNames.map(esc).join(', ') + '</b> sẽ xuất hiện ngẫu nhiên.') + (best ? ' · Kỷ lục: ' + Math.floor(best) : '') + '</p>' +
       (SRec ? '<button class="btn pri" data-g="start">' + ICON.play + 'Bắt đầu</button>' : '<p style="color:#c0392b"><b>Trình duyệt này chưa nghe được giọng nói.</b> Hãy mở trang bằng Chrome (máy tính/Android) hoặc Safari (iPhone) để chơi.</p>') + '</div>');
   }
-  function start() { reset(); g.state = 'play'; showOv(''); try { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); } catch (e) { } if (!SRec) { g.state = 'ready'; menu(); return; } kick(); micDenied = false; micStart(); }
+  function start() { reset(); g.state = 'play'; showOv(''); try { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); } catch (e) { } if (!SRec) { g.state = 'ready'; menu(); return; } g.state = 'wait'; draw(); showOv('<div class="gcard sm"><div class="gtitle">🎤 Đang bật micro…</div><p class="small muted">Nếu trình duyệt hỏi, hãy chọn <b>Cho phép</b>. Micro bật xong game mới chạy.</p></div>'); micDenied = false; micStart(); }
   function pause() { if (g.state !== 'play') return; g.state = 'pause'; micStop(); showOv('<div class="gcard sm"><div class="gtitle">Tạm dừng</div><button class="btn pri" data-g="resume">' + ICON.play + 'Chơi tiếp</button></div>'); }
-  function resume() { g.state = 'play'; showOv(''); kick(); if (voice()) micStart(); }
+  function resume() { g.state = 'wait'; showOv('<div class="gcard sm"><div class="gtitle">🎤 Đang bật micro…</div></div>'); micStart(); }
   function over(o) {
     g.state = 'over'; g.hit = o.word; g.overAt = Date.now(); micStop();
     const newBest = g.score > best; if (newBest) { best = g.score; try { localStorage.setItem(LS_BEST, String(Math.floor(best))); } catch (e) { } }
@@ -1452,7 +1470,7 @@ function buildGame(owner) {
     else if ((e.key === 'Escape' || e.key === 'p') && g.state === 'play') pause();
   });
   window.addEventListener('keyup', e => { if (!live()) return; if (e.key === 'ArrowDown') dino.duck = false; if (e.key === ' ' && !typing(e.target)) e.preventDefault(); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) return; if (g.state === 'wait') { micStop(); g.state = 'ready'; menu(); } else pause(); });
   window.addEventListener('resize', () => { if (live()) { size(); draw(); } });
   el._g = g; el._d = dino;
   el.refresh = () => { paintSets(); size(); if (g.state === 'ready') { reset(); menu(); } draw(); if (g.state === 'play') kick(); };

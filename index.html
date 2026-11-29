@@ -1161,7 +1161,7 @@ function buildGame(owner) {
   const mic = { heard: '', heardAt: 0, ok: '', okAt: 0 };
   const paintMode = () => {
     el.querySelector('.ghow').innerHTML = SRec
-      ? '🎤 Từ nào tới gần thì <b>đọc to từ đó</b>, đọc đúng là cún nhảy qua. Đọc sai hoặc chưa kịp: mất 1 ❤️ (có 3 ❤️).'
+      ? '🎤 Từ nào tới gần thì <b>đọc to từ đó</b>, đọc đúng là cún nhảy qua. Chưa đọc đúng thì cún đứng chờ, không mất điểm. Bỏ qua từ khó: mất 1 ❤️ (có 3 ❤️).'
       : '⚠️ Trình duyệt này chưa nghe được giọng nói nên chưa chơi được. Hãy mở trang bằng <b>Chrome</b> (máy tính/Android) hoặc <b>Safari</b> (iPhone).';
     snd.checked = false; snd.closest('label').style.display = 'none';
   };
@@ -1187,7 +1187,7 @@ function buildGame(owner) {
   function onHeard(alts) {
     mic.heard = alts[0] || ''; mic.heardAt = performance.now();
     if (g.state !== 'play' || !voice()) return;
-    const cand = g.pending.filter(o => !o.cleared && !o.missed).concat(g.obs.filter(o => o.word && !o.passed && !o.cleared && o.graceAt == null).sort((a, b) => a.x - b.x).slice(0, 2));
+    const cand = g.obs.filter(o => o.word && !o.passed && !o.cleared).sort((a, b) => a.x - b.x).slice(0, 2);
     for (const o of cand) if (saidIt(alts, o.word.text)) { o.cleared = true; mic.ok = o.word.text + (o.word.meaning ? ' — ' + o.word.meaning : ''); mic.okAt = performance.now(); g.read = (g.read || 0) + 1; break; }
   }
   function micStart() {
@@ -1225,7 +1225,7 @@ function buildGame(owner) {
   setTimeout(checkVoice, 1500);
   el.querySelector('.gtest').addEventListener('click', e => { e.currentTarget.blur(); if (!SPEECH_OK) { checkVoice(); toast('Trình duyệt này không hỗ trợ đọc phát âm.'); return; } sayText('Hello! Let us learn English!'); setTimeout(checkVoice, 800); });
   const H = 300, GROUND = 252; let W = 900, k = 1, sf = 1;
-  const g = { state: 'ready', pending: [], score: 0, speed: 6, t: 0, obs: [], clouds: [], floats: [], passed: [], hit: null, overAt: 0, words: [], sample: false, bag: [], last: null, groundX: 0 };
+  const g = { state: 'ready', stuck: null, stuckT: 0, score: 0, speed: 6, t: 0, obs: [], clouds: [], floats: [], passed: [], hit: null, overAt: 0, words: [], sample: false, bag: [], last: null, groundX: 0 };
   const dino = { x: 64, y: GROUND - DH, vy: 0, duck: false, jumping: false, frame: 0, ft: 0 };
   let raf = null, lastTs = 0;
   const font = (w, z) => w + ' ' + z + 'px "Be Vietnam Pro", system-ui, sans-serif';
@@ -1279,7 +1279,7 @@ function buildGame(owner) {
     }
   }
   function reset() {
-    loadWords(); g.lastBig = null; g.score = 0; g.speed = 6.2 * sf; g.t = 0; g.obs = []; g.floats = []; g.passed = []; g.hit = null; g.nextGap = 120; g.run = 0; g.hearts = 3; g.read = 0; g.missed = []; g.pending = []; g.hurt = 0; mic.heard = ''; mic.ok = '';
+    loadWords(); g.lastBig = null; g.score = 0; g.speed = 6.2 * sf; g.t = 0; g.obs = []; g.floats = []; g.passed = []; g.hit = null; g.nextGap = 120; g.run = 0; g.hearts = 3; g.read = 0; g.missed = []; g.stuck = null; g.stuckT = 0; g.hurt = 0; mic.heard = ''; mic.ok = '';
     g.clouds = [0, 1, 2].map(i => ({ x: 120 + i * 300 + Math.random() * 100, y: 30 + Math.random() * 60 }));
     Object.assign(dino, { y: GROUND - DH, vy: 0, duck: false, jumping: false, jumps: 0, flip: 0 });
   }
@@ -1327,7 +1327,7 @@ function buildGame(owner) {
     ctx.strokeStyle = o.missed ? '#d63031' : (o.passed || o.cleared) ? '#7fb36a' : act ? '#e0a100' : '#2d2a26'; ctx.lineWidth = act ? 2.6 : 1.6; ctx.stroke();
     ctx.fillStyle = '#2d2a26'; ctx.font = font(600, 16); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(o.word.text, cx, ty + 13.5); ctx.textAlign = 'left';
   }
-  function activeObs() { const p = g.pending.find(o => !o.cleared && !o.missed); if (p) return p; let a = null; for (const o of g.obs) if (o.word && !o.passed && !o.cleared && (!a || o.x < a.x)) a = o; return a; }
+  function activeObs() { let a = null; for (const o of g.obs) if (o.word && !o.passed && !o.cleared && (!a || o.x < a.x)) a = o; return a; }
   function drawVoiceHud() {
     const now = performance.now();
     // ❤️ còn lại
@@ -1335,19 +1335,24 @@ function buildGame(owner) {
     // micro
     ctx.font = font(600, 12.5); ctx.fillStyle = recOn ? '#d63031' : '#9a948a';
     ctx.fillText(recOn ? '● Đang nghe…' : micDenied ? '🎤 Micro bị chặn' : '🎤 Micro tắt – chạm để bật', 14, 38);
-    // từ cần đọc
-    const a = activeObs();
+    // từ cần đọc (+ dòng nhắc khi cún đang đứng chờ)
+    const a = activeObs(); let y2 = 62;
     if (a && g.state === 'play') {
       const w = a.word, line1 = '🎤 Đọc: ' + w.text, line2 = (w.ipa || '') + (w.meaning ? (w.ipa ? '  ·  ' : '') + w.meaning : '');
-      ctx.font = font(800, 24); const w1 = ctx.measureText(line1).width; ctx.font = font(500, 14); const w2 = ctx.measureText(line2).width;
-      const bw = Math.min(W - 40, Math.max(w1, w2) + 36), bx = W / 2 - bw / 2, by = 60;
-      ctx.fillStyle = 'rgba(255,246,214,.96)'; rr(bx, by, bw, line2 ? 62 : 42, 14); ctx.strokeStyle = '#e0a100'; ctx.lineWidth = 2; ctx.stroke();
+      const line3 = g.stuck === a ? (g.stuckT > 300 ? 'Khó quá? Chạm vào game hoặc Space để bỏ qua (mất 1 ❤️)' : '🐶 Cún đang đứng chờ em đọc đúng…') : '';
+      ctx.font = font(800, 24); const w1 = ctx.measureText(line1).width; ctx.font = font(500, 14); const w2 = ctx.measureText(line2).width; ctx.font = font(600, 13); const w3 = ctx.measureText(line3).width;
+      const bh = 42 + (line2 ? 20 : 0) + (line3 ? 20 : 0), bw = Math.min(W - 40, Math.max(w1, w2, w3) + 36), bx = W / 2 - bw / 2, by = 54;
+      ctx.fillStyle = 'rgba(255,246,214,.96)'; rr(bx, by, bw, bh, 14); ctx.strokeStyle = '#e0a100'; ctx.lineWidth = 2; ctx.stroke();
       ctx.textAlign = 'center'; ctx.fillStyle = '#2d2a26'; ctx.font = font(800, 24); ctx.fillText(line1, W / 2, by + 8, bw - 20);
-      if (line2) { ctx.font = font(500, 14); ctx.fillStyle = '#6b6b6b'; ctx.fillText(line2, W / 2, by + 40, bw - 20); }
+      let ly = by + 40;
+      if (line2) { ctx.font = font(500, 14); ctx.fillStyle = '#6b6b6b'; ctx.fillText(line2, W / 2, ly, bw - 20); ly += 20; }
+      if (line3) { ctx.font = font(600, 13); ctx.fillStyle = g.stuckT > 300 ? '#9a6b00' : '#6b6b6b'; ctx.fillText(line3, W / 2, ly, bw - 20); }
+      y2 = by + bh + 6;
     }
-    // em vừa nói
-    if (mic.heard && now - mic.heardAt < 3500) { ctx.textAlign = 'center'; ctx.font = font(600, 15); ctx.fillStyle = '#6b6b6b'; ctx.fillText('Nghe được: “' + mic.heard.trim().slice(0, 60) + '”', W / 2, 130); }
-    if (mic.ok && now - mic.okAt < 1600) { ctx.textAlign = 'center'; ctx.font = font(800, 20); ctx.fillStyle = '#2e7d32'; ctx.fillText('✓ Chuẩn rồi!  ' + mic.ok, W / 2, 152, W - 40); }
+    // em vừa nói / đọc đúng (một dòng, ngay dưới khung)
+    ctx.textAlign = 'center';
+    if (mic.ok && now - mic.okAt < 1600) { ctx.font = font(800, 18); ctx.fillStyle = '#2e7d32'; ctx.fillText('✓ Chuẩn rồi!  ' + mic.ok, W / 2, y2, W - 40); }
+    else if (mic.heard && now - mic.heardAt < 3500) { ctx.font = font(600, 14); ctx.fillStyle = '#6b6b6b'; ctx.fillText('Nghe được: “' + mic.heard.trim().slice(0, 60) + '”', W / 2, y2, W - 40); }
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   }
   function draw() {
@@ -1376,6 +1381,16 @@ function buildGame(owner) {
     return dx < ox + ow && dx + dw > ox && dy < oy + oh && dy + dh > oy;
   };
   function step(f) {
+    if (voice()) {   // chưa đọc đúng thì cún đứng lại trước chướng ngại vật và chờ, không mất điểm
+      const a = activeObs();
+      g.stuck = a && a.x - (dino.x + aw() * 0.85) <= g.speed * 13 + 6 ? a : null;
+      if (g.stuck) {
+        g.stuckT = (g.stuckT || 0) + f; if (g.hurt > 0) g.hurt -= f;
+        if (dino.jumping) { dino.vy += 0.62 * f; dino.y += dino.vy * f; if (dino.y >= GROUND - DH) { dino.y = GROUND - DH; dino.vy = 0; dino.jumping = false; dino.jumps = 0; dino.flip = 0; } }
+        return;
+      }
+      g.stuckT = 0;
+    }
     g.t += f; g.speed = GAME_SPEEDS[spd][1] * sf * Math.min(13.5, 6.2 + g.t * 0.0013) * (voice() ? 0.62 : 1);
     if (g.hurt > 0) g.hurt -= f;
     if (voice()) {  // đọc đúng rồi thì cún tự nhảy đúng lúc
@@ -1393,18 +1408,10 @@ function buildGame(owner) {
     for (const o of g.obs) {
       if (!o.passed && o.x + o.w < dino.x + 10) { o.passed = true; if (!o.word || o.missed) continue; g.passed.push(o.word); if (!voice()) { g.floats.push({ w: o.word, life: 90 }); if (g.floats.length > 1) g.floats.shift(); } if (snd.checked && !voice()) sayText(o.word.text, { rate: 1.0 }); }
       if (!o.passed && !o.cleared && hits(o)) {
-        if (voice() && o.word && !o.missed) {   // chế độ đọc: chưa đọc kịp thì cún đi xuyên qua, chờ thêm ~1,5 giây cho em đọc chậm
-          if (o.graceAt == null) { o.graceAt = g.t; g.pending.push(o); }
-          continue;
-        }
+        if (voice() && o.word) continue;   // chế độ đọc: chạm vào không mất gì, cún đứng chờ em đọc (xem đầu step)
         if (!(voice() && o.missed)) { over(o); return; }
       }
     }
-    for (const o of g.pending) if (!o.cleared && !o.missed && g.t - o.graceAt > 90) {   // hết giờ chờ mà vẫn chưa đọc đúng: mất 1 tim
-      o.missed = true; g.hearts--; g.hurt = 18; g.missed.push(o.word); g.passed = g.passed.filter(w => w !== o.word);
-      if (g.hearts <= 0) { over(o); return; }
-    }
-    g.pending = g.pending.filter(o => !o.cleared && !o.missed);
     g.obs = g.obs.filter(o => o.x + Math.max(o.w, o.tw / 2 + o.w / 2) > -10);
     g.floats.forEach(f2 => f2.life -= f); g.floats = g.floats.filter(f2 => f2.life > 0);
   }
@@ -1424,7 +1431,7 @@ function buildGame(owner) {
   function menu() {
     loadWords();
     showOv('<div class="gcard"><div class="gtitle">Cún con học từ</div>' + (voice()
-      ? '<p>🎤 <b>Đọc to, đúng</b> từ đang tới gần là cún nhảy qua. Em có 3 ❤️.</p><p class="small muted">Trình duyệt hỏi micro thì chọn <b>Cho phép</b>.</p>'
+      ? '<p>🎤 <b>Đọc to, đúng</b> từ đang tới gần là cún nhảy qua. Chưa đúng thì cún đứng chờ em đọc lại.</p><p class="small muted">Trình duyệt hỏi micro thì chọn <b>Cho phép</b>.</p>'
       : '') +
       '<p class="small muted">' + (g.sample ? 'Các folder chưa có từ nên đang dùng vài từ mẫu.' : g.words.length + ' từ / cụm từ trong folder <b>' + g.setNames.map(esc).join(', ') + '</b> sẽ xuất hiện ngẫu nhiên.') + (best ? ' · Kỷ lục: ' + Math.floor(best) : '') + '</p>' +
       (SRec ? '<button class="btn pri" data-g="start">' + ICON.play + 'Bắt đầu</button>' : '<p style="color:#c0392b"><b>Trình duyệt này chưa nghe được giọng nói.</b> Hãy mở trang bằng Chrome (máy tính/Android) hoặc Safari (iPhone) để chơi.</p>') + '</div>');
@@ -1459,7 +1466,12 @@ function buildGame(owner) {
     if (!dino.jumping) { dino.jumping = true; dino.jumps = 1; dino.vy = -11.6; return; }
     if (dino.jumps < 2) { dino.jumps = 2; dino.vy = -Math.sqrt(2 * 0.62 * Math.max(30, dino.y - 34)); dino.flip = Math.PI * 2; }  // nhảy kép: bay cao hơn và lộn một vòng
   }
-  function act() { if (g.state === 'play') { if (!recOn) { micDenied = false; micStart(); } return; } else if (g.state === 'ready') start(); else if (g.state === 'pause') resume(); else if (g.state === 'over' && Date.now() - g.overAt > 500) start(); }
+  function skipWord() {
+    const o = g.stuck; if (!o) return;
+    o.cleared = true; o.missed = true; o.jumped = true; g.stuck = null; g.stuckT = 0; g.hearts--; g.hurt = 18; g.missed.push(o.word);
+    if (g.hearts <= 0) over(o);
+  }
+  function act() { if (g.state === 'play') { if (!recOn) { micDenied = false; micStart(); return; } if (g.stuck && g.stuckT > 300) skipWord(); return; } else if (g.state === 'ready') start(); else if (g.state === 'pause') resume(); else if (g.state === 'over' && Date.now() - g.overAt > 500) start(); }
   ov.addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; e.stopPropagation(); const v = b.dataset.g; if (v === 'start') start(); else if (v === 'resume') resume(); });
   el.querySelector('.gwrap').addEventListener('pointerdown', e => { if (e.target.closest('.gov') && g.state !== 'play') return; e.preventDefault(); act(); });
   const typing = t => t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);

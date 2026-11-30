@@ -2667,7 +2667,7 @@ function tKnowledge(s) {
 function vTemplates() {
   const tpls = Object.entries(S.data.templates).map(([id, t]) => Object.assign({ id }, t)).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
   return '<div class="head"><div><h1>Mẫu lộ trình</h1><div class="sub">Thiết kế một lần, áp dụng cho nhiều học sinh rồi chỉnh riêng cho từng em.</div></div><div class="row">' +
-'<button class="btn" data-act="seedTpl">Thêm mẫu IELTS gợi ý</button>' + (Object.values(S.data.templates).some(t => t.rpg === 'toronto') ? '' : '<button class="btn" data-act="seedRpgTpl">🎮 Thêm mẫu Du học Toronto (nhập vai)</button>') + '<button class="btn pri" data-act="newTpl">' + ICON.plus + 'Mẫu mới</button></div></div>' +
+'<button class="btn" data-act="seedTpl">Thêm mẫu IELTS gợi ý</button>' + (Object.values(S.data.templates).some(t => t.kind === 'comm12') ? '' : '<button class="btn" data-act="seedCommTpl">💬 Thêm mẫu Giao tiếp phản xạ 12 tuần</button>') + (Object.values(S.data.templates).some(t => t.rpg === 'toronto') ? '' : '<button class="btn" data-act="seedRpgTpl">🎮 Thêm mẫu Du học Toronto (nhập vai)</button>') + '<button class="btn pri" data-act="newTpl">' + ICON.plus + 'Mẫu mới</button></div></div>' +
     (tpls.length ? '<div class="sgrid">' + tpls.map(t => { const n = (t.modules || []).reduce((a, m) => a + (m.topics || []).length, 0); return '<div class="card pad"><h3>' + esc(t.name) + '</h3><div class="small muted" style="margin:4px 0 12px">' + (t.modules || []).length + ' chương · ' + n + ' chủ đề' + ((t.modules || []).some(m => m.rpg) ? ' · 🎮 có game nhập vai' : '') + '</div><div class="row"><button class="btn sm" data-act="openTpl" data-id="' + t.id + '">' + ICON.edit + 'Chỉnh sửa</button><button class="ib del" data-act="delTpl" data-id="' + t.id + '">' + ICON.trash + '</button></div></div>'; }).join('') + '</div>'
       : '<div class="card"><div class="empty"><h3>Chưa có mẫu nào</h3><p>Tạo mẫu mới, hoặc mở lộ trình của một học sinh và bấm “Lưu thành mẫu”.</p></div></div>');
 }
@@ -2993,6 +2993,105 @@ function seedTemplate() {
   };
 }
 
+/* ============ mẫu: Giao tiếp phản xạ 12 tuần (3 giai đoạn) ============
+   Học sinh chỉ thấy tên giai đoạn + chủ đề từng tuần. Từ vựng trọng tâm, kỹ thuật đặt câu hỏi, chuỗi câu hỏi mẫu… nằm trong Giáo án (chỉ giáo viên thấy). */
+function commTemplate() {
+  const mk = (title, topics, plan) => ({ id: uid('m'), title, skill: 'speaking', topics: topics.map(x => ({ id: uid('t'), title: x })), _plan: plan });
+  const mods = [
+    mk('Giai đoạn 1 · Phá băng & phản xạ ngắn (Tuần 1–4)', [
+      'Tuần 1 · Chào hỏi & làm quen',
+      'Tuần 2 · Thời tiết & chuyện phiếm',
+      'Tuần 3 · Mua sắm & gọi món',
+      'Tuần 4 · Cảm ơn, xin lỗi kiểu Canada',
+    ], `**Trọng tâm:** Survival & Small Talk Chunks. Học sinh bật ra câu trả lời ngắn, tự nhiên, không dịch trong đầu.
+**Kỹ thuật “Lựa chọn & Bổ sung”:** hỏi câu lựa chọn A hay B (dễ trả lời) rồi hỏi ngay 1 câu Why ngắn, để em nói liền 2–3 câu.
+- Mẫu: “Coffee or tea in the morning?” → “Tea.” → “Why tea?” → “Coffee makes me nervous. Actually, I just like the smell of tea.”
+- Mục tiêu mỗi lượt: câu chọn + 1 lý do + 1 chi tiết thêm. Nếu em chỉ nói 1 từ, gợi: “Tell me one more thing.”
+- Gia sư nói ít, chờ 3–5 giây, không sửa lỗi giữa câu. Ghi lỗi lại, sửa cuối buổi (5 phút).
+
+**Tuần 1 · Chào hỏi & làm quen**
+- Chunks: Hey, how's it going? / Not bad, you? / Nice to meet you. / What do you do? / Where are you from originally? / How long have you been here? / Catch you later!
+- Câu hỏi: “Do you prefer ‘Hi’ or ‘Hey’ with friends? Why?” · “Morning person or night owl? Why?” · “Big city or small town? Why?”
+- Hoạt động: role-play gặp hàng xóm trong thang máy 30 giây, đổi vai 3 lần, mỗi lần thêm 1 câu hỏi ngược lại (“And you?”).
+
+**Tuần 2 · Thời tiết & chuyện phiếm**
+- Chunks: Crazy weather, eh? / It's freezing out there! / It's supposed to snow tomorrow. / I'm not a winter person. / At least it's sunny. / Any plans for the weekend?
+- Câu hỏi: “Snow or rain? Why?” · “Summer in Vietnam or winter in Canada? Why?” · “Stay home or go out on a cold day? Why?”
+- Hoạt động: “Small talk 3 bước”: bình luận thời tiết → hỏi kế hoạch → kết thúc lịch sự (“Well, stay warm!”).
+
+**Tuần 3 · Mua sắm & gọi món**
+- Chunks: Can I get a…? / For here or to go? / Could I get that with no sugar? / Do you have this in a medium? / I'm just looking, thanks. / Can I pay by tap? / Could I get a receipt?
+- Câu hỏi: “Online or in-store shopping? Why?” · “Tim Hortons or Starbucks? Why?” · “Cash or card? Why?”
+- Hoạt động: gia sư làm thu ngân Tim Hortons nói nhanh; em gọi món, đổi ý giữa chừng (“Actually, make that a large.”).
+
+**Tuần 4 · Cảm ơn, xin lỗi kiểu Canada**
+- Chunks: Sorry, can I just squeeze by? / Oh, my bad! / No worries! / Thanks a bunch. / I really appreciate it. / Sorry to bother you, but… / You're all good.
+- Câu hỏi: “Is it easier to say sorry or thank you in English? Why?” · “Hold the door or not? Why?”
+- Hoạt động: 6 tình huống nhanh (va vào người, đi muộn, nhờ chỉ đường…), em phản xạ trong 3 giây. Ôn lại toàn bộ chunks giai đoạn 1.
+**Kiểm tra cuối giai đoạn:** 5 phút small talk tự do, em trả lời được ít nhất 2–3 câu mỗi lượt.`),
+    mk('Giai đoạn 2 · Mở rộng câu & kể chuyện đời sống (Tuần 5–8)', [
+      'Tuần 5 · Kể lại một ngày của em',
+      'Tuần 6 · Nối ý cho tự nhiên',
+      'Tuần 7 · Nói về cảm xúc',
+      'Tuần 8 · Phàn nàn lịch sự',
+    ], `**Trọng tâm:** Storytelling & Emotion Chunks: từ nối tự nhiên, từ diễn tả cảm xúc, phàn nàn lịch sự, kể lại việc trong ngày.
+**Kỹ thuật “5W1H + Cảm xúc”:** chọn MỘT sự kiện nhỏ trong tuần của em, hỏi lần lượt theo thời gian (When → Where → Who → What happened → Why → How did you feel?). Mỗi câu trả lời phải có từ nối: so, actually, the thing is, and then, anyway…
+- Mẫu: “When did you last get really annoyed?” → “Where were you?” → “What happened next?” → “Why do you think that happened?” → “How did you feel?” → “So what did you do?”
+- Quy tắc: em kể, gia sư chỉ hỏi tiếp. Cuối mỗi chuyện, em kể lại toàn bộ trong 60 giây, không ngắt.
+- Ghi lại từ nối em dùng, đếm số lần; tuần sau đặt mục tiêu tăng lên.
+
+**Tuần 5 · Kể lại một ngày của em**
+- Chunks: First thing in the morning… / Right after that… / By the time I got to… / Later on… / At the end of the day…
+- Câu hỏi: “What was the best part of your day yesterday? Why?” · “What did you do right after work/school?”
+- Hoạt động: kể 1 ngày theo dòng thời gian, mỗi mốc 2 câu.
+
+**Tuần 6 · Nối ý cho tự nhiên**
+- Chunks: So… / Actually… / The thing is… / Anyway… / To be honest… / It turns out… / Long story short…
+- Câu hỏi: “Tell me about something that didn't go as planned this week.” · “What happened in the end?”
+- Hoạt động: gia sư đưa 3 sự kiện rời rạc, em nối thành 1 câu chuyện dùng ít nhất 4 từ nối.
+
+**Tuần 7 · Nói về cảm xúc**
+- Chunks: I was so stressed out. / I was over the moon. / It drove me crazy. / I felt a bit left out. / I was relieved. / I'm kind of nervous about…
+- Câu hỏi: “When did you feel really proud recently?” · “What stresses you out the most? Why?”
+- Hoạt động: “Thang cảm xúc”: em kể 1 chuyện, gia sư hỏi “How did you feel at the start / in the middle / at the end?”.
+
+**Tuần 8 · Phàn nàn lịch sự**
+- Chunks: I'm sorry, but I think there's a problem with… / Would you mind…? / I was wondering if you could… / It's not a big deal, but… / I'd really appreciate it if…
+- Câu hỏi: “Have you ever had bad service? What happened?” · “What would you say to a noisy neighbour?”
+- Hoạt động: role-play hàng xóm ồn, món ăn sai, giao hàng trễ. Em phải phàn nàn mà vẫn giữ quan hệ tốt.
+**Kiểm tra cuối giai đoạn:** em kể 1 chuyện 2 phút có ít nhất 5 từ nối và 3 từ cảm xúc.`),
+    mk('Giai đoạn 3 · Xử lý tình huống & tranh luận nhẹ (Tuần 9–12)', [
+      'Tuần 9 · Giao tiếp nơi công sở',
+      'Tuần 10 · Thủ tục hành chính',
+      'Tuần 11 · Đi khám bệnh',
+      'Tuần 12 · Nêu quan điểm & tranh luận nhẹ',
+    ], `**Trọng tâm:** Workplace & Civic Chunks: giao tiếp công sở, hỏi thủ tục hành chính và y tế, nêu quan điểm cá nhân.
+**Đóng vai đảo chiều:** gia sư tạo tình huống bất ngờ giữa chừng (đổi trả hàng bị từ chối, giấy tờ thiếu, lịch hẹn bị huỷ…), em phải tự xoay xở, không được dừng lại hỏi cách nói.
+- Mỗi role-play 3 vòng: vòng 1 bình thường → vòng 2 gia sư thêm 1 trở ngại → vòng 3 gia sư khó chịu hoặc nói nhanh hơn.
+- Dạy chunk “cứu nguy”: Sorry, could you say that again? / Just to make sure I understand… / What are my options?
+- Sau role-play: em tự đánh giá (“What would you say differently?”), gia sư đưa 3 câu tự nhiên hơn.
+
+**Tuần 9 · Giao tiếp nơi công sở**
+- Chunks: Do you have a sec? / Just a heads-up… / Can we push the meeting to…? / I'll get back to you on that. / I'm swamped right now. / Let me double-check.
+- Tình huống bất ngờ: sếp giao thêm việc gấp khi em đang quá tải; đồng nghiệp nhận nhầm việc của em.
+
+**Tuần 10 · Thủ tục hành chính**
+- Chunks: I'd like to open a bank account. / What documents do I need? / How long does it take to process? / Is there a fee for that? / Could you walk me through it?
+- Tình huống bất ngờ: làm SIN / mở tài khoản ngân hàng nhưng thiếu 1 giấy tờ; nhân viên bảo quay lại hôm khác.
+
+**Tuần 11 · Đi khám bệnh**
+- Chunks: I'd like to book an appointment. / I've had a sore throat for three days. / It hurts when I… / Is it covered by my insurance? / Do I need a prescription?
+- Tình huống bất ngờ: walk-in clinic hết chỗ; dược sĩ hỏi em đang dùng thuốc gì, bị dị ứng gì.
+
+**Tuần 12 · Nêu quan điểm & tranh luận nhẹ**
+- Chunks: In my opinion… / I see your point, but… / That's fair, but… / I'm not sure I agree. / It depends on… / At the end of the day…
+- Câu hỏi: “Work from home or office? Convince me.” · “Should tipping be optional?” · “City or suburbs for newcomers?” Gia sư cố tình đứng phía ngược lại.
+- Hoạt động: tranh luận 3 phút mỗi chủ đề, em phải đáp lại ý của gia sư trước rồi mới đưa ý mình.
+**Tổng kết khoá:** quay video 5 phút gồm small talk, kể 1 chuyện, xử lý 1 tình huống bất ngờ; so sánh với buổi đầu.`),
+  ];
+  return { tpl: { name: 'Giao tiếp phản xạ 12 tuần (3 giai đoạn)', createdAt: new Date().toISOString(), modules: mods.map(m => ({ id: m.id, title: m.title, skill: m.skill, topics: m.topics })) }, plans: mods.map(m => [m.id, m._plan]) };
+}
+
 /* ============ events ============ */
 document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act]'); if (!el || !$('#root').contains(el)) return;
@@ -3081,6 +3180,7 @@ document.addEventListener('click', async e => {
     case 'seedRpgTpl': { const nid = uid('p'); await saveDoc('templates', nid, rpgTemplate()); toast('Đã thêm mẫu Du học Toronto (nhập vai).'); go('templates', { tplId: nid }); break; }
     case 'rpgPlay': openRpg(el.dataset.o || 'teacher', el.dataset.ch || null); break;
     case 'seedTpl': await saveDoc('templates', uid('p'), seedTemplate()); toast('Đã thêm mẫu IELTS 4 kỹ năng.'); break;
+    case 'seedCommTpl': { const nid = uid('p'), c = commTemplate(); c.tpl.kind = 'comm12'; await saveDoc('templates', nid, c.tpl); for (const [mid2, text] of c.plans) await saveDoc('plans', mid2, { owner: 'templates/' + nid, text, updatedAt: new Date().toISOString() }); toast('Đã thêm mẫu Giao tiếp phản xạ 12 tuần (kèm giáo án).'); go('templates', { tplId: nid }); break; }
     case 'newTpl': { const name = await promptBox('Mẫu lộ trình mới', '', 'Tên mẫu (VD: IELTS Listening 0 → 6.5)'); if (name) { const nid = uid('p'); await saveDoc('templates', nid, { name, createdAt: new Date().toISOString(), modules: [] }); go('templates', { tplId: nid }); } break; }
     case 'openTpl': go('templates', { tplId: id }); break;
     case 'renameTpl': { const name = await promptBox('Đổi tên mẫu', S.data.templates[id].name); if (name) { const t = clone(S.data.templates[id]); t.name = name; await saveDoc('templates', id, t); } break; }

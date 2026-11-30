@@ -10,6 +10,10 @@
 
   /* ---------- danh sách sự kiện mặc định (giáo viên đổi file / âm lượng được, thêm key mới được) ---------- */
   const DEFAULTS = [
+    { key: 'dino_jump', label: 'Cún nhảy lên qua vực', group: 'sfx', cat: 'Cún con học từ' },
+    { key: 'dino_eat', label: 'Cún ăn bát cơm (đọc đúng từ)', group: 'sfx', cat: 'Cún con học từ' },
+    { key: 'dino_skip', label: 'Bỏ qua từ: bát cơm rơi xuống vực', group: 'sfx', cat: 'Cún con học từ' },
+    { key: 'dino_over', label: 'Hết ❤️, kết thúc lượt chơi', group: 'sfx', cat: 'Cún con học từ' },
     { key: 'music_landing', label: 'Nhạc ngắn khi bước xuống máy bay (đầu chương 4)', group: 'music', cat: 'Nhạc & khung cảnh' },
     { key: 'customs_stamp', label: 'Tiếng đóng dấu nhập cảnh', group: 'sfx', cat: 'Nhạc & khung cảnh' },
     { key: 'welcome_jingle', label: 'Nhạc chào mừng sau khi qua cửa hải quan (đầu chương 5)', group: 'music', cat: 'Nhạc & khung cảnh' },
@@ -187,6 +191,10 @@
     s.connect(f); f.connect(g); g.connect(dest); s.start(t, Math.random()); s.stop(t + dur + (o.r || 0.04) * 6 + 0.05);
   }
   const SFX = {
+    dino_jump(d, t) { tone(d, t, 300, 0.2, { type: 'triangle', to: 880, slide: 0.16, g: 0.26 }); tone(d, t + 0.02, 600, 0.12, { type: 'sine', to: 1500, slide: 0.12, g: 0.07 }); },
+    dino_eat(d, t) { [0, 0.15].forEach(o => { hiss(d, t + o, 0.07, { type: 'bandpass', f: 520, q: 1.6, g: 0.45 }); tone(d, t + o, 210, 0.07, { to: 120, g: 0.3 }); }); [84, 88, 91].forEach((m, i) => tone(d, t + 0.32 + i * 0.07, mf(m), 0.1, { type: 'triangle', g: 0.2 })); bell(d, t + 0.53, 96, 0.7, 0.07); },
+    dino_skip(d, t) { tone(d, t, 900, 0.75, { type: 'sine', to: 140, slide: 0.7, g: 0.16 }); hiss(d, t + 0.72, 0.12, { f: 260, g: 0.3 }); },
+    dino_over(d, t) { [67, 63, 60].forEach((m, i) => tone(d, t + i * 0.2, mf(m), 0.18, { type: 'triangle', g: 0.22 })); tone(d, t + 0.62, mf(55), 0.5, { type: 'triangle', g: 0.2, vib: 6 }); },
     correct(d, t) { tone(d, t, mf(76), 0.09, { type: 'triangle', g: 0.32 }); tone(d, t + 0.1, mf(83), 0.16, { type: 'triangle', g: 0.32 }); },
     funny(d, t) { tone(d, t, 260, 0.45, { to: 720, slide: 0.18, vib: 11, g: 0.28 }); tone(d, t + 0.2, 720, 0.25, { to: 240, slide: 0.25, g: 0.22 }); },
     wrong(d, t) { tone(d, t, 230, 0.12, { type: 'square', g: 0.12, lp: 900 }); tone(d, t + 0.14, 160, 0.22, { type: 'square', g: 0.12, lp: 700, to: 120 }); },

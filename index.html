@@ -1113,33 +1113,76 @@ function gsNameModal(id) {
     else { const nid = uid('gs'); const order = Math.max(0, ...Object.values(S.data.wordsets || {}).map(v => (v && v.order) || 0)) + 1; S.gsetOpen = nid; await saveDoc('wordsets', nid, { name, order, items: [], createdAt: new Date().toISOString() }); }
   };
 }
-/* ===== tự tra phiên âm (IPA) cho từ mới – nguồn: Free Dictionary API (dictionaryapi.dev, dữ liệu Wiktionary) =====
+/* ===== tự tra phiên âm (IPA) cho từ mới – nguồn: Wiktionary (en.wiktionary.org), dự phòng: Free Dictionary API (dictionaryapi.dev) =====
    Ưu tiên giọng Mỹ (gần giọng Canada). Cụm từ: tra cả cụm trước, không có thì ghép phiên âm từng từ. */
-const IPA_LS = 'ipa-cache-v1';
+const IPA_LS = 'ipa-cache-v2';
 let ipaCache = {}; try { ipaCache = JSON.parse(localStorage.getItem(IPA_LS) || '{}'); } catch (e) { }
 function ipaPick(data) {
   if (!Array.isArray(data)) return '';
   const ph = []; data.forEach(en => (en.phonetics || []).forEach(p => { if (p && p.text) ph.push(p); }));
   const us = ph.find(p => /-us\.|_us_|\/us\//i.test(p.audio || '')), uk = ph.find(p => /-uk\.|_gb_|\/uk\//i.test(p.audio || ''));
   const t = (us && us.text) || (data.find(en => en.phonetic) || {}).phonetic || (uk && uk.text) || (ph[0] && ph[0].text) || '';
-  return String(t).trim().replace(/^[\/\[]+|[\/\]]+$/g, '').trim();
+  const v = String(t).trim().replace(/^[\/\[]+|[\/\]]+$/g, '').trim();
+  return /^-|-$/.test(v) ? '' : v;   // bỏ phiên âm cụt kiểu “-mɪnt”
+}
+/* Wiktionary: lấy phiên âm trong mục English, ưu tiên dòng General American / US */
+async function ipaWiki(w, signal) {
+  const r = await fetch('https://en.wiktionary.org/api/rest_v1/page/html/' + encodeURIComponent(w.replace(/ /g, '_')), { signal });
+  if (r.status === 404) return '';
+  if (!r.ok) return null;
+  const d = new DOMParser().parseFromString(await r.text(), 'text/html');
+  const h = d.getElementById('English'), sec = h ? (h.closest('section') || d) : null; if (!sec) return '';
+  const cands = [...sec.querySelectorAll('span.IPA')].map(sp => ({ t: sp.textContent.trim(), li: (sp.closest('li') || sp.parentNode).textContent }))
+    .filter(c => /^\/[^\/]+\/$/.test(c.t) && !/^\/-|-\/$/.test(c.t) && !/Rhymes|Hyphenation/.test(c.li));
+  const pick = cands.find(c => /General American/.test(c.li)) || cands.find(c => /\bUS\b/.test(c.li)) || cands.find(c => /Received Pronunciation|\bUK\b/.test(c.li)) || cands[0];
+  return pick ? pick.t.slice(1, -1).trim() : '';
 }
 async function ipaWord(w) {
-  w = w.toLowerCase(); if (!w) return '';
-  if (ipaCache[w] != null) return ipaCache[w];
-  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 6000);
-  try {
-    const r = await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(w), { signal: ctl.signal });
-    const v = r.ok ? ipaPick(await r.json()) : (r.status === 404 ? '' : null);
-    if (v != null) { ipaCache[w] = v; try { localStorage.setItem(IPA_LS, JSON.stringify(ipaCache)); } catch (e) { } }
-    return v || '';
-  } catch (e) { return ''; } finally { clearTimeout(tm); }
+  if (!w) return '';
+  const lw = w.toLowerCase();
+  if (lw !== w) { const v0 = await ipaLookup(w); if (v0) return v0; }   // tên riêng: Toronto, Canada…
+  const v = await ipaLookup(lw); if (v) return v;
+  // số nhiều: grandparents → grandparent + /z/
+  const m = lw.match(/^(.{3,}?)(ies|es|s)$/);
+  if (m && !/ss$/.test(lw)) {
+    for (const base of m[2] === 'ies' ? [m[1] + 'y'] : m[2] === 'es' ? [m[1], m[1] + 'e'] : [m[1]]) {
+      const b = await ipaLookup(base);
+      if (b) { const last = b.replace(/[ˈˌ.()]/g, '').slice(-2); const suf = /(s|z|ʃ|ʒ|tʃ|dʒ|t͡ʃ|d͡ʒ)$/.test(last) ? 'ɪz' : /[ptkfθ]$/.test(last) ? 's' : 'z'; return b + suf; }
+    }
+  }
+  return '';
+}
+let ipaRun = 0; const ipaQ = [];
+const ipaSlot = () => new Promise(ok => { if (ipaRun < 3) { ipaRun++; ok(); } else ipaQ.push(ok); });
+const ipaFree = () => { const n = ipaQ.shift(); if (n) n(); else ipaRun--; };
+const ipaPend = {};
+function ipaLookup(w) {   // tra một từ: tối đa 3 lượt tra cùng lúc, mỗi từ chỉ tra một lần
+  if (ipaCache[w] != null) return Promise.resolve(ipaCache[w]);
+  if (!ipaPend[w]) ipaPend[w] = (async () => { await ipaSlot(); try { let v = await ipaLookup1(w); if (v == null) { await new Promise(ok => setTimeout(ok, 900)); v = await ipaLookup1(w); } return v || ''; } finally { ipaFree(); delete ipaPend[w]; } })();
+  return ipaPend[w];
+}
+async function ipaLookup1(w) {
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 8000);
+  let v = null;
+  try { v = await ipaWiki(w, ctl.signal); } catch (e) { v = null; }
+  if (!v) {
+    try {
+      const r = await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(w), { signal: ctl.signal });
+      const v2 = r.ok ? ipaPick(await r.json()) : (r.status === 404 ? '' : null);
+      if (v2) v = v2; else if (v2 === '' && v === '') v = '';
+    } catch (e) { }
+  }
+  clearTimeout(tm);
+  if (v != null) { ipaCache[w] = v; try { localStorage.setItem(IPA_LS, JSON.stringify(ipaCache)); } catch (e) { } }
+  return v;
 }
 async function autoIpa(text) {
-  const t = String(text || '').trim().toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, ' ');
-  if (!t || !/[a-z]/.test(t)) return '';
+  const t = String(text || '').trim().replace(/[’`]/g, "'").replace(/\s+/g, ' ');
+  if (!t || !/[a-z]/i.test(t)) return '';
   const whole = await ipaWord(t); if (whole) return '/' + whole + '/';
-  const ws = t.split(/[\s\-\/]+/).map(x => x.replace(/^[^a-z']+|[^a-z']+$/g, '').replace(/^(sb|sth|someone|something)$/, '')).filter(Boolean);
+  const t2 = t.replace(/\b(sb|sth|someone|something|one's|ones|smb|smth)\b/gi, ' ').replace(/[.…]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (t2 && t2 !== t) { const w2 = await ipaWord(t2); if (w2) return '/' + w2 + '/'; }
+  const ws = t2.split(/[\s\-\/]+/).map(x => x.replace(/^[^A-Za-z']+|[^A-Za-z']+$/g, '')).filter(Boolean);
   if (ws.length < 2) return '';
   const parts = await Promise.all(ws.map(ipaWord));
   if (parts.some(x => !x)) return '';

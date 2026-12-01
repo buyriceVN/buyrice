@@ -372,6 +372,18 @@ select.sksel{border:1px solid transparent;border-radius:99px;padding:3px 24px 3p
   .sess{grid-template-columns:1fr}
 }
 
+
+/* ghi âm */
+.rec-card{margin-bottom:14px}
+.rec-live{display:flex;align-items:center;gap:10px}
+.rec-dot{width:12px;height:12px;border-radius:50%;background:#d63031;animation:recb 1s infinite alternate}
+@keyframes recb{to{opacity:.25}}
+.rec-time{font-size:20px;font-variant-numeric:tabular-nums}
+.rec-prev{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.rec-prev audio,.rec-item audio{height:36px;max-width:100%}
+.recs{display:grid;gap:6px}
+.rec-item{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rec-n{font-size:13px;font-weight:600;min-width:34px}
 /* lịch học */
 .sch-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel)}
 .sch{border-collapse:collapse;width:100%;min-width:640px;table-layout:fixed}
@@ -557,6 +569,7 @@ async function remoteDel(col, id) {
 }
 async function saveDoc(col, id, obj, quiet) {
   const body = clone(obj);
+  if (col === 'subs' && body.recs == null && S.data.subs[id] && S.data.subs[id].recs) body.recs = S.data.subs[id].recs;   // giữ số bản ghi âm khi nộp/nhập lại bài
   S.data[col] = Object.assign({}, S.data[col], { [id]: body });
   if (S.mode === 'local') { persistLocal(); render(); return true; }
   render();
@@ -2599,7 +2612,7 @@ function taskRow(t, tm) {
   const st = taskState(t), sc = taskScore(t), d = t.type === 'dictation';
   return '<div class="task"><div class="ticon ' + (d ? 'd' : 't') + '">' + (d ? ICON.head : ICON.doc) + '</div><div class="body"><div class="ttl">' + esc(t.title) + '</div>' +
     '<div class="small muted">' + (d ? 'Dictation' : 'Bài tập') + ' · giao ' + fmtDateShort(t.createdAt) + (t.due ? ' · hạn ' + fmtDate(t.due) : '') + (t.assetId ? ' · có file nghe' : t.videoUrl ? ' · có link video' : '') + '</div>' +
-    '<div class="chips">' + STATE_TAG[st] + (t.topicIds || []).filter(x => tm[x]).map(x => '<span class="tag teal">' + esc(tm[x].title) + '</span>').join('') + '</div></div>' +
+    '<div class="chips">' + STATE_TAG[st] + ((S.data.subs[t.id] || {}).recs ? '<span class="tag">🎙️ ' + S.data.subs[t.id].recs + ' bản ghi âm</span>' : '') + (t.topicIds || []).filter(x => tm[x]).map(x => '<span class="tag teal">' + esc(tm[x].title) + '</span>').join('') + '</div></div>' +
     (sc != null ? '<div class="score ' + scoreCls(sc) + '">' + sc + '%</div>' : '') +
     '<div class="row" style="gap:2px"><button class="btn sm ' + (st === 'submitted' ? 'teal' : '') + '" data-act="review" data-id="' + t.id + '">' + (st === 'submitted' ? 'Chấm bài' : st === 'reviewed' ? 'Xem' : 'Nhập bài làm') + '</button>' +
     '<button class="ib" title="Sửa" data-act="editTask" data-id="' + t.id + '">' + ICON.edit + '</button><button class="ib del" title="Xoá" data-act="delTask" data-id="' + t.id + '">' + ICON.trash + '</button></div></div>';
@@ -2786,7 +2799,8 @@ function workspace(s, t) {
   if (sub && !chk) {
     html += '<div class="card pad" style="margin-bottom:14px"><h3 style="margin-bottom:8px">Bài em đã nộp · ' + fmtDate(sub.submittedAt) + '</h3>';
     if (d && t.transcript && (t.showKey !== false || isPreview)) html += diffHTML(diffWords(t.transcript, sub.text));
-    else html += '<div class="pre">' + esc(sub.text || '') + '</div>';
+    else html += sub.text || !sub.recs ? '<div class="pre">' + esc(sub.text || '') + '</div>' : '';
+    if (!d && sub.recs) html += '<div class="small muted" style="margin-top:6px">🎙️ ' + sub.recs + ' bản ghi âm' + (st === 'reviewed' ? '' : ' (xem bên dưới)') + '</div>' + (st === 'reviewed' ? '<div style="margin-top:8px">' + recListHTML(t.id, false) + '</div>' : '');
     html += '</div>';
     if (st === 'reviewed') return html;
     html += '<p class="small muted">Em vẫn có thể làm lại và gửi bài mới bên dưới.</p>';
@@ -2804,10 +2818,109 @@ function workspace(s, t) {
         '<button class="btn" data-act="copyWork" data-id="' + t.id + '">' + ICON.copy + 'Copy bài làm để gửi giáo viên</button></div></div>';
     }
   } else {
+    html += recorderHTML(t);
     html += '<label class="f"><span>Ghi chú cho giáo viên (em đã làm gì, chỗ nào chưa hiểu)</span><textarea class="inp" data-k="note-' + t.id + '" data-draft="' + t.id + '" rows="4">' + esc(draft) + '</textarea></label>' +
       '<div class="row">' + (S.canWrite && !isPreview ? '<button class="btn teal" data-act="submitWork" data-id="' + t.id + '">Báo đã hoàn thành</button>' : '') + '<button class="btn" data-act="copyWork" data-id="' + t.id + '">' + ICON.copy + 'Copy để gửi giáo viên</button></div>';
   }
   return html;
+}
+
+/* ============ 🎙️ ghi âm bài nói (học sinh) ============
+   MediaRecorder → data URL → RPC student_rec_save (docs col 'srec'). Giáo viên nghe trong khung chấm bài. Xem update_recordings.sql. */
+const REC_MAX = 240;   // tối đa 4 phút mỗi bản ghi
+const recState = {};   // taskId → { list, loading, err }
+let recCur = null;     // { tid, mr, chunks, stream, t0, timer, blob, url, mime, dur, sending }
+function recMime() {
+  if (!window.MediaRecorder) return null;
+  const c = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/aac'];
+  for (const m of c) { try { if (MediaRecorder.isTypeSupported(m)) return m; } catch (e) { } }
+  return '';
+}
+const fmtDur = s => Math.floor(s / 60) + ':' + pad2(Math.floor(s % 60));
+async function recList(tid, force) {
+  const r = recState[tid] || (recState[tid] = {});
+  if (r.loading || (r.list && !force)) return;
+  r.loading = true;
+  try {
+    if (S.role === 'teacher' || S.previewSid) {
+      const { data, error } = await sb.from('docs').select('id,data').eq('col', 'srec').eq('data->>taskId', tid);
+      if (error) throw error;
+      r.list = (data || []).map(x => ({ id: x.id, src: x.data.src, dur: x.data.dur, createdAt: x.data.createdAt })).sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+    } else {
+      const { data, error } = await sb.rpc('student_rec_list', { p_code: S.studentCode, p_task: tid });
+      if (error) throw error; r.list = data || [];
+    }
+    r.err = null;
+  } catch (e) { r.err = /function|schema cache/i.test((e && e.message) || '') ? 'setup' : 'net'; r.list = r.list || []; }
+  r.loading = false; render(); const mr = document.getElementById('recPart'); if (mr && mr.dataset.tid === tid) mr.innerHTML = recListHTML(tid, true);
+}
+function recListHTML(tid, teacher) {
+  const r = recState[tid] || {};
+  if (!sb || S.mode !== 'cloud') return '';
+  if (!r.list) { recList(tid); return '<div class="small muted">Đang tải bản ghi âm…</div>'; }
+  if (r.err === 'setup') return '<div class="small muted">Chưa bật tính năng ghi âm trên Supabase (chạy file update_recordings.sql).</div>';
+  if (!r.list.length) return teacher ? '' : '<div class="small muted">Em chưa gửi bản ghi âm nào.</div>';
+  const t = S.data.tasks[tid] || {}, canDel = !teacher && !S.previewSid && !t.reviewedAt;
+  return '<div class="recs">' + r.list.map((x, i) => '<div class="rec-item"><span class="rec-n">🎙️ ' + (i + 1) + '</span><audio controls preload="metadata" src="' + esc(x.src) + '"></audio><span class="small muted">' + (x.dur ? fmtDur(x.dur) + ' · ' : '') + fmtDate(x.createdAt) + '</span>' +
+    (canDel ? '<button class="btn sm ghost" data-act="recDel" data-id="' + esc(x.id) + '" data-t="' + tid + '" title="Xoá bản ghi này">' + ICON.trash + '</button>' : '') + '</div>').join('') + '</div>';
+}
+function recorderHTML(t) {
+  const isPreview = !!S.previewSid, mime = recMime(), c = recCur && recCur.tid === t.id ? recCur : null;
+  let body;
+  if (isPreview) body = '<div class="small muted">Học sinh bấm “Bắt đầu ghi âm”, nói xong bấm “Dừng”, nghe lại rồi gửi.</div>';
+  else if (mime === null || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) body = '<div class="small muted">Trình duyệt này chưa ghi âm được. Em mở trang bằng Chrome (máy tính/Android) hoặc Safari (iPhone) nhé.</div>';
+  else if (c && c.mr) body = '<div class="rec-live"><span class="rec-dot"></span><b class="rec-time" data-rec-time>' + fmtDur((Date.now() - c.t0) / 1000) + '</b><span class="small muted">/ ' + fmtDur(REC_MAX) + '</span><button class="btn pri" data-act="recStop" data-id="' + t.id + '">■ Dừng</button></div>';
+  else if (c && c.url) body = '<div class="rec-prev"><audio controls src="' + c.url + '"></audio><span class="small muted">' + fmtDur(c.dur) + '</span></div><div class="row" style="margin-top:10px"><button class="btn teal" data-act="recSend" data-id="' + t.id + '"' + (c.sending ? ' disabled' : '') + '>' + (c.sending ? 'Đang gửi…' : '📤 Gửi bản ghi này cho giáo viên') + '</button><button class="btn" data-act="recRedo" data-id="' + t.id + '"' + (c.sending ? ' disabled' : '') + '>Ghi lại</button></div>';
+  else body = '<button class="btn pri" data-act="recStart" data-id="' + t.id + '">● Bắt đầu ghi âm</button><span class="small muted" style="margin-left:10px">Tối đa ' + (REC_MAX / 60) + ' phút mỗi lần, ghi được nhiều lần.</span>';
+  return '<div class="card pad rec-card"><h3 style="margin-bottom:8px">🎙️ Ghi âm bài nói</h3>' + body +
+    '<div class="rec-sent"><div class="small" style="font-weight:600;margin:14px 0 6px">Bản ghi đã gửi</div>' + recListHTML(t.id, false) + '</div></div>';
+}
+/* bản ghi webm của Chrome không có thời lượng → tua tới cuối một lần để trình duyệt tính ra, rồi quay về đầu */
+document.addEventListener('loadedmetadata', e => {
+  const a = e.target; if (!a || a.tagName !== 'AUDIO' || !a.closest || !a.closest('.recs,.rec-prev') || a.duration !== Infinity || a._fixDur) return;
+  a._fixDur = 1; const back = () => { a.removeEventListener('timeupdate', back); a.currentTime = 0; };
+  a.addEventListener('timeupdate', back); try { a.currentTime = 1e7; } catch (x) { }
+}, true);
+async function recStart(tid) {
+  if (recCur && recCur.mr) return;
+  recDiscard();
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+  catch (e) { toast(e && e.name === 'NotAllowedError' ? 'Em cần cho phép dùng micro (biểu tượng 🔒 cạnh địa chỉ trang) rồi bấm lại.' : 'Không mở được micro. Em kiểm tra micro rồi thử lại nhé.'); return; }
+  const mime = recMime(); let mr;
+  try { mr = new MediaRecorder(stream, Object.assign({ audioBitsPerSecond: 32000 }, mime ? { mimeType: mime } : {})); } catch (e) { mr = new MediaRecorder(stream); }
+  const c = recCur = { tid, mr, stream, chunks: [], t0: Date.now(), mime: mr.mimeType || mime || 'audio/webm' };
+  mr.ondataavailable = e => { if (e.data && e.data.size) c.chunks.push(e.data); };
+  mr.onstop = () => {
+    c.stream.getTracks().forEach(x => x.stop()); clearInterval(c.timer);
+    c.dur = Math.round((Date.now() - c.t0) / 1000); c.blob = new Blob(c.chunks, { type: c.mime.split(';')[0] }); c.url = URL.createObjectURL(c.blob); c.mr = null; render();
+  };
+  mr.start(1000);
+  c.timer = setInterval(() => { const el = document.querySelector('[data-rec-time]'); const s = (Date.now() - c.t0) / 1000; if (el) el.textContent = fmtDur(s); if (s >= REC_MAX) recStop(); }, 250);
+  render();
+}
+function recStop() { if (recCur && recCur.mr && recCur.mr.state !== 'inactive') recCur.mr.stop(); }
+function recDiscard() { if (!recCur) return; try { if (recCur.mr && recCur.mr.state !== 'inactive') { recCur.mr.onstop = null; recCur.mr.stop(); } } catch (e) { } try { recCur.stream && recCur.stream.getTracks().forEach(x => x.stop()); } catch (e) { } clearInterval(recCur.timer); if (recCur.url) URL.revokeObjectURL(recCur.url); recCur = null; }
+async function recSend(tid) {
+  const c = recCur; if (!c || c.tid !== tid || !c.blob || c.sending) return;
+  if (c.blob.size > 2900000) { toast('Bản ghi dài quá, em ghi ngắn hơn (dưới 4 phút) nhé.'); return; }
+  c.sending = true; render();
+  const src = await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result)); fr.readAsDataURL(c.blob); });
+  try {
+    const { data, error } = await sb.rpc('student_rec_save', { p_code: S.studentCode, p_id: uid('r'), p_task: tid, p_src: src.replace(/^data:([^;,]+)(;[^,]*)?;base64,/, (m, a) => 'data:' + a + ';base64,'), p_dur: c.dur || 0 });
+    if (error) throw error;
+    if (!data) { toast('Chưa gửi được bản ghi. Em thử lại nhé.'); c.sending = false; render(); return; }
+    recDiscard(); toast('✓ Đã gửi bản ghi âm cho giáo viên.');
+    const cur = S.data.subs[tid] || { text: '', score: null, source: 'student' };
+    S.data.subs = Object.assign({}, S.data.subs, { [tid]: Object.assign({}, cur, { submittedAt: new Date().toISOString(), recs: ((recState[tid] || {}).list || []).length + 1 }) });
+    await recList(tid, true);
+  } catch (e) { c.sending = false; toast(/function|schema cache/i.test((e && e.message) || '') ? 'Giáo viên chưa bật tính năng ghi âm.' : 'Mất kết nối, chưa gửi được. Em thử lại nhé.'); render(); }
+}
+async function recDelete(tid, id) {
+  if (!(await confirmBox('Xoá bản ghi âm này? Giáo viên sẽ không nghe được nữa.', 'Xoá', true))) return;
+  const { data, error } = await sb.rpc('student_rec_delete', { p_code: S.studentCode, p_id: id });
+  if (error || !data) { toast('Chưa xoá được (bài đã chấm thì không xoá được).'); return; }
+  await recList(tid, true);
 }
 
 /* ============ modals: student / task / session / review ============ */
@@ -2941,7 +3054,8 @@ function reviewModal(tid) {
     if (!cur) return '<div class="banner info">Chưa có bài làm. Dán bài học sinh gửi qua Zalo/Messenger vào ô bên dưới.</div>';
     let h = '<div class="row small muted" style="margin-bottom:6px;justify-content:space-between"><span>Nộp ' + fmtDate(cur.submittedAt) + (cur.source === 'teacher' ? ' (giáo viên nhập)' : '') + '</span>' + (cur.score != null ? '<span class="score ' + scoreCls(cur.score) + '">' + cur.score + '%</span>' : '') + '</div>';
     if (d && t.transcript) h += diffHTML(diffWords(t.transcript, cur.text));
-    else h += '<div class="card pad pre" style="box-shadow:none">' + esc(cur.text || '(không có ghi chú)') + '</div>';
+    else if (cur.text || !cur.recs) h += '<div class="card pad pre" style="box-shadow:none">' + esc(cur.text || '(không có ghi chú)') + '</div>';
+    if (cur.recs) { recList(tid, true); h += '<div style="margin-top:10px"><div class="small" style="font-weight:600;margin-bottom:6px">🎙️ Bản ghi âm của em (' + cur.recs + ')</div><div id="recPart" data-tid="' + tid + '"><div class="small muted">Đang tải bản ghi âm…</div></div></div>'; }
     return h;
   };
   const m = openModal(mHead(t.title) + '<div class="mb"><div class="small muted" style="margin:-6px 0 12px">' + esc(s.name) + ' · ' + (d ? 'Dictation' : 'Bài tập') + (t.due ? ' · hạn ' + fmtDate(t.due) : '') + '</div>' +
@@ -2998,11 +3112,11 @@ function seedTemplate() {
 function commTemplate() {
   const mk = (title, topics, plan) => ({ id: uid('m'), title, skill: 'speaking', topics: topics.map(x => ({ id: uid('t'), title: x })), _plan: plan });
   const mods = [
-    mk('Giai đoạn 1 · Phá băng & phản xạ ngắn (Tuần 1–4)', [
-      'Tuần 1 · Chào hỏi & làm quen',
-      'Tuần 2 · Thời tiết & chuyện phiếm',
-      'Tuần 3 · Mua sắm & gọi món',
-      'Tuần 4 · Cảm ơn, xin lỗi kiểu Canada',
+    mk('Phase 1 · Breaking the Ice & Quick Responses (Weeks 1–4)', [
+      'Week 1 · Greetings & Introductions',
+      'Week 2 · Weather & Small Talk',
+      'Week 3 · Shopping & Ordering Food',
+      'Week 4 · Thank You & Sorry, the Canadian Way',
     ], `**Trọng tâm:** Survival & Small Talk Chunks. Học sinh bật ra câu trả lời ngắn, tự nhiên, không dịch trong đầu.
 **Kỹ thuật “Lựa chọn & Bổ sung”:** hỏi câu lựa chọn A hay B (dễ trả lời) rồi hỏi ngay 1 câu Why ngắn, để em nói liền 2–3 câu.
 - Mẫu: “Coffee or tea in the morning?” → “Tea.” → “Why tea?” → “Coffee makes me nervous. Actually, I just like the smell of tea.”
@@ -3029,11 +3143,11 @@ function commTemplate() {
 - Câu hỏi: “Is it easier to say sorry or thank you in English? Why?” · “Hold the door or not? Why?”
 - Hoạt động: 6 tình huống nhanh (va vào người, đi muộn, nhờ chỉ đường…), em phản xạ trong 3 giây. Ôn lại toàn bộ chunks giai đoạn 1.
 **Kiểm tra cuối giai đoạn:** 5 phút small talk tự do, em trả lời được ít nhất 2–3 câu mỗi lượt.`),
-    mk('Giai đoạn 2 · Mở rộng câu & kể chuyện đời sống (Tuần 5–8)', [
-      'Tuần 5 · Kể lại một ngày của em',
-      'Tuần 6 · Nối ý cho tự nhiên',
-      'Tuần 7 · Nói về cảm xúc',
-      'Tuần 8 · Phàn nàn lịch sự',
+    mk('Phase 2 · Longer Answers & Everyday Stories (Weeks 5–8)', [
+      'Week 5 · Talking About Your Day',
+      'Week 6 · Linking Ideas Naturally',
+      'Week 7 · Talking About Feelings',
+      'Week 8 · Complaining Politely',
     ], `**Trọng tâm:** Storytelling & Emotion Chunks: từ nối tự nhiên, từ diễn tả cảm xúc, phàn nàn lịch sự, kể lại việc trong ngày.
 **Kỹ thuật “5W1H + Cảm xúc”:** chọn MỘT sự kiện nhỏ trong tuần của em, hỏi lần lượt theo thời gian (When → Where → Who → What happened → Why → How did you feel?). Mỗi câu trả lời phải có từ nối: so, actually, the thing is, and then, anyway…
 - Mẫu: “When did you last get really annoyed?” → “Where were you?” → “What happened next?” → “Why do you think that happened?” → “How did you feel?” → “So what did you do?”
@@ -3060,11 +3174,11 @@ function commTemplate() {
 - Câu hỏi: “Have you ever had bad service? What happened?” · “What would you say to a noisy neighbour?”
 - Hoạt động: role-play hàng xóm ồn, món ăn sai, giao hàng trễ. Em phải phàn nàn mà vẫn giữ quan hệ tốt.
 **Kiểm tra cuối giai đoạn:** em kể 1 chuyện 2 phút có ít nhất 5 từ nối và 3 từ cảm xúc.`),
-    mk('Giai đoạn 3 · Xử lý tình huống & tranh luận nhẹ (Tuần 9–12)', [
-      'Tuần 9 · Giao tiếp nơi công sở',
-      'Tuần 10 · Thủ tục hành chính',
-      'Tuần 11 · Đi khám bệnh',
-      'Tuần 12 · Nêu quan điểm & tranh luận nhẹ',
+    mk('Phase 3 · Real-Life Situations & Friendly Debates (Weeks 9–12)', [
+      'Week 9 · Communicating at Work',
+      'Week 10 · Paperwork & Public Services',
+      'Week 11 · Seeing a Doctor',
+      'Week 12 · Sharing Opinions & Friendly Debates',
     ], `**Trọng tâm:** Workplace & Civic Chunks: giao tiếp công sở, hỏi thủ tục hành chính và y tế, nêu quan điểm cá nhân.
 **Đóng vai đảo chiều:** gia sư tạo tình huống bất ngờ giữa chừng (đổi trả hàng bị từ chối, giấy tờ thiếu, lịch hẹn bị huỷ…), em phải tự xoay xở, không được dừng lại hỏi cách nói.
 - Mỗi role-play 3 vòng: vòng 1 bình thường → vòng 2 gia sư thêm 1 trở ngại → vòng 3 gia sư khó chịu hoặc nói nhanh hơn.
@@ -3212,7 +3326,12 @@ document.addEventListener('click', async e => {
     }
     case 'logoutCode': await flushNote(); S.noteOpen = null; S.noteDraft = null; S.studentCode = null; S.bundleChecked = false; S.sched = null; S.schedAt = 0; lsDel(LS_CODE); if (S.role === 'student') COLS.forEach(c => S.data[c] = {}); render(); break;
     case 'openWork': S.openTask = id; render(); window.scrollTo(0, 0); break;
-    case 'closeWork': S.openTask = null; render(); break;
+    case 'closeWork': recDiscard(); S.openTask = null; render(); break;
+    case 'recStart': recStart(id); break;
+    case 'recStop': recStop(); break;
+    case 'recRedo': recDiscard(); render(); break;
+    case 'recSend': recSend(id); break;
+    case 'recDel': recDelete(tid, id); break;
     case 'checkDict': {
       const t = S.data.tasks[id]; const txt = ($('[data-draft="' + id + '"]') || {}).value || '';
       if (!txt.trim()) { toast('Em chưa gõ gì.'); return; }

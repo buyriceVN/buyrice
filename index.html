@@ -374,7 +374,10 @@ select.sksel{border:1px solid transparent;border-radius:99px;padding:3px 24px 3p
 
 
 /* ghi âm */
-.rec-card{margin-bottom:14px}
+.ptask-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:560px){.portal .task{flex-wrap:wrap}.portal .task .body{flex:1 1 calc(100% - 60px)}.portal .ptask-btns{flex-basis:100%}}
+.rec-card{margin-bottom:14px;transition:box-shadow .3s}
+.rec-card.flash{box-shadow:0 0 0 3px var(--teal)}
 .rec-live{display:flex;align-items:center;gap:10px}
 .rec-dot{width:12px;height:12px;border-radius:50%;background:#d63031;animation:recb 1s infinite alternate}
 @keyframes recb{to{opacity:.25}}
@@ -2751,7 +2754,7 @@ function renderPortal(previewSid) {
 function pTaskRow(t) {
   const st = taskState(t), sc = taskScore(t), d = t.type === 'dictation';
   return '<div class="task"><div class="ticon ' + (d ? 'd' : 't') + '">' + (d ? ICON.head : ICON.doc) + '</div><div class="body"><div class="ttl">' + esc(t.title) + '</div><div class="small muted">' + (d ? 'Dictation' : 'Bài tập') + (t.due ? ' · hạn ' + fmtDate(t.due) : '') + '</div><div class="chips">' + STATE_TAG[st] + (t.feedback ? '<span class="tag teal">Có nhận xét</span>' : '') + '</div></div>' +
-    (sc != null && st === 'reviewed' ? '<div class="score ' + scoreCls(sc) + '">' + sc + '%</div>' : '') + '<button class="btn sm ' + (['assigned', 'overdue'].includes(st) ? 'pri' : '') + '" data-act="openWork" data-id="' + t.id + '">' + (['assigned', 'overdue'].includes(st) ? 'Làm bài' : 'Xem') + '</button></div>';
+    (sc != null && st === 'reviewed' ? '<div class="score ' + scoreCls(sc) + '">' + sc + '%</div>' : '') + '<div class="ptask-btns">' + (!d && st !== 'reviewed' ? '<button class="btn sm teal" data-act="openRec" data-id="' + t.id + '" title="Ghi âm bài nói và gửi cho giáo viên">🎙️ Ghi âm</button>' : '') + '<button class="btn sm ' + (['assigned', 'overdue'].includes(st) ? 'pri' : '') + '" data-act="openWork" data-id="' + t.id + '">' + (['assigned', 'overdue'].includes(st) ? 'Làm bài' : 'Xem') + '</button></div></div>';
 }
 function mediaBlock(t) {
   if (t.assetId) return '<div data-media-slot="' + t.id + '" style="margin-bottom:14px"></div>';
@@ -2867,7 +2870,7 @@ function recListHTML(tid, teacher) {
 function recorderHTML(t) {
   const isPreview = !!S.previewSid, mime = recMime(), c = recCur && recCur.tid === t.id ? recCur : null;
   let body;
-  if (isPreview) body = '<div class="small muted">Học sinh bấm “Bắt đầu ghi âm”, nói xong bấm “Dừng”, nghe lại rồi gửi.</div>';
+  if (isPreview) body = '<button class="btn pri" disabled>● Bắt đầu ghi âm</button><span class="small muted" style="margin-left:10px">Bản xem trước: học sinh bấm nút này, nói xong bấm “Dừng”, nghe lại rồi gửi.</span>';
   else if (mime === null || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) body = '<div class="small muted">Trình duyệt này chưa ghi âm được. Em mở trang bằng Chrome (máy tính/Android) hoặc Safari (iPhone) nhé.</div>';
   else if (c && c.mr) body = '<div class="rec-live"><span class="rec-dot"></span><b class="rec-time" data-rec-time>' + fmtDur((Date.now() - c.t0) / 1000) + '</b><span class="small muted">/ ' + fmtDur(REC_MAX) + '</span><button class="btn pri" data-act="recStop" data-id="' + t.id + '">■ Dừng</button></div>';
   else if (c && c.url) body = '<div class="rec-prev"><audio controls src="' + c.url + '"></audio><span class="small muted">' + fmtDur(c.dur) + '</span></div><div class="row" style="margin-top:10px"><button class="btn teal" data-act="recSend" data-id="' + t.id + '"' + (c.sending ? ' disabled' : '') + '>' + (c.sending ? 'Đang gửi…' : '📤 Gửi bản ghi này cho giáo viên') + '</button><button class="btn" data-act="recRedo" data-id="' + t.id + '"' + (c.sending ? ' disabled' : '') + '>Ghi lại</button></div>';
@@ -3326,6 +3329,7 @@ document.addEventListener('click', async e => {
     }
     case 'logoutCode': await flushNote(); S.noteOpen = null; S.noteDraft = null; S.studentCode = null; S.bundleChecked = false; S.sched = null; S.schedAt = 0; lsDel(LS_CODE); if (S.role === 'student') COLS.forEach(c => S.data[c] = {}); render(); break;
     case 'openWork': S.openTask = id; render(); window.scrollTo(0, 0); break;
+    case 'openRec': { S.openTask = id; render(); const rc = document.querySelector('.rec-card'); if (rc) { rc.scrollIntoView({ behavior: 'smooth', block: 'center' }); rc.classList.add('flash'); setTimeout(() => rc.classList.remove('flash'), 1600); } break; }
     case 'closeWork': recDiscard(); S.openTask = null; render(); break;
     case 'recStart': recStart(id); break;
     case 'recStop': recStop(); break;

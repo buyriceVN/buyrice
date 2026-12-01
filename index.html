@@ -2848,7 +2848,7 @@ async function recList(tid, force) {
     if (S.role === 'teacher' || S.previewSid) {
       const { data, error } = await sb.from('docs').select('id,data').eq('col', 'srec').eq('data->>taskId', tid);
       if (error) throw error;
-      r.list = (data || []).map(x => ({ id: x.id, src: x.data.src, dur: x.data.dur, createdAt: x.data.createdAt })).sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+      r.list = (data || []).map(x => ({ id: x.id, src: x.data.src, dur: x.data.dur, createdAt: x.data.createdAt, by: x.data.by })).sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
     } else {
       const { data, error } = await sb.rpc('student_rec_list', { p_code: S.studentCode, p_task: tid });
       if (error) throw error; r.list = data || [];
@@ -2863,9 +2863,9 @@ function recListHTML(tid, teacher) {
   if (!r.list) { recList(tid); return '<div class="small muted">Đang tải bản ghi âm…</div>'; }
   if (r.err === 'setup') return '<div class="small muted">Chưa bật tính năng ghi âm trên Supabase (chạy file update_recordings.sql).</div>';
   if (!r.list.length) return teacher ? '' : '<div class="small muted">Em chưa gửi bản ghi âm nào.</div>';
-  const t = S.data.tasks[tid] || {}, canDel = !teacher && !S.previewSid && !t.reviewedAt;
+  const t = S.data.tasks[tid] || {}, canDel = teacher ? S.role === 'teacher' && !S.previewSid : !S.previewSid && !t.reviewedAt;
   return '<div class="recs">' + r.list.map((x, i) => '<div class="rec-item"><span class="rec-n">🎙️ ' + (i + 1) + '</span><audio controls preload="metadata" src="' + esc(x.src) + '"></audio><span class="small muted">' + (x.dur ? fmtDur(x.dur) + ' · ' : '') + fmtDate(x.createdAt) + '</span>' +
-    (canDel ? '<button class="btn sm ghost" data-act="recDel" data-id="' + esc(x.id) + '" data-t="' + tid + '" title="Xoá bản ghi này">' + ICON.trash + '</button>' : '') + '</div>').join('') + '</div>';
+    (x.by === 'teacher' ? '<span class="tag">GV ghi</span>' : '') + (canDel ? '<button type="button" class="btn sm ghost" ' + (teacher ? 'data-trdel' : 'data-act="recDel"') + ' data-id="' + esc(x.id) + '" data-t="' + tid + '" title="Xoá bản ghi này">' + ICON.trash + '</button>' : '') + '</div>').join('') + '</div>';
 }
 function recorderHTML(t) {
   const isPreview = !!S.previewSid, mime = recMime(), c = recCur && recCur.tid === t.id ? recCur : null;
@@ -2918,6 +2918,48 @@ async function recSend(tid) {
     S.data.subs = Object.assign({}, S.data.subs, { [tid]: Object.assign({}, cur, { submittedAt: new Date().toISOString(), recs: ((recState[tid] || {}).list || []).length + 1 }) });
     await recList(tid, true);
   } catch (e) { c.sending = false; toast(/function|schema cache/i.test((e && e.message) || '') ? 'Giáo viên chưa bật tính năng ghi âm.' : 'Mất kết nối, chưa gửi được. Em thử lại nhé.'); render(); }
+}
+/* giáo viên: ghi âm ngay trong khung chấm (vd. ghi bài nói của học sinh trong buổi Zoom) hoặc tải file ghi âm học sinh gửi qua Zalo */
+function teacherRecBox(box, tid, onDone) {
+  let mr = null, stream = null, chunks = [], t0 = 0, timer = null, blob = null, url = null, mime = '';
+  const ui = () => {
+    if (mr) box.innerHTML = '<div class="rec-live"><span class="rec-dot"></span><b class="rec-time">' + fmtDur((Date.now() - t0) / 1000) + '</b><button type="button" class="btn sm pri" data-tr="stop">■ Dừng</button></div>';
+    else if (blob) box.innerHTML = '<div class="rec-prev"><audio controls src="' + url + '"></audio></div><div class="row" style="margin-top:8px;gap:6px"><button type="button" class="btn sm teal" data-tr="save">Lưu bản ghi này vào bài làm</button><button type="button" class="btn sm" data-tr="redo">Bỏ</button></div>';
+    else box.innerHTML = '<div class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="btn sm" data-tr="start">🎙️ Ghi âm</button><label class="btn sm" style="cursor:pointer">📎 Tải file ghi âm lên<input type="file" accept="audio/*,.m4a,.mp3,.aac,.ogg,.opus,.wav,.webm" hidden data-tr="file"></label><span class="small muted">vd. file ghi âm em gửi qua Zalo (tối đa 8 MB)</span></div>';
+  };
+  const save = async (b, dur) => {
+    if (b.size > 8 * 1024 * 1024) { toast('File lớn quá (tối đa 8 MB).'); return; }
+    const src = await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result)); fr.readAsDataURL(b); });
+    if (!/^data:(audio|video)\//.test(src)) { toast('File này không phải file âm thanh.'); return; }
+    const t = S.data.tasks[tid] || {}, id = uid('r'), now = new Date().toISOString();
+    const { error } = await sb.from('docs').upsert({ col: 'srec', id, data: { studentId: t.studentId, taskId: tid, src: src.replace(/^data:video\//, 'data:audio/'), dur: dur || 0, createdAt: now, by: 'teacher' }, updated_at: now });
+    if (error) { toast('Chưa lưu được bản ghi, thử lại sau.'); return; }
+    const n = (((recState[tid] || {}).list) || []).length + 1, cur = S.data.subs[tid];
+    await saveDoc('subs', tid, Object.assign({ text: '', score: null, source: 'teacher' }, cur || {}, { recs: n, submittedAt: (cur && cur.submittedAt) || now }));
+    toast('Đã lưu bản ghi âm vào bài làm.'); reset(); onDone && onDone();
+  };
+  const reset = () => { if (url) URL.revokeObjectURL(url); blob = url = null; ui(); };
+  box.addEventListener('click', async e => {
+    const b = e.target.closest('[data-tr]'); if (!b || b.dataset.tr === 'file') return;
+    const a = b.dataset.tr;
+    if (a === 'start') {
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (x) { toast('Không mở được micro.'); return; }
+      mime = recMime() || ''; try { mr = new MediaRecorder(stream, Object.assign({ audioBitsPerSecond: 32000 }, mime ? { mimeType: mime } : {})); } catch (x) { mr = new MediaRecorder(stream); }
+      chunks = []; t0 = Date.now(); mr.ondataavailable = ev => { if (ev.data && ev.data.size) chunks.push(ev.data); };
+      mr.onstop = () => { stream.getTracks().forEach(x => x.stop()); clearInterval(timer); blob = new Blob(chunks, { type: (mr.mimeType || mime || 'audio/webm').split(';')[0] }); blob._dur = Math.round((Date.now() - t0) / 1000); url = URL.createObjectURL(blob); mr = null; ui(); };
+      mr.start(1000); timer = setInterval(() => { const el = box.querySelector('.rec-time'); if (el) el.textContent = fmtDur((Date.now() - t0) / 1000); if (Date.now() - t0 > 15 * 60000 || !box.isConnected) { if (!box.isConnected) box._stop(); else mr && mr.stop(); } }, 300); ui();
+    } else if (a === 'stop') { if (mr) mr.stop(); }
+    else if (a === 'redo') reset();
+    else if (a === 'save') { b.disabled = true; await save(blob, blob._dur); }
+  });
+  box.addEventListener('change', async e => { const f = e.target.files && e.target.files[0]; if (f) { e.target.value = ''; await save(f, 0); } });
+  box._stop = () => { try { if (mr) { mr.onstop = null; mr.stop(); } stream && stream.getTracks().forEach(x => x.stop()); } catch (x) { } clearInterval(timer); };
+  ui();
+}
+async function teacherRecDelete(tid, id) {
+  const { error } = await sb.from('docs').delete().match({ col: 'srec', id }); if (error) { toast('Chưa xoá được.'); return false; }
+  const cur = S.data.subs[tid]; if (cur) await saveDoc('subs', tid, Object.assign({}, cur, { recs: Math.max(0, (cur.recs || 1) - 1) }));
+  return true;
 }
 async function recDelete(tid, id) {
   if (!(await confirmBox('Xoá bản ghi âm này? Giáo viên sẽ không nghe được nữa.', 'Xoá', true))) return;
@@ -3054,7 +3096,7 @@ function reviewModal(tid) {
   const tm = topicMap(s); const linked = (t.topicIds || []).filter(x => tm[x]);
   const subPart = () => {
     const cur = S.data.subs[tid];
-    if (!cur) return '<div class="banner info">Chưa có bài làm. Dán bài học sinh gửi qua Zalo/Messenger vào ô bên dưới.</div>';
+    if (!cur) return '<div class="banner info"><span>Chưa có bài làm. Học sinh tự nộp trên trang của em (bài chữ hoặc nút <b>🎙️ Ghi âm</b>), bài và bản ghi âm sẽ hiện ở đây. Em gửi qua Zalo/Messenger thì bạn dán chữ hoặc tải file ghi âm vào ô bên dưới.</span></div>';
     let h = '<div class="row small muted" style="margin-bottom:6px;justify-content:space-between"><span>Nộp ' + fmtDate(cur.submittedAt) + (cur.source === 'teacher' ? ' (giáo viên nhập)' : '') + '</span>' + (cur.score != null ? '<span class="score ' + scoreCls(cur.score) + '">' + cur.score + '%</span>' : '') + '</div>';
     if (d && t.transcript) h += diffHTML(diffWords(t.transcript, cur.text));
     else if (cur.text || !cur.recs) h += '<div class="card pad pre" style="box-shadow:none">' + esc(cur.text || '(không có ghi chú)') + '</div>';
@@ -3063,11 +3105,17 @@ function reviewModal(tid) {
   };
   const m = openModal(mHead(t.title) + '<div class="mb"><div class="small muted" style="margin:-6px 0 12px">' + esc(s.name) + ' · ' + (d ? 'Dictation' : 'Bài tập') + (t.due ? ' · hạn ' + fmtDate(t.due) : '') + '</div>' +
     '<div id="subPart">' + subPart() + '</div>' +
-    '<details style="margin:14px 0"' + (sub ? '' : ' open') + '><summary style="cursor:pointer;font-weight:600">' + (sub ? 'Thay bằng bài làm khác' : 'Nhập bài làm') + '</summary><div style="margin-top:8px"><textarea class="inp" id="pasteIn" rows="5" placeholder="Dán nguyên tin nhắn học sinh gửi (app tự lấy phần bài làm)…"></textarea><div class="row" style="margin-top:8px"><button class="btn sm teal" id="pasteBtn">' + (d && t.transcript ? 'Chấm & lưu bài làm' : 'Lưu bài làm') + '</button></div></div></details>' +
+    '<details style="margin:14px 0"' + (sub ? '' : ' open') + '><summary style="cursor:pointer;font-weight:600">' + (sub ? 'Thay bằng bài làm khác' : 'Nhập bài làm') + '</summary><div style="margin-top:8px"><textarea class="inp" id="pasteIn" rows="5" placeholder="Dán nguyên tin nhắn học sinh gửi (app tự lấy phần bài làm)…"></textarea><div class="row" style="margin-top:8px"><button class="btn sm teal" id="pasteBtn">' + (d && t.transcript ? 'Chấm & lưu bài làm' : 'Lưu bài làm') + '</button></div>' + (!d && S.mode === 'cloud' ? '<div class="small" style="font-weight:600;margin:14px 0 6px">Bài nói (ghi âm)</div><div id="tRecBox"></div>' : '') + '</div></details>' +
     '<form id="rf"><div class="f2"><label class="f" style="grid-column:1/-1"><span>Nhận xét cho học sinh</span><textarea class="inp" name="feedback" rows="3">' + esc(t.feedback || '') + '</textarea></label>' +
     '<label class="f"><span>Điểm (để trống = dùng điểm tự chấm)</span><input class="inp" name="grade" type="number" min="0" max="100" value="' + esc(t.grade ?? '') + '"></label></div>' +
     (linked.length ? '<label class="row" style="cursor:pointer;margin-bottom:6px"><input type="checkbox" name="cover"' + (t.reviewedAt ? '' : ' checked') + '><span>Đánh dấu các chủ đề liên quan là “Đã cover”: ' + linked.map(x => '<span class="tag teal">' + esc(tm[x].title) + '</span>').join(' ') + '</span></label>' : '') +
     '</form></div><div class="mf">' + (t.reviewedAt ? '<button class="btn ghost" id="unrev">Bỏ trạng thái đã chấm</button>' : '') + '<button class="btn" data-close>Đóng</button><button class="btn pri" id="rvSave">' + (t.reviewedAt ? 'Lưu nhận xét' : 'Lưu & đánh dấu đã chấm') + '</button></div>', { size: 'wide' });
+  const trb = m.querySelector('#tRecBox');
+  if (trb) teacherRecBox(trb, tid, async () => { await recList(tid, true); m.querySelector('#subPart').innerHTML = subPart(); });
+  m.addEventListener('click', async e => {
+    const b = e.target.closest('[data-trdel]'); if (!b) return;
+    if (!b.dataset.armed) { b.dataset.armed = '1'; b.innerHTML = 'Xoá?'; b.classList.add('danger'); setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.innerHTML = ICON.trash; b.classList.remove('danger'); } }, 3000); return; }
+    if (await teacherRecDelete(tid, b.dataset.id)) { await recList(tid, true); m.querySelector('#subPart').innerHTML = subPart(); } });
   m.querySelector('#pasteBtn').onclick = async () => {
     const txt = extractAnswer(m.querySelector('#pasteIn').value); if (!txt) { toast('Chưa có nội dung.'); return; }
     const r = d && t.transcript ? diffWords(t.transcript, txt) : null;

@@ -1247,9 +1247,12 @@ async function ipaWiki(w, signal) {
   const pick = cands.find(c => /General American/.test(c.li)) || cands.find(c => /\bUS\b/.test(c.li)) || cands.find(c => /Received Pronunciation|\bUK\b/.test(c.li)) || cands[0];
   return pick ? pick.t.slice(1, -1).trim() : '';
 }
+/* từ chức năng: từ điển hay cho cách đọc nhấn (a = /eɪ/ khi đọc tên chữ cái), trong cụm từ phải dùng dạng đọc lướt */
+const IPA_FN = { a: 'ə', an: 'ən', the: 'ðə', to: 'tə', of: 'əv', and: 'ən(d)', for: 'fɚ', from: 'fɹəm', at: 'ət', as: 'əz', i: 'aɪ', "i'm": 'aɪm', "it's": 'ɪts', "don't": 'doʊnt', "can't": 'kænt', is: 'ɪz', are: 'ɚ', was: 'wəz', were: 'wɚ', be: 'bi', been: 'bɪn', it: 'ɪt', in: 'ɪn', on: 'ɑn', my: 'maɪ', your: 'jɚ', you: 'ju', me: 'mi', we: 'wi', he: 'hi', she: 'ʃi', they: 'ðeɪ', this: 'ðɪs', that: 'ðæt', with: 'wɪð', but: 'bət', or: 'ɔɹ', some: 'səm', can: 'kən', could: 'kʊd', would: 'wʊd', will: 'wɪl', have: 'həv', has: 'həz', had: 'həd', do: 'du', does: 'dʌz', not: 'nɑt', so: 'soʊ', by: 'baɪ', up: 'ʌp', out: 'aʊt', what: 'wʌt', how: 'haʊ', there: 'ðɛɹ', their: 'ðɛɹ', our: 'aʊɚ', his: 'hɪz', her: 'hɚ', one: 'wʌn', than: 'ðən', then: 'ðɛn' };
 async function ipaWord(w) {
   if (!w) return '';
-  const lw = w.toLowerCase();
+  const lw = w.toLowerCase().replace(/[’`]/g, "'");
+  if (IPA_FN[lw]) return IPA_FN[lw];
   if (lw !== w) { const v0 = await ipaLookup(w); if (v0) return v0; }   // tên riêng: Toronto, Canada…
   const v = await ipaLookup(lw); if (v) return v;
   // số nhiều: grandparents → grandparent + /z/
@@ -1263,7 +1266,7 @@ async function ipaWord(w) {
   return '';
 }
 let ipaRun = 0; const ipaQ = [];
-const ipaSlot = () => new Promise(ok => { if (ipaRun < 3) { ipaRun++; ok(); } else ipaQ.push(ok); });
+const ipaSlot = () => new Promise(ok => { if (ipaRun < 4) { ipaRun++; ok(); } else ipaQ.push(ok); });
 const ipaFree = () => { const n = ipaQ.shift(); if (n) n(); else ipaRun--; };
 const ipaPend = {};
 function ipaLookup(w) {   // tra một từ: tối đa 3 lượt tra cùng lúc, mỗi từ chỉ tra một lần

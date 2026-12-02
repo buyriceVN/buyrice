@@ -9,7 +9,7 @@
   const ROAD_W = 7, SIDE_W = 3.2, SEG = 40, NSEG = 6, GAP = 30, EYE = 1.55, G = 16, VY0 = 6.2;
   const ITEMS = ['🥬', '🍅', '🥚', '🧈', '🧅', '🐟', '🍊', '🌶️', '🥕', '🍌', '🥒', '🍗', '🌽', '🍋', '🥔', '🍇'];
   const SPEEDS = { slow: 4.6, normal: 6.4, fast: 8.4 };
-  const SFX = k => { try { const R = window.TorontoRPG; if (R && R.Sound) { R.Sound.unlock(); R.Sound.play(k); } } catch (e) { } };
+  const SFX = (k, vol) => { try { const R = window.TorontoRPG; if (R && R.Sound) { R.Sound.unlock(); R.Sound.play(k, vol == null ? {} : { volume: vol }); } } catch (e) { } };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
@@ -171,7 +171,7 @@
     [-1, 1].forEach(s => { const ear = new THREE.Mesh(new THREE.BoxGeometry(.08, .18, .1), dark); ear.position.set(s * .14, .2, .04); ear.rotation.z = s * .3; head.add(ear); const eye = new THREE.Mesh(new THREE.BoxGeometry(.05, .05, .02), M('#111')); eye.position.set(s * .09, .06, -.18); head.add(eye); });
     const tail = new THREE.Mesh(new THREE.BoxGeometry(.06, .06, .35), dark); tail.position.set(0, .78, .58); tail.rotation.x = -.7; g.add(tail);
     [[-.14, -.32], [.14, -.32], [-.14, .32], [.14, .32]].forEach(([x, z]) => { const p = new THREE.Group(); p.position.set(x, .5, z); const l = new THREE.Mesh(new THREE.BoxGeometry(.1, .5, .1), fur); l.position.y = -.25; p.add(l); g.add(p); legs.push(p); });
-    g.userData = { legs, head, tail };   // mặt chó hướng về -z: chạy cùng chiều, đuổi theo em
+    g.userData = { legs, head, tail, mouth };   // mặt chó hướng về -z: chạy cùng chiều, đuổi theo em
     return g;
   }
   function marketGate() {
@@ -205,6 +205,13 @@ html.chase-on,html.chase-on body{overflow:hidden}
 .ch-mirror span{position:absolute;bottom:-24px;right:0;font-size:12px;background:rgba(255,255,255,.85);border-radius:8px;padding:1px 6px}
 .ch-dog{position:absolute;top:186px;right:10px;width:180px;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.85);border-radius:10px;padding:4px 8px;z-index:3;font-size:18px}
 .ch-dog small{font-size:11px;color:#6b6259;white-space:nowrap}
+.ch-woof{position:absolute;top:120px;right:196px;background:#fff;border:3px solid #3a2a1a;border-radius:18px;padding:4px 12px;font-weight:900;font-size:18px;color:#3a2a1a;z-index:4;opacity:0;pointer-events:none;transform-origin:right center}
+.ch-woof::after{content:'';position:absolute;right:-12px;top:50%;margin-top:-7px;border:7px solid transparent;border-left:10px solid #3a2a1a}
+.ch-woof.big{font-size:24px;color:#c0392b;border-color:#c0392b}.ch-woof.big::after{border-left-color:#c0392b}
+.ch-woof.on{animation:chwoof .7s ease-out}
+@keyframes chwoof{0%{opacity:0;transform:scale(.5) rotate(-8deg)}20%{opacity:1;transform:scale(1.15) rotate(4deg)}40%{transform:scale(1) rotate(-3deg)}100%{opacity:0;transform:scale(1) rotate(0)}}
+.ch-dog.shake{animation:chshake .4s}
+@keyframes chshake{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
 .ch-dbar{flex:1;height:8px;border-radius:5px;background:#e9e2d6;overflow:hidden}.ch-dbar i{display:block;height:100%;transition:width .2s}
 .ch-prompt{box-sizing:border-box;position:absolute;left:50%;top:64px;transform:translateX(-50%);background:rgba(255,248,226,.96);border:3px solid #e0a100;border-radius:18px;padding:10px 54px 10px 20px;text-align:center;z-index:3;max-width:min(640px,calc(100vw - 230px));box-shadow:0 6px 20px rgba(0,0,0,.18)}
 .ch-p1{font-size:24px;font-weight:600}.ch-p1 b{font-weight:900}
@@ -246,6 +253,7 @@ html.chase-on,html.chase-on body{overflow:hidden}
 .ch-chunk small{display:block;color:#7b7268;font-size:12.5px}.ch-chunk.miss{border-color:#f1b0a8}.ch-chunk.ok{border-color:#a9d39e}
 @media (max-width:640px){
  .ch-top{right:100px;gap:6px}.ch-prog{display:none}.ch-hearts{font-size:16px}.ch-basket{font-size:14px;max-width:34vw}
+ .ch-woof{top:96px;right:136px;font-size:15px}.ch-woof.big{font-size:19px}
  .ch-mirror{top:56px;width:120px;height:68px;border-width:4px}.ch-dog{top:150px;width:120px;font-size:14px}.ch-dog small{display:none}
  .ch-prompt{top:auto;bottom:118px;max-width:calc(100vw - 20px);width:calc(100vw - 20px);padding:8px 48px 8px 12px}.ch-p1{font-size:19px}.ch-p2{font-size:13px}
  .ch-heard{bottom:58px;font-size:13px}.ch-card{padding:16px}.ch-card h2{font-size:20px}.ch-art{font-size:42px}
@@ -269,6 +277,7 @@ html.chase-on,html.chase-on body{overflow:hidden}
         <div class="ch-basket"></div>
       </div>
       <div class="ch-dog" hidden><span>🐕</span><div class="ch-dbar"><i></i></div><small></small></div>
+      <div class="ch-woof"></div>
       <div class="ch-prompt" hidden></div>
       <div class="ch-heard" hidden></div>
       <div class="ch-mic" hidden></div>
@@ -301,7 +310,11 @@ html.chase-on,html.chase-on body{overflow:hidden}
     let raf = 0, last = 0, rec = null, recOn = false, recWant = false, micDenied = false;
 
     /* ----- âm thanh ----- */
-    function bark() { SFX('chase_bark'); }
+    function bark(vol) {   // chó sủa: càng gần càng to, mõm há ra, bong bóng “GÂU!” cạnh gương
+      SFX('chase_bark', vol == null ? 1 : vol); S.barkAt = performance.now();
+      const w = $('.ch-woof'); if (w && S.state === 'play') { w.textContent = S.gap < 2.5 ? 'GÂU GÂU!!' : 'Gâu gâu!'; w.classList.toggle('big', S.gap < 2.5); w.classList.remove('on'); void w.offsetWidth; w.classList.add('on'); }
+      const d = $('.ch-dog'); if (d && S.gap < 3) { d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake'); }
+    }
 
     /* ----- nhận giọng nói ----- */
     function micStart() {
@@ -372,10 +385,16 @@ html.chase-on,html.chase-on body{overflow:hidden}
       if (S.y > 0 || S.vy > 0) { S.vy -= G * dt; S.y = Math.max(0, S.y + S.vy * dt); if (S.y === 0) S.vy = 0; }
       for (const o of S.obs) if (!o.passed && S.z < o.z - o.depth / 2 - .3) { o.passed = true; S.done++; if (!o.cleared) clear(o, false); }
       // chó đuổi
-      if (stuck) { S.stuckT += dt; S.gap -= dt * .75; if (S.gap < 5 && (S.barkT -= dt) <= 0) { bark(); S.barkT = S.gap < 3 ? .9 : 2.2; } }
+      if (stuck) { S.stuckT += dt; S.gap -= dt * .75; }
       else { S.stuckT = 0; S.gap = Math.min(9, S.gap + dt * .35); }
+      // sủa mỗi khi chó lại gần quá (dưới 5m): càng gần sủa càng dồn dập và càng to
+      if (S.gap < 5) {
+        if (S.gap < 3 && !S.danger) { S.danger = true; S.barkT = 0; }
+        if ((S.barkT -= dt) <= 0) { const k = Math.max(0, Math.min(1, (5 - S.gap) / 4)); bark(.55 + k * .65); S.barkT = 2.2 - k * 1.55; }
+      } else { S.barkT = 0; }
+      if (S.gap > 4) S.danger = false;
       if (S.gap <= .6 && a) {   // bị đuổi kịp
-        S.hearts--; flash(); bark(); pop('GÂU! −1 ❤️', true); clear(a, false); S.gap = 6;
+        S.hearts--; flash(); bark(1.3); pop('GÂU! −1 ❤️', true); clear(a, false); S.gap = 6; S.danger = false;
         if (S.hearts <= 0) return end(false);
       }
       // dọn & thêm
@@ -397,7 +416,8 @@ html.chase-on,html.chase-on body{overflow:hidden}
       // chó
       const dz = S.z + Math.max(.6, S.gap); dog.position.set(Math.sin(S.t * 2) * .4, 0, dz);
       const run = S.state === 'play' ? 1 : .4; dog.userData.legs.forEach((l, i) => { l.rotation.x = Math.sin(S.t * 16 * run + (i % 2 ? 0 : Math.PI) + (i > 1 ? .6 : 0)) * .7 * run; });
-      dog.userData.tail.rotation.y = Math.sin(S.t * 20) * .5; dog.position.y = Math.abs(Math.sin(S.t * 8)) * .08 * run;
+      dog.userData.tail.rotation.y = Math.sin(S.t * 20) * .5;
+      const ba = performance.now() - (S.barkAt || 0); dog.userData.mouth.scale.y = ba < 350 ? 1 + 2.5 * Math.sin(ba / 350 * Math.PI * 2) ** 2 : 1; dog.userData.head.rotation.x = ba < 350 ? -.25 * Math.sin(ba / 350 * Math.PI) : 0; dog.position.y = Math.abs(Math.sin(S.t * 8)) * .08 * run;
       for (const o of S.obs) { const d = o.dist(); o.sign.material.opacity = Math.max(.22, Math.min(1, (d - 1) / 4)); o.sign.material.transparent = true; }
       // lá rơi
       const p = lgeo.attributes.position.array;
@@ -466,7 +486,7 @@ html.chase-on,html.chase-on body{overflow:hidden}
         '<div class="ch-row"><button type="button" class="ch-btn ghost" data-c="skipintro">Bỏ qua</button><button type="button" class="ch-btn" data-c="' + (i < INTRO.length - 1 ? 'intro' : 'menu') + '" data-i="' + (i + 1) + '">' + (i < INTRO.length - 1 ? 'Tiếp ›' : 'Bắt đầu ›') + '</button></div></div>';
       ov.hidden = false; ov.dataset.en = it.en || '';
       if (it.en) say(it.en, .95);
-      if (i === 1) bark();
+      if (i === 1) { bark(1); setTimeout(() => bark(1), 700); }
     }
     function menu() {
       S.state = 'menu'; showPlayUI(false); ls('chase-intro', '1');

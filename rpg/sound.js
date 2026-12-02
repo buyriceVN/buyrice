@@ -200,7 +200,7 @@
     chase_start(d, t) { tone(d, t, mf(72), 0.12, { type: 'square', g: 0.12 }); tone(d, t + 0.2, mf(72), 0.12, { type: 'square', g: 0.12 }); tone(d, t + 0.4, mf(79), 0.3, { type: 'square', g: 0.14 }); },
     chase_jump(d, t) { hiss(d, t, 0.22, { type: 'bandpass', f: 1200, q: 0.8, g: 0.25 }); tone(d, t, 260, 0.22, { type: 'triangle', to: 620, slide: 0.18, g: 0.18 }); },
     chase_collect(d, t) { tone(d, t, mf(88), 0.08, { type: 'square', g: 0.1 }); tone(d, t + 0.08, mf(95), 0.22, { type: 'square', g: 0.1 }); },
-    chase_bark(d, t) { [0, 0.2].forEach(o => { hiss(d, t + o, 0.1, { type: 'bandpass', f: 750, q: 2.5, g: 0.55 }); tone(d, t + o, 430, 0.13, { type: 'sawtooth', to: 250, slide: 0.12, g: 0.16 }); }); },
+    chase_bark(d, t) { [0, 0.24].forEach(o => { hiss(d, t + o, 0.11, { type: 'bandpass', f: 1100, q: 1.2, g: 0.5 }); tone(d, t + o, 620, 0.12, { type: 'square', to: 300, slide: 0.1, g: 0.16 }); tone(d, t + o, 310, 0.14, { type: 'sawtooth', to: 170, slide: 0.12, g: 0.2 }); }); },
     chase_caught(d, t) { [64, 60, 55].forEach((m, i) => tone(d, t + i * 0.16, mf(m), 0.15, { type: 'triangle', g: 0.22 })); hiss(d, t + 0.5, 0.25, { f: 300, g: 0.3 }); },
     chase_win(d, t) { [72, 76, 79, 84].forEach((m, i) => tone(d, t + i * 0.12, mf(m), 0.16, { type: 'triangle', g: 0.22 })); bell(d, t + 0.5, 91, 1.0, 0.09); bell(d, t + 0.62, 96, 1.0, 0.07); },
     dino_jump(d, t) { tone(d, t, 300, 0.2, { type: 'triangle', to: 880, slide: 0.16, g: 0.26 }); tone(d, t + 0.02, 600, 0.12, { type: 'sine', to: 1500, slide: 0.12, g: 0.07 }); },

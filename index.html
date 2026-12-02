@@ -1243,7 +1243,7 @@ async function ipaWiki(w, signal) {
   const d = new DOMParser().parseFromString(await r.text(), 'text/html');
   const h = d.getElementById('English'), sec = h ? (h.closest('section') || d) : null; if (!sec) return '';
   const cands = [...sec.querySelectorAll('span.IPA')].map(sp => ({ t: sp.textContent.trim(), li: (sp.closest('li') || sp.parentNode).textContent }))
-    .filter(c => /^\/[^\/]+\/$/.test(c.t) && !/^\/-|-\/$/.test(c.t) && !/Rhymes|Hyphenation/.test(c.li));
+    .filter(c => /^\/[^\/]+\/$/.test(c.t) && !/^\/-|-\/$/.test(c.t) && !/Rhymes|Hyphenation/.test(c.li) && c.t.replace(/[\/ˈˌ.()ː]/g, '').length >= Math.max(2, Math.ceil(w.replace(/[^a-z]/gi, '').length * .5)));
   const pick = cands.find(c => /General American/.test(c.li)) || cands.find(c => /\bUS\b/.test(c.li)) || cands.find(c => /Received Pronunciation|\bUK\b/.test(c.li)) || cands[0];
   return pick ? pick.t.slice(1, -1).trim() : '';
 }

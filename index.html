@@ -373,6 +373,38 @@ select.sksel{border:1px solid transparent;border-radius:99px;padding:3px 24px 3p
 }
 
 
+
+/* IELTS chunks · phố Hà Nội mùa thu */
+.hn-card{position:relative;overflow:hidden;padding:0!important}
+.hn-art{display:block;width:100%;height:150px}
+.hn-leaf{animation:hnfall linear infinite}
+@keyframes hnfall{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(-40px,190px) rotate(320deg)}}
+.hn-cap{padding:10px 16px;font-size:14px}
+.hn-hero .hn-art{height:170px}
+.hn-over{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:14px 16px;background:linear-gradient(transparent,rgba(45,30,10,.55));color:#fff;flex-wrap:wrap}
+.hn-t{font-family:var(--serif,Georgia,serif);font-size:22px;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+.hn-s{font-size:13px;opacity:.95}
+.hn-play{font-size:15px}
+.ck-list{display:grid;gap:2px}
+.ck-row{display:flex;gap:8px;align-items:flex-start;padding:8px 4px;border-bottom:1px solid var(--line2)}
+.ck-row:last-child{border-bottom:0}
+.ck-gh{margin:18px 2px 8px;font-size:15px;color:#8a5a14}
+.ck-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.ck-card{background:linear-gradient(#fffdf6,#fff6e2);border:1.5px solid #f0d9a6;border-radius:14px;padding:12px 14px;cursor:pointer;position:relative;box-shadow:0 2px 0 #ecd3a0;transition:transform .15s}
+.ck-card:hover{transform:translateY(-2px)}
+.ck-card::after{content:'🍂';position:absolute;right:8px;top:6px;font-size:14px;opacity:.55}
+.ck-top{display:flex;gap:8px;align-items:center}
+.ck-text{font-weight:800;font-size:16.5px;line-height:1.25;padding-right:16px}
+.ck-ipa{font-size:12.5px;color:var(--muted);margin:3px 0 0 38px}
+.ck-back{display:none;margin-top:8px;border-top:1px dashed #e6c98d;padding-top:8px}
+.ck-card.open .ck-back{display:block}.ck-card.open .ck-hint{display:none}
+.ck-mean{font-weight:600;color:#8a4b12}
+.ck-ex{font-size:13.5px;font-style:italic;color:#5b5047;margin-top:4px}
+.ck-note{font-size:12.5px;color:var(--teal);margin-top:4px}
+.ck-hint{font-size:11.5px;color:#b39867;margin-top:6px}
+.ck-card.lis .ck-text,.ck-card.lis .ck-ipa{filter:blur(6px);user-select:none}
+.ck-card.lis.open .ck-text,.ck-card.lis.open .ck-ipa{filter:none}
+.ck-mbtn{display:inline-flex;gap:6px;margin-left:auto}
 /* ghi âm */
 .ptask-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 @media (max-width:560px){.portal .task{flex-wrap:wrap}.portal .task .body{flex:1 1 calc(100% - 60px)}.portal .ptask-btns{flex-basis:100%}}
@@ -1174,7 +1206,7 @@ function gsList(set, editable) {
     (editable ? '<button class="ib" title="Sửa" data-act="gsWEdit" data-id="' + set.id + '" data-i="' + it.id + '">' + ICON.edit + '</button><button class="ib del" title="Xoá" data-act="gsWDel" data-id="' + set.id + '" data-i="' + it.id + '">' + ICON.trash + '</button>' : '') + '</div>').join('') + '</div>';
 }
 function vGameSets() {
-  const sets = gameSets(); if (!S.gsetOpen || !sets.some(x => x.id === S.gsetOpen)) S.gsetOpen = sets[0].id;
+  const sets = gameSets().filter(x => !(((S.data.wordsets || {})[x.id] || {}).kind === 'ielts')); if (!S.gsetOpen || !sets.some(x => x.id === S.gsetOpen)) S.gsetOpen = sets[0].id;
   const cur = sets.find(x => x.id === S.gsetOpen);
   return '<div class="card pad" style="margin-top:18px"><div class="row" style="justify-content:space-between;margin-bottom:12px;align-items:flex-start"><div><h3>Bộ từ cho trò chơi</h3><div class="small muted">Học sinh chọn một hoặc nhiều folder ở hàng “Bộ từ” bên dưới trò chơi.</div></div><div class="row" style="gap:8px"><button class="btn sm" data-act="ipaFill" data-id="wordsets" title="Tự tra phiên âm cho các từ trong folder còn thiếu">🔤 Điền phiên âm còn thiếu</button><button class="btn sm" data-act="gsNew">' + ICON.plus + 'Folder mới</button></div></div>' +
     '<div class="row lpick">' + sets.map(x => '<button class="chip ' + (x.id === cur.id ? 'on' : '') + '" data-act="gsOpen" data-id="' + x.id + '">📁 ' + esc(x.name) + ' <span style="opacity:.65">' + x.items.length + '</span></button>').join('') + '</div>' +
@@ -1751,7 +1783,7 @@ function buildGame(owner) {
 }
 
 /* ============ game nhập vai: Du học Toronto (góc nhìn thứ nhất 3D – mã trong thư mục rpg/) ============ */
-const RPG_VER = '6';
+const RPG_VER = '7';
 let rpgLoading = null, sndLoading = null;
 /* chỉ tải phần âm thanh (rpg/sound.js) – dùng cho game Cún con học từ, không cần tải cả game 3D */
 function loadSound() {
@@ -1794,6 +1826,198 @@ function rpgTemplate() {
       mk('Chương 9 · Đi chơi Downtown & học đi lại', 'downtown', ['Thẻ PRESTO: load, tap, transfer', 'Hỏi đường trong ga: Which platform for…?', 'Nghe thông báo trên tàu: next station, delay, change for…', 'Chọn TTC hay Hopp / Uber / Lyft'])]
   };
 }
+
+/* ============ 🍂 IELTS Chunks (band 6+) + game “Đi chợ cho mẹ” ============
+   3 bộ chunk dùng chung, lưu trong docs col 'wordsets' (id ielts_speaking / ielts_writing / ielts_listening, kind 'ielts').
+   Mỗi chunk: { id, text, meaning, ipa, example, group, note, sample? }. Học sinh có chương lộ trình mang field `chunks` thì thấy tab 🍂 IELTS. */
+const CHASE_VER = '1';
+const CHUNK_SKILLS = [['speaking', 'Speaking', '🗣️'], ['writing', 'Writing', '✍️'], ['listening', 'Listening', '🎧']];
+const CHUNK_GROUPS = {
+  speaking: ['Part 1 · Everyday Topics', 'Part 2 · Describing People, Places & Experiences', 'Part 3 · Opinions & Discussion'],
+  writing: ['Task 1 · Describing Trends & Data', 'Task 2 · Giving Opinions & Arguments', 'Task 2 · Causes, Effects & Solutions'],
+  listening: ['Sections 1–2 · Everyday Situations', 'Section 3 · Academic Discussions', 'Section 4 · Lectures & Talks'],
+};
+const CHUNK_SAMPLES = {
+  speaking: [
+    [0, "I'm a big fan of", 'tôi rất thích / mê', "I'm a big fan of street food, especially phở."],
+    [0, 'in my spare time', 'lúc rảnh rỗi', 'In my spare time, I usually go for a walk around Hoan Kiem Lake.'],
+    [1, 'a once-in-a-lifetime experience', 'một trải nghiệm có một không hai', 'Seeing the northern lights was a once-in-a-lifetime experience.'],
+    [1, 'what struck me the most was', 'điều làm tôi ấn tượng nhất là', 'What struck me the most was how friendly the locals were.'],
+    [2, 'a double-edged sword', 'con dao hai lưỡi', 'Social media is a double-edged sword for teenagers.'],
+    [2, 'from my perspective', 'theo quan điểm của tôi', 'From my perspective, public transport should be free.'],
+  ],
+  writing: [
+    [0, 'a steady increase in', 'sự tăng đều về', 'There was a steady increase in the number of tourists.'],
+    [0, 'reached a peak of', 'đạt đỉnh ở mức', 'Sales reached a peak of 5 million units in 2020.'],
+    [1, 'it is widely believed that', 'nhiều người cho rằng', 'It is widely believed that university education should be free.'],
+    [1, 'I firmly believe that', 'tôi tin chắc rằng', 'I firmly believe that governments should invest in public transport.'],
+    [2, 'one of the main reasons for this is', 'một trong những lý do chính là', 'One of the main reasons for this is the rising cost of living.'],
+    [2, 'this could lead to', 'điều này có thể dẫn tới', 'This could lead to serious health problems in the long run.'],
+  ],
+  listening: [
+    [0, 'fill in the application form', 'điền đơn đăng ký', 'Please fill in the application form before Friday.'],
+    [0, 'a booking reference number', 'mã đặt chỗ', 'Could I have your booking reference number, please?'],
+    [1, 'the deadline for the assignment', 'hạn nộp bài tập', 'The deadline for the assignment has been extended.'],
+    [1, 'carry out a survey', 'tiến hành khảo sát', 'We need to carry out a survey of local residents.'],
+    [2, 'the main purpose of this study', 'mục đích chính của nghiên cứu này', 'The main purpose of this study is to measure air quality.'],
+    [2, 'on the other hand', 'mặt khác', 'On the other hand, electric cars are still quite expensive.'],
+  ],
+};
+const chunkSetId = sk => 'ielts_' + sk;
+const chunkSet = sk => (S.data.wordsets || {})[chunkSetId(sk)] || null;
+const chunkSkill = sk => CHUNK_SKILLS.find(x => x[0] === sk) || CHUNK_SKILLS[0];
+function chunkGroups(sk) { const set = chunkSet(sk); const g = (set && set.groups && set.groups.length ? set.groups : CHUNK_GROUPS[sk]).slice(); ((set && set.items) || []).forEach(it => { if (it.group && !g.includes(it.group)) g.push(it.group); }); return g; }
+async function ensureChunkSets() {
+  for (const [sk, name] of CHUNK_SKILLS) {
+    if (chunkSet(sk)) continue;
+    const items = CHUNK_SAMPLES[sk].map(([gi, text, meaning, example]) => ({ id: uid('c'), text, meaning, example, group: CHUNK_GROUPS[sk][gi], ipa: '', sample: true }));
+    await saveDoc('wordsets', chunkSetId(sk), { name: '🍂 IELTS ' + name + ' chunks', kind: 'ielts', skill: sk, order: 100 + CHUNK_SKILLS.findIndex(x => x[0] === sk), groups: CHUNK_GROUPS[sk].slice(), items, createdAt: new Date().toISOString() });
+  }
+  fillMissingIpa('wordsets');
+}
+const studentChunkSkills = s => CHUNK_SKILLS.map(x => x[0]).filter(sk => (s.modules || []).some(m => m.chunks === sk));
+
+/* ---------- game ---------- */
+let chaseLoading = null;
+function loadChase() {
+  if (window.ChaseGame) return Promise.resolve();
+  if (chaseLoading) return chaseLoading;
+  const add = src => new Promise((ok, no) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = no; document.head.appendChild(e); });
+  chaseLoading = (window.THREE ? Promise.resolve() : add('rpg/vendor/three.min.js?v=' + RPG_VER)).then(() => loadSound().catch(() => { })).then(() => add('ielts/chase.js?v=' + CHASE_VER));
+  chaseLoading.catch(() => { chaseLoading = null; });
+  return chaseLoading;
+}
+async function openChase(owner, sk) {
+  const set = chunkSet(sk);
+  try { await loadChase(); } catch (e) { toast('Không tải được game, em kiểm tra mạng rồi thử lại nhé.'); return; }
+  window.ChaseGame.open({ chunks: ((set && set.items) || []).filter(c => c && c.text), skill: sk, owner, title: 'IELTS ' + chunkSkill(sk)[1] + ' chunks · band 6+' });
+}
+
+/* ---------- khung cảnh phố Hà Nội mùa thu ---------- */
+function hanoiArt() {
+  const houses = [['#e2b64c', 60], ['#f0dfa8', 78], ['#d98a5b', 54], ['#e8e0cf', 86], ['#b9cf9a', 64], ['#e7c46d', 72], ['#f0dfa8', 58], ['#d98a5b', 80], ['#e2b64c', 66]];
+  let x = 0, h = '';
+  houses.forEach(([c, ht], i) => { const w = 70 + (i % 3) * 12; h += '<rect x="' + x + '" y="' + (150 - ht) + '" width="' + w + '" height="' + ht + '" fill="' + c + '"/><rect x="' + x + '" y="' + (150 - ht) + '" width="' + w + '" height="6" fill="#8a4b32" opacity=".8"/>'; for (let r = 0; r < Math.floor((ht - 20) / 26); r++) for (let k = 0; k < 2; k++) h += '<rect x="' + (x + 14 + k * (w / 2 - 4)) + '" y="' + (150 - ht + 16 + r * 26) + '" width="' + (w / 2 - 24) + '" height="15" rx="2" fill="#3d6b4a"/>'; x += w; });
+  const tree = (tx, s) => '<rect x="' + (tx - 3) + '" y="' + (150 - 46 * s) + '" width="6" height="' + 46 * s + '" fill="#6b4a32"/><circle cx="' + tx + '" cy="' + (150 - 56 * s) + '" r="' + 24 * s + '" fill="#f2b632"/><circle cx="' + (tx - 16 * s) + '" cy="' + (150 - 46 * s) + '" r="' + 16 * s + '" fill="#e88a24"/><circle cx="' + (tx + 17 * s) + '" cy="' + (150 - 48 * s) + '" r="' + 15 * s + '" fill="#d9c23a"/>';
+  const bike = (bx) => '<g transform="translate(' + bx + ',128)"><circle cx="0" cy="14" r="9" fill="none" stroke="#333" stroke-width="2.5"/><circle cx="34" cy="14" r="9" fill="none" stroke="#333" stroke-width="2.5"/><path d="M0 14 L14 2 L30 2 L34 14 M14 2 L18 14 L0 14" stroke="#2c6e8f" stroke-width="2.5" fill="none"/><path d="M-4 -6 h22 l-3 10 h-16z" fill="#b07a3c"/>' + [[-2, -10, '#fff'], [4, -13, '#f6d3e4'], [10, -11, '#fff'], [15, -14, '#fff4b8'], [7, -17, '#fff']].map(([a, b, c]) => '<circle cx="' + a + '" cy="' + b + '" r="4.2" fill="' + c + '"/>').join('') + '</g>';
+  const leaves = Array.from({ length: 14 }, (_, i) => '<ellipse class="hn-leaf" style="animation-delay:' + (i * .55).toFixed(2) + 's;animation-duration:' + (5 + (i % 4)).toFixed(1) + 's" cx="' + (30 + i * 52) + '" cy="-10" rx="5" ry="2.6" fill="' + ['#f2b632', '#e88a24', '#d9c23a'][i % 3] + '"/>').join('');
+  return '<svg class="hn-art" viewBox="0 0 740 170" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="hnsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9cc3e6"/><stop offset=".7" stop-color="#f3e3bf"/></linearGradient></defs><rect width="740" height="170" fill="url(#hnsky)"/><circle cx="640" cy="40" r="20" fill="#ffe7a3" opacity=".9"/>' + h +
+    '<rect y="150" width="740" height="20" fill="#b9785a"/><rect y="150" width="740" height="3" fill="#cfc8bb"/>' + tree(110, 1) + tree(330, 1.15) + tree(560, .95) + bike(420) + leaves + '</svg>';
+}
+
+/* ---------- giáo viên ---------- */
+function chunkRow(sk, it, editable) {
+  return '<div class="ck-row"><button class="spk" data-act="speak" data-t="' + esc(it.text) + '" title="Nghe">' + ICON.sound + '</button><div class="grow" style="min-width:0"><div><b>' + esc(it.text) + '</b>' + (it.ipa ? ' <span class="muted small">' + esc(it.ipa) + '</span>' : '') + (it.meaning ? ' — ' + esc(it.meaning) : '') + (it.sample ? ' <span class="tag">mẫu</span>' : '') + '</div>' +
+    (it.example ? '<div class="small muted">“' + esc(it.example) + '”</div>' : '') + (it.note ? '<div class="small" style="color:var(--teal)">💡 ' + esc(it.note) + '</div>' : '') + '</div>' +
+    (editable ? '<button class="ib" title="Sửa" data-act="ckEdit" data-id="' + sk + '" data-i="' + it.id + '">' + ICON.edit + '</button><button class="ib del" title="Xoá" data-act="ckDel" data-id="' + sk + '" data-i="' + it.id + '">' + ICON.trash + '</button>' : '') + '</div>';
+}
+function vChunks() {
+  const sk = S.ckSkill || 'speaking', set = chunkSet(sk), [, name, ico] = chunkSkill(sk);
+  const head = '<div class="head"><div><h1>🍂 IELTS Chunks · Band 6+</h1><div class="sub">Bộ chunk cho lộ trình “Học IELTS qua bộ từ vựng dành cho band 6 trở lên” và game <b>Đi chợ cho mẹ</b>. Học sinh có lộ trình này sẽ thấy chunk trong tab 🍂 IELTS.</div></div></div>';
+  if (!CHUNK_SKILLS.some(([k]) => chunkSet(k))) return head + '<div class="card pad"><p>Chưa có bộ chunk nào.</p><button class="btn pri" data-act="ckInit">Tạo 3 bộ chunk (Speaking, Writing, Listening)</button></div>';
+  const seg = '<div class="seg" style="margin-bottom:14px">' + CHUNK_SKILLS.map(([k, n, i]) => '<button type="button" data-act="ckSkill" data-v="' + k + '" class="' + (k === sk ? 'on' : '') + '">' + i + ' ' + n + ' <span style="opacity:.6">' + (((chunkSet(k) || {}).items) || []).length + '</span></button>').join('') + '</div>';
+  if (!set) return head + seg + '<div class="card pad"><button class="btn pri" data-act="ckInit">Tạo bộ ' + name + '</button></div>';
+  const items = set.items || [], hasSample = items.some(x => x.sample);
+  const bar = '<div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn pri" data-act="ckAdd" data-id="' + sk + '">' + ICON.plus + 'Thêm chunk</button><button class="btn" data-act="ckBulk" data-id="' + sk + '">📋 Dán nhiều chunk</button><button class="btn" data-act="ipaFill" data-id="wordsets">🔤 Điền phiên âm còn thiếu</button><button class="btn" data-act="ckGroups" data-id="' + sk + '">✏️ Sửa nhóm</button><span class="grow"></span>' +
+    (hasSample ? '<button class="btn ghost" data-act="ckDelSamples" data-id="' + sk + '">Xoá chunk mẫu</button>' : '') + '<button class="btn teal" data-act="chasePlay" data-id="' + sk + '">🎮 Chơi thử</button></div>';
+  const body = chunkGroups(sk).map(g => { const list = items.filter(x => (x.group || chunkGroups(sk)[0]) === g); return '<div class="card pad" style="margin-bottom:12px"><div class="row" style="justify-content:space-between;margin-bottom:6px"><h3>' + esc(g) + ' <span class="muted small">' + list.length + ' chunk</span></h3><button class="btn sm" data-act="ckAdd" data-id="' + sk + '" data-g="' + esc(g) + '">' + ICON.plus + 'Thêm</button></div>' + (list.length ? '<div class="ck-list">' + list.map(it => chunkRow(sk, it, true)).join('') + '</div>' : '<div class="small muted">Chưa có chunk nào trong nhóm này.</div>') + '</div>'; }).join('');
+  return head + seg + '<div class="card pad hn-card" style="margin-bottom:14px">' + hanoiArt() + '<div class="hn-cap">' + ico + ' <b>' + name + ' chunks</b> · ' + items.length + ' chunk' + (hasSample ? ' (gồm vài chunk mẫu để bạn xem định dạng, xoá được)' : '') + '</div></div>' + bar + body;
+}
+function chunkModal(sk, iid, group) {
+  const set = chunkSet(sk); if (!set) return;
+  const it = iid ? (set.items || []).find(x => x.id === iid) || {} : { group: group || chunkGroups(sk)[0] };
+  const m = openModal(mHead((iid ? 'Sửa chunk' : 'Thêm chunk') + ' · ' + chunkSkill(sk)[1]) + '<form id="ckf"><div class="mb">' +
+    '<label class="f"><span>Chunk tiếng Anh</span><input class="inp" name="text" required value="' + esc(it.text || '') + '" placeholder="VD: a double-edged sword"></label>' +
+    '<div class="f2"><label class="f"><span>Phiên âm (tự điền)</span><input class="inp" name="ipa" value="' + esc(it.ipa || '') + '"></label>' +
+    '<label class="f"><span>Nhóm</span><select class="inp" name="group">' + chunkGroups(sk).map(g => '<option' + (g === it.group ? ' selected' : '') + '>' + esc(g) + '</option>').join('') + '</select></label></div>' +
+    '<label class="f"><span>Nghĩa tiếng Việt</span><input class="inp" name="meaning" value="' + esc(it.meaning || '') + '" placeholder="con dao hai lưỡi"></label>' +
+    '<label class="f"><span>Câu ví dụ</span><input class="inp" name="example" value="' + esc(it.example || '') + '" placeholder="Social media is a double-edged sword."></label>' +
+    '<label class="f"><span>Ghi chú cách dùng (không bắt buộc)</span><input class="inp" name="note" value="' + esc(it.note || '') + '" placeholder="Dùng ở Part 3 khi nêu cả mặt lợi và hại"></label>' +
+    '</div><div class="mf">' + (!iid ? '<button type="button" class="btn" id="ckMore">Lưu và thêm tiếp</button><span class="grow"></span>' : '') + '<button type="button" class="btn" data-close>Huỷ</button><button class="btn pri">' + (iid ? 'Lưu' : 'Thêm') + '</button></div></form>', { size: 'narrow' });
+  const f = m.querySelector('#ckf'), ipaWait = ipaAssist(f); let busy = false;
+  const save = async again => {
+    if (busy) return; let d = new FormData(f); const text = String(d.get('text') || '').trim(); if (!text) { f.reportValidity(); return; }
+    busy = true; await ipaWait(); busy = false; d = new FormData(f);
+    const n = Object.assign({}, it, { id: iid || uid('c'), text, ipa: String(d.get('ipa') || '').trim(), group: String(d.get('group') || ''), meaning: String(d.get('meaning') || '').trim(), example: String(d.get('example') || '').trim(), note: String(d.get('note') || '').trim() });
+    delete n.sample;
+    const cur = clone(chunkSet(sk)); cur.items = cur.items || [];
+    const i = cur.items.findIndex(x => x.id === n.id); if (i >= 0) cur.items[i] = n; else cur.items.push(n); cur.updatedAt = new Date().toISOString();
+    if (again) { const g = f.querySelector('[name=group]').value; f.reset(); f.querySelector('[name=group]').value = g; f.querySelector('.ipanote').textContent = ''; f.querySelector('[name=ipa]').dispatchEvent(new Event('input')); f.querySelector('[name=text]').focus(); toast('Đã thêm “' + text + '”.'); } else closeModal();
+    await saveDoc('wordsets', chunkSetId(sk), cur);
+  };
+  f.onsubmit = e => { e.preventDefault(); save(false); };
+  const more = m.querySelector('#ckMore'); if (more) more.onclick = () => save(true);
+}
+function chunkBulkModal(sk) {
+  const m = openModal(mHead('Dán nhiều chunk · ' + chunkSkill(sk)[1]) + '<form id="ckb"><div class="mb">' +
+    '<label class="f"><span>Nhóm</span><select class="inp" name="group">' + chunkGroups(sk).map(g => '<option>' + esc(g) + '</option>').join('') + '</select></label>' +
+    '<label class="f"><span>Mỗi dòng một chunk: <b>chunk | nghĩa | câu ví dụ</b> (nghĩa và ví dụ có thể bỏ trống)</span><textarea class="inp" name="lines" rows="9" placeholder="a double-edged sword | con dao hai lưỡi | Social media is a double-edged sword.\nbroaden my horizons | mở mang tầm mắt\nfrom my perspective"></textarea></label>' +
+    '<div class="small muted">Có thể dán thẳng từ Excel/Google Sheets (3 cột). Phiên âm được tự điền sau khi lưu.</div></div><div class="mf"><button type="button" class="btn" data-close>Huỷ</button><button class="btn pri">Thêm</button></div></form>', { size: 'narrow' });
+  m.querySelector('#ckb').onsubmit = async e => {
+    e.preventDefault(); const d = new FormData(e.target), group = String(d.get('group') || '');
+    const rows = String(d.get('lines') || '').split(/\r?\n/).map(l => l.split(/\s*[|\t]\s*/).map(x => x.trim())).filter(r => r[0]);
+    if (!rows.length) { toast('Chưa có dòng nào.'); return; }
+    const cur = clone(chunkSet(sk)); cur.items = cur.items || [];
+    const have = new Set(cur.items.map(x => x.text.toLowerCase()));
+    let n = 0; rows.forEach(([text, meaning, example]) => { if (have.has(text.toLowerCase())) return; have.add(text.toLowerCase()); cur.items.push({ id: uid('c'), text, meaning: meaning || '', example: example || '', group, ipa: '' }); n++; });
+    cur.updatedAt = new Date().toISOString(); closeModal(); await saveDoc('wordsets', chunkSetId(sk), cur);
+    toast('Đã thêm ' + n + ' chunk' + (rows.length > n ? ' (bỏ qua ' + (rows.length - n) + ' chunk trùng)' : '') + '. Đang tra phiên âm…'); fillMissingIpa('wordsets');
+  };
+}
+function chunkGroupsModal(sk) {
+  const m = openModal(mHead('Sửa nhóm · ' + chunkSkill(sk)[1]) + '<form id="ckg"><div class="mb"><label class="f"><span>Mỗi dòng một nhóm (theo thứ tự hiển thị)</span><textarea class="inp" name="g" rows="6">' + esc(chunkGroups(sk).join('\n')) + '</textarea></label><div class="small muted">Đổi tên nhóm thì các chunk trong nhóm đó đi theo tên mới (theo đúng thứ tự dòng).</div></div><div class="mf"><button type="button" class="btn" data-close>Huỷ</button><button class="btn pri">Lưu</button></div></form>', { size: 'narrow' });
+  m.querySelector('#ckg').onsubmit = async e => {
+    e.preventDefault(); const old = chunkGroups(sk), nw = String(new FormData(e.target).get('g') || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+    if (!nw.length) { toast('Cần ít nhất một nhóm.'); return; }
+    const cur = clone(chunkSet(sk)); cur.groups = nw; (cur.items || []).forEach(it => { const i = old.indexOf(it.group); if (i >= 0 && nw[i] && !nw.includes(it.group)) it.group = nw[i]; });
+    cur.updatedAt = new Date().toISOString(); closeModal(); await saveDoc('wordsets', chunkSetId(sk), cur);
+  };
+}
+
+/* ---------- học sinh ---------- */
+function ieltsTab(s, preview) {
+  const skills = studentChunkSkills(s); if (!skills.length) return '<div class="card pad muted">Chưa có bộ chunk nào.</div>';
+  const sk = skills.includes(S.pCk) ? S.pCk : skills[0], set = chunkSet(sk), [, name, ico] = chunkSkill(sk), items = ((set && set.items) || []).filter(x => x && x.text), lis = sk === 'listening';
+  const seg = skills.length > 1 ? '<div class="seg" style="margin:12px 0">' + skills.map(k => '<button type="button" data-act="pCk" data-v="' + k + '" class="' + (k === sk ? 'on' : '') + '">' + chunkSkill(k)[2] + ' ' + chunkSkill(k)[1] + '</button>').join('') + '</div>' : '';
+  const hero = '<div class="card hn-card hn-hero">' + hanoiArt() + '<div class="hn-over"><div><div class="hn-t">' + ico + ' IELTS ' + name + ' Chunks</div><div class="hn-s">Band 6+ · ' + items.length + ' chunks · Hanoi in autumn 🍂</div></div>' +
+    '<button class="btn pri hn-play" data-act="chasePlay" data-id="' + sk + '"' + (items.length ? '' : ' disabled') + '>🎮 Đi chợ cho mẹ</button></div></div>';
+  const how = '<div class="small muted" style="margin:10px 2px 14px">' + (lis ? '🎧 Bấm 🔊 để nghe, đoán chunk rồi chạm thẻ để xem đáp án. Vào game, máy đọc chunk và em <b>nhắc lại</b> để chạy thoát chú chó.' : 'Chạm vào thẻ để xem nghĩa và ví dụ. Vào game, em <b>đọc to chunk</b> trên mỗi chướng ngại vật để chạy thoát chú chó và mua đồ cho mẹ.') + '</div>';
+  const groups = chunkGroups(sk).filter(g => items.some(x => (x.group || chunkGroups(sk)[0]) === g));
+  const cards = groups.map(g => '<h3 class="ck-gh">' + esc(g) + '</h3><div class="ck-grid">' + items.filter(x => (x.group || chunkGroups(sk)[0]) === g).map(it =>
+    '<div class="ck-card' + (lis ? ' lis' : '') + '" data-act="ckFlip"><div class="ck-top"><button class="spk" data-act="speak" data-t="' + esc(it.text) + '" title="Nghe">' + ICON.sound + '</button><div class="ck-text">' + esc(it.text) + '</div></div>' + (it.ipa ? '<div class="ck-ipa">' + esc(it.ipa) + '</div>' : '') +
+    '<div class="ck-back">' + (it.meaning ? '<div class="ck-mean">' + esc(it.meaning) + '</div>' : '') + (it.example ? '<div class="ck-ex">“' + esc(it.example) + '”</div>' : '') + (it.note ? '<div class="ck-note">💡 ' + esc(it.note) + '</div>' : '') + '</div><div class="ck-hint">' + (lis ? 'chạm để xem chunk' : 'chạm để xem nghĩa') + '</div></div>').join('') + '</div>').join('');
+  return seg + hero + how + (items.length ? cards : '<div class="card pad muted">Giáo viên đang soạn bộ chunk này, em quay lại sau nhé.</div>');
+}
+/* ---------- mẫu lộ trình ---------- */
+function ieltsTemplate() {
+  const plan = {
+    speaking: `**Mục tiêu:** học sinh dùng tự nhiên các chunk band 6+ trong cả 3 phần Speaking. Chunk nằm ở mục 🍂 IELTS Chunks → Speaking (bạn tự thêm, chia theo Part 1/2/3).
+**Mỗi buổi (khoảng 60 phút):**
+- 10' Học 6–8 chunk của một nhóm trên thẻ chunk: nghe 🔊, đọc to theo, đoán nghĩa trước khi lật thẻ.
+- 10' Chơi **Đi chợ cho mẹ**: em đọc to, đúng chunk để nhảy qua chướng ngại vật. Ghi lại các chunk trong mục “Cần ôn lại”.
+- 25' Dùng chunk: gia sư hỏi câu Part 1/2/3, mỗi câu trả lời phải có ít nhất 2 chunk vừa học. Gia sư không sửa giữa chừng, ghi lỗi và sửa cuối buổi.
+- 10' Sửa lỗi phát âm và ngữ điệu của chunk (nối âm, trọng âm).
+- 5' Giao bài: ghi âm 1–2 phút trả lời một đề, dùng ít nhất 3 chunk (học sinh bấm 🎙️ Ghi âm ở bài tập).
+**Lưu ý chọn chunk band 6+:** ưu tiên collocation và cụm nối ý tự nhiên (from my perspective, to be honest…), tránh idiom quá cũ (raining cats and dogs).`,
+    writing: `**Mục tiêu:** có sẵn kho chunk học thuật cho Task 1 (mô tả xu hướng, số liệu) và Task 2 (nêu quan điểm, nguyên nhân, giải pháp).
+**Mỗi buổi:**
+- 10' Học chunk của một nhóm, chú ý giới từ đi kèm (a steady increase **in**, reached a peak **of**).
+- 10' Chơi **Đi chợ cho mẹ** để nhớ mặt chữ và nhịp cụm từ.
+- 25' Viết: mỗi chunk viết 1 câu theo đề thật; sau đó viết 1 đoạn thân bài dùng ít nhất 4 chunk.
+- 10' Paraphrase: đổi chunk sang cách nói tương đương để tránh lặp từ.
+- Giao bài: 1 bài Task 1 hoặc Task 2 hoàn chỉnh, đánh dấu các chunk đã dùng.`,
+    listening: `**Mục tiêu:** nhận ra chunk khi nghe ở tốc độ thật và viết đúng chính tả.
+**Mỗi buổi:**
+- 10' Thẻ chunk ở chế độ Listening: em bấm 🔊 nghe trước, đoán chunk rồi mới lật thẻ.
+- 10' Chơi **Đi chợ cho mẹ** (bộ Listening): chunk trên biển bị che, máy đọc to, em phải **nhắc lại đúng** mới nhảy qua được. Nhắc em đeo tai nghe.
+- 20' Nghe một đoạn Section tương ứng, điền chunk vào chỗ trống, chú ý chính tả và số nhiều.
+- 10' Dictation nhanh 5 chunk (giao bài Dictation trong app).
+- Giao bài: nghe lại đoạn băng ở nhà và ghi ra mọi chunk em bắt được.`,
+  };
+  const mods = CHUNK_SKILLS.map(([sk, name]) => ({ id: uid('m'), title: name + ' Chunks · Band 6+', skill: sk, chunks: sk, topics: CHUNK_GROUPS[sk].map(t => ({ id: uid('t'), title: t })), _plan: plan[sk] }));
+  return { tpl: { name: 'Học IELTS qua bộ từ vựng dành cho band 6 trở lên', kind: 'ielts6', createdAt: new Date().toISOString(), modules: mods.map(m => ({ id: m.id, title: m.title, skill: m.skill, chunks: m.chunks, topics: m.topics })) }, plans: mods.map(m => [m.id, m._plan]) };
+}
+function chunkBtns(m, owner) { return m.chunks ? '<span class="ck-mbtn">' + (owner !== 'teacher' ? '<button class="btn sm" data-act="pCkGo" data-v="' + m.chunks + '">📖 Học chunk</button>' : '<button class="btn sm" data-act="nav" data-v="chunks">📖 Bộ chunk</button>') + '<button class="btn sm teal" data-act="chasePlay" data-id="' + m.chunks + '">🎮 Chơi</button></span>' : ''; }
 
 /* ============ 📅 Lịch học (giờ Việt Nam) ============
    Giáo viên: chỉnh giờ bận (bận cố định hàng tuần + bận riêng từng tuần), xem ai đăng ký giờ nào, tự xếp / huỷ buổi.
@@ -2345,6 +2569,7 @@ function go(view, extra = {}) {
   else if (view === 'game') h = 'tro-choi';
   else if (view === 'sounds') h = 'am-thanh-game';
   else if (view === 'sched') h = 'lich-day';
+  else if (view === 'chunks') h = 'ielts-chunks';
   else if (view === 'lesson' && S.lessonId) h = 'bai-giang-' + S.lessonId;
   if (S.role === 'teacher' && h && location.hash !== '#' + h) { try { history.replaceState(null, '', '#' + h); } catch (e) { location.hash = h; } }
   render(); window.scrollTo(0, 0);
@@ -2360,6 +2585,7 @@ function readHash() {
   else if (h === 'tro-choi') S.view = 'game';
   else if (h === 'am-thanh-game') S.view = 'sounds';
   else if (h === 'lich-day') S.view = 'sched';
+  else if (h === 'ielts-chunks') S.view = 'chunks';
   else if (h.startsWith('bai-giang-') && S.data.lessons[h.slice(10)]) { S.view = 'lesson'; S.lessonId = h.slice(10); }
   else S.view = 'overview';
 }
@@ -2432,6 +2658,7 @@ function renderTeacher() {
   else if (S.view === 'game') main = vGame();
   else if (S.view === 'sounds') main = vSounds();
   else if (S.view === 'sched') main = vSched();
+  else if (S.view === 'chunks') main = vChunks();
   else if (S.view === 'lesson' && S.data.lessons[S.lessonId]) main = vLesson(S.lessonId);
   else if (S.view === 'lesson') main = vLessons();
   else main = vOverview();
@@ -2439,7 +2666,7 @@ function renderTeacher() {
   return '<div class="topbar"><button data-act="side">' + ICON.menu + '</button><b>Sổ Lộ Trình</b></div>' +
     '<div class="app"><aside class="side ' + (S.sideOpen ? 'open' : '') + '">' +
     '<div class="brand"><div class="logo">' + ICON.map + '</div><div><b>Sổ Lộ Trình</b><small>Quản lý học sinh gia sư</small></div></div>' +
-    navBtn('overview', 'Tổng quan', ICON.home) + navBtn('lessons', 'Bài giảng', ICON.board, S.view === 'lesson') + navBtn('weekly', 'Từ của tuần', ICON.spark) + navBtn('sched', 'Lịch dạy', ICON.cal) + navBtn('templates', 'Mẫu lộ trình', ICON.book) + navBtn('sounds', '🎵 Âm thanh game', ICON.head) + navBtn('help', 'Chia sẻ cho học sinh', ICON.share) +
+    navBtn('overview', 'Tổng quan', ICON.home) + navBtn('lessons', 'Bài giảng', ICON.board, S.view === 'lesson') + navBtn('weekly', 'Từ của tuần', ICON.spark) + navBtn('sched', 'Lịch dạy', ICON.cal) + navBtn('chunks', '🍂 IELTS Chunks', ICON.book) + navBtn('templates', 'Mẫu lộ trình', ICON.book) + navBtn('sounds', '🎵 Âm thanh game', ICON.head) + navBtn('help', 'Chia sẻ cho học sinh', ICON.share) +
     '<div class="sec"><span>Học sinh (' + studs.length + ')</span><button data-act="addStudent">+ Thêm</button></div>' +
     studs.map(s => '<button class="stu-link ' + (S.view === 'student' && S.sid === s.id ? 'on' : '') + '" data-act="openStudent" data-id="' + s.id + '"><span class="dot" style="background:' + esc(s.color) + '"></span><span class="nm">' + esc(s.name) + '</span><span class="pc">' + coverage(s).pct + '%</span></button>').join('') +
     (studs.length ? '' : '<div class="small" style="padding:4px 10px;color:#a09b8d">Chưa có học sinh.</div>') +
@@ -2568,7 +2795,7 @@ function roadmapEditor(col, id, modules, withStatus) {
     const ts = m.topics || []; const done = ts.filter(t => (t.status || 0) >= 2).length;
     const cv = { total: ts.length, c: [0, 0, 0, 0] }; ts.forEach(t => cv.c[t.status || 0]++);
     const A = 'data-col="' + col + '" data-id="' + id + '" data-m="' + m.id + '"';
-    return '<div class="card mod"><div class="mod-h"><span class="idx">' + (mi + 1) + '</span><h3>' + esc(m.title) + '</h3>' + (m.rpg ? rpgBtn(m.rpg, 'teacher') : '') +
+    return '<div class="card mod"><div class="mod-h"><span class="idx">' + (mi + 1) + '</span><h3>' + esc(m.title) + '</h3>' + (m.rpg ? rpgBtn(m.rpg, 'teacher') : '') + chunkBtns(m, 'teacher') +
       '<select class="sksel" style="' + skVars(m.skill) + '" data-chg="modSkill" ' + A + '>' + (SKILL_KEYS.includes(m.skill) ? '' : '<option value="">Chọn kỹ năng…</option>') + SKILLS.map(x => '<option value="' + x.k + '"' + (m.skill === x.k ? ' selected' : '') + '>' + x.label + '</option>').join('') + '</select>' +
       (withStatus ? '<span class="prog">' + done + '/' + ts.length + ' đã cover</span><div class="minibar">' + stackBar(cv) + '</div>' : '<span class="prog">' + ts.length + ' chủ đề</span>') +
       '<button class="btn sm' + (S.openPlans[m.id] ? ' plan-on' : '') + '" title="Giáo án (chỉ giáo viên thấy)" data-act="togglePlan" ' + A + '>' + ICON.lock + (planText(m.id) ? 'Giáo án' : 'Thêm giáo án') + '</button>' +
@@ -2683,7 +2910,7 @@ function tKnowledge(s) {
 function vTemplates() {
   const tpls = Object.entries(S.data.templates).map(([id, t]) => Object.assign({ id }, t)).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
   return '<div class="head"><div><h1>Mẫu lộ trình</h1><div class="sub">Thiết kế một lần, áp dụng cho nhiều học sinh rồi chỉnh riêng cho từng em.</div></div><div class="row">' +
-'<button class="btn" data-act="seedTpl">Thêm mẫu IELTS gợi ý</button>' + (Object.values(S.data.templates).some(t => t.kind === 'comm12') ? '' : '<button class="btn" data-act="seedCommTpl">💬 Thêm mẫu Giao tiếp phản xạ 12 tuần</button>') + (Object.values(S.data.templates).some(t => t.rpg === 'toronto') ? '' : '<button class="btn" data-act="seedRpgTpl">🎮 Thêm mẫu Du học Toronto (nhập vai)</button>') + '<button class="btn pri" data-act="newTpl">' + ICON.plus + 'Mẫu mới</button></div></div>' +
+'<button class="btn" data-act="seedTpl">Thêm mẫu IELTS gợi ý</button>' + (Object.values(S.data.templates).some(t => t.kind === 'comm12') ? '' : '<button class="btn" data-act="seedCommTpl">💬 Thêm mẫu Giao tiếp phản xạ 12 tuần</button>') + (Object.values(S.data.templates).some(t => t.kind === 'ielts6') ? '' : '<button class="btn" data-act="seedIeltsTpl">🍂 Thêm mẫu IELTS chunks qua game (band 6+)</button>') + (Object.values(S.data.templates).some(t => t.rpg === 'toronto') ? '' : '<button class="btn" data-act="seedRpgTpl">🎮 Thêm mẫu Du học Toronto (nhập vai)</button>') + '<button class="btn pri" data-act="newTpl">' + ICON.plus + 'Mẫu mới</button></div></div>' +
     (tpls.length ? '<div class="sgrid">' + tpls.map(t => { const n = (t.modules || []).reduce((a, m) => a + (m.topics || []).length, 0); return '<div class="card pad"><h3>' + esc(t.name) + '</h3><div class="small muted" style="margin:4px 0 12px">' + (t.modules || []).length + ' chương · ' + n + ' chủ đề' + ((t.modules || []).some(m => m.rpg) ? ' · 🎮 có game nhập vai' : '') + '</div><div class="row"><button class="btn sm" data-act="openTpl" data-id="' + t.id + '">' + ICON.edit + 'Chỉnh sửa</button><button class="ib del" data-act="delTpl" data-id="' + t.id + '">' + ICON.trash + '</button></div></div>'; }).join('') + '</div>'
       : '<div class="card"><div class="empty"><h3>Chưa có mẫu nào</h3><p>Tạo mẫu mới, hoặc mở lộ trình của một học sinh và bấm “Lưu thành mẫu”.</p></div></div>');
 }
@@ -2730,6 +2957,8 @@ function renderPortal(previewSid) {
     body = ((s.modules || []).some(m => m.rpg) ? '<div class="card pad rpgcard"><div class="grow"><b>🍁 Du học Toronto · game nhập vai</b><div class="small muted">Vào vai du học sinh từ lúc xin visa đến khi đặt chân tới Toronto.</div></div><button class="btn pri" data-act="rpgPlay" data-o="' + s.id + '">Chơi ▶</button></div>' : '') + gameSlot(s.id);
   } else if (S.pTab === 'sched') {
     body = schedTab(s, !!previewSid);
+  } else if (S.pTab === 'ielts') {
+    body = ieltsTab(s, !!previewSid);
   } else if (S.pTab === 'lesson') {
     body = lessonTab(s, !!previewSid);
   } else if (S.pTab === 'weekly') {
@@ -2737,7 +2966,7 @@ function renderPortal(previewSid) {
   } else if (S.pTab === 'notes') {
     body = notesView(s, !!previewSid);
   } else if (S.pTab === 'roadmap') {
-    body = (s.modules || []).length ? (s.modules || []).map((m, i) => '<div class="card mod"><div class="mod-h"><span class="idx">' + (i + 1) + '</span><h3>' + esc(m.title) + '</h3>' + (m.rpg ? rpgBtn(m.rpg, s.id) : '') + (SKILL_KEYS.includes(m.skill) ? skChip(m.skill) : '') + '</div>' + (m.topics || []).map(t => { const st = t.status || 0; return '<div class="topic"><span class="chk ' + STATUS[st].cls + '">' + (st >= 2 ? ICON.check : st === 1 ? ICON.half : '') + '</span><div class="ti">' + esc(t.title) + '</div><span class="tag ' + STATUS[st].cls + '">' + STATUS[st].label + '</span></div>'; }).join('') + '</div>').join('') : '<div class="card"><div class="empty">Giáo viên chưa thiết kế lộ trình.</div></div>';
+    body = (s.modules || []).length ? (s.modules || []).map((m, i) => '<div class="card mod"><div class="mod-h"><span class="idx">' + (i + 1) + '</span><h3>' + esc(m.title) + '</h3>' + (m.rpg ? rpgBtn(m.rpg, s.id) : '') + chunkBtns(m, s.id) + (SKILL_KEYS.includes(m.skill) ? skChip(m.skill) : '') + '</div>' + (m.topics || []).map(t => { const st = t.status || 0; return '<div class="topic"><span class="chk ' + STATUS[st].cls + '">' + (st >= 2 ? ICON.check : st === 1 ? ICON.half : '') + '</span><div class="ti">' + esc(t.title) + '</div><span class="tag ' + STATUS[st].cls + '">' + STATUS[st].label + '</span></div>'; }).join('') + '</div>').join('') : '<div class="card"><div class="empty">Giáo viên chưa thiết kế lộ trình.</div></div>';
   } else if (S.pTab === 'learned') {
     const ss = sessionsOf(s.id); const tm = topicMap(s); const G = skillGroups(s);
     body = '<div class="skgrid">' + G.main.map(skillCard).join('') + '</div><div class="kgrid" style="margin-top:18px">' + G.main.filter(g => g.total).map(g => skillDetail(s, g, false)).join('') + (G.other.total ? skillDetail(s, G.other, false) : '') + '</div>' +
@@ -2748,7 +2977,7 @@ function renderPortal(previewSid) {
   }
   return '<div class="portal">' + pv + '<div class="phead">' + avatar(s, 52) + '<div class="grow"><h1>Chào ' + esc(s.name) + '!</h1><div class="muted">' + esc(s.goal || s.level || '') + '</div></div>' + (!previewSid ? '<button class="btn sm" data-act="logoutCode" title="Thoát / đổi mã">Thoát</button>' : '') + ring(cv.pct).replace('width="120" height="120"', 'width="86" height="86"').replace('class="ring"', 'class="ring" style="width:86px;height:86px"').replace('font-size:28px', '') + '</div>' +
     (S.pTab !== 'sched' && S.pTab !== 'game' ? schedBanner(s, !!previewSid) : '') + (S.pTab !== 'lesson' && S.pTab !== 'game' ? lessonTodayBanner(s) : '') + (S.pTab !== 'weekly' && S.pTab !== 'game' ? weeklyHero() : '') +
-    '<div class="tabs">' + [['tasks', 'Bài tập', todo.length], ['sched', '📅 Lịch học'], ['lesson', 'Bài giảng'], ['weekly', 'Từ của tuần'], ['game', 'Trò chơi'], ['notes', 'Ghi chú'], ['roadmap', 'Lộ trình'], ['learned', 'Đã học']].map(([k, l, c]) => '<button class="tab ' + (S.pTab === k ? 'on' : '') + '" data-act="ptab" data-v="' + k + '">' + l + (c ? '<span class="cnt">' + c + '</span>' : '') + '</button>').join('') + '</div>' + body +
+    '<div class="tabs">' + [['tasks', 'Bài tập', todo.length], ['sched', '📅 Lịch học']].concat(studentChunkSkills(s).length ? [['ielts', '🍂 IELTS']] : []).concat([['lesson', 'Bài giảng'], ['weekly', 'Từ của tuần'], ['game', 'Trò chơi'], ['notes', 'Ghi chú'], ['roadmap', 'Lộ trình'], ['learned', 'Đã học']]).map(([k, l, c]) => '<button class="tab ' + (S.pTab === k ? 'on' : '') + '" data-act="ptab" data-v="' + k + '">' + l + (c ? '<span class="cnt">' + c + '</span>' : '') + '</button>').join('') + '</div>' + body +
     (!previewSid ? '<p class="small muted" style="margin-top:30px;text-align:center"><button class="btn ghost sm" data-act="logoutCode">Đổi mã học sinh</button></p>' : '') + '</div>';
 }
 function pTaskRow(t) {
@@ -3008,7 +3237,7 @@ function moduleModal(col, id, mid, preset) {
   };
 }
 function uniqueCode() { const used = new Set(studentList().map(s => s.code)); let c; do c = newCode(); while (used.has(c)); return c; }
-function freshModules(mods) { return clone(mods || []).map(m => Object.assign({ id: uid('m'), title: m.title, skill: m.skill || '', topics: (m.topics || []).map(t => ({ id: uid('t'), title: t.title, status: 0 })) }, m.rpg ? { rpg: m.rpg } : {})); }
+function freshModules(mods) { return clone(mods || []).map(m => Object.assign({ id: uid('m'), title: m.title, skill: m.skill || '', topics: (m.topics || []).map(t => ({ id: uid('t'), title: t.title, status: 0 })) }, m.rpg ? { rpg: m.rpg } : {}, m.chunks ? { chunks: m.chunks } : {})); }
 
 function topicPicker(s, selected) {
   const mods = (s.modules || []).filter(m => (m.topics || []).length);
@@ -3307,6 +3536,19 @@ document.addEventListener('click', async e => {
     case 'gsDel': { const st = (S.data.wordsets || {})[id]; if (st && await confirmBox('Xoá folder “' + st.name + '” và ' + (st.items || []).length + ' từ trong đó?')) { S.gsetOpen = null; await delDoc('wordsets', id); } break; }
     case 'gsWAdd': gsWordModal(id, null); break;
     case 'ipaFill': fillMissingIpa(id); break;
+    case 'ckInit': await ensureChunkSets(); toast('Đã tạo bộ chunk.'); break;
+    case 'ckSkill': S.ckSkill = el.dataset.v; render(); break;
+    case 'ckAdd': chunkModal(id, null, el.dataset.g); break;
+    case 'ckEdit': chunkModal(id, el.dataset.i); break;
+    case 'ckBulk': chunkBulkModal(id); break;
+    case 'ckGroups': chunkGroupsModal(id); break;
+    case 'ckDel': { const cur = clone(chunkSet(id)); const it = (cur.items || []).find(x => x.id === el.dataset.i); if (!it || !(await confirmBox('Xoá chunk “' + it.text + '”?'))) break; cur.items = cur.items.filter(x => x.id !== it.id); await saveDoc('wordsets', chunkSetId(id), cur); break; }
+    case 'ckDelSamples': { if (!(await confirmBox('Xoá các chunk mẫu trong bộ này?'))) break; const cur = clone(chunkSet(id)); cur.items = (cur.items || []).filter(x => !x.sample); await saveDoc('wordsets', chunkSetId(id), cur); break; }
+    case 'ckFlip': el.classList.toggle('open'); break;
+    case 'pCk': S.pCk = el.dataset.v; render(); break;
+    case 'pCkGo': S.pCk = el.dataset.v; S.pTab = 'ielts'; render(); window.scrollTo(0, 0); break;
+    case 'chasePlay': openChase(S.role === 'student' ? 'stu-' + (S.studentCode || '') : (S.previewSid || 'teacher'), id); break;
+    case 'seedIeltsTpl': { await ensureChunkSets(); const nid = uid('p'), c = ieltsTemplate(); await saveDoc('templates', nid, c.tpl); for (const [mid2, text] of c.plans) await saveDoc('plans', mid2, { owner: 'templates/' + nid, text, updatedAt: new Date().toISOString() }); toast('Đã thêm mẫu IELTS chunks (kèm giáo án và 3 bộ chunk).'); go('templates', { tplId: nid }); break; }
     case 'schedMode': S.schedMode = el.dataset.v; render(); break;
     case 'schedWeek': S.schedWeek = el.dataset.v; render(); break;
     case 'schedToggle': schedToggle(el.dataset.v); break;

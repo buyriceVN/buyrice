@@ -10,6 +10,12 @@
 
   /* ---------- danh sách sự kiện mặc định (giáo viên đổi file / âm lượng được, thêm key mới được) ---------- */
   const DEFAULTS = [
+    { key: 'chase_start', label: 'Bắt đầu chạy', group: 'sfx', cat: 'Đi chợ cho mẹ (IELTS)' },
+    { key: 'chase_jump', label: 'Nhảy qua chướng ngại vật', group: 'sfx', cat: 'Đi chợ cho mẹ (IELTS)' },
+    { key: 'chase_collect', label: 'Đọc đúng chunk, mua được 1 món', group: 'sfx', cat: 'Đi chợ cho mẹ (IELTS)' },
+    { key: 'chase_bark', label: 'Chó sủa phía sau', group: 'sfx', cat: 'Đi chợ cho mẹ (IELTS)' },
+    { key: 'chase_caught', label: 'Bị chó đuổi kịp / thua', group: 'sfx', cat: 'Đi chợ cho mẹ (IELTS)' },
+    { key: 'chase_win', label: 'Tới chợ (thắng)', group: 'sfx', cat: 'Đi chợ cho mẹ (IELTS)' },
     { key: 'dino_jump', label: 'Cún nhảy lên qua vực', group: 'sfx', cat: 'Cún con học từ' },
     { key: 'dino_eat', label: 'Cún ăn bát cơm (đọc đúng từ)', group: 'sfx', cat: 'Cún con học từ' },
     { key: 'dino_skip', label: 'Bỏ qua từ: bát cơm rơi xuống vực', group: 'sfx', cat: 'Cún con học từ' },
@@ -191,6 +197,12 @@
     s.connect(f); f.connect(g); g.connect(dest); s.start(t, Math.random()); s.stop(t + dur + (o.r || 0.04) * 6 + 0.05);
   }
   const SFX = {
+    chase_start(d, t) { tone(d, t, mf(72), 0.12, { type: 'square', g: 0.12 }); tone(d, t + 0.2, mf(72), 0.12, { type: 'square', g: 0.12 }); tone(d, t + 0.4, mf(79), 0.3, { type: 'square', g: 0.14 }); },
+    chase_jump(d, t) { hiss(d, t, 0.22, { type: 'bandpass', f: 1200, q: 0.8, g: 0.25 }); tone(d, t, 260, 0.22, { type: 'triangle', to: 620, slide: 0.18, g: 0.18 }); },
+    chase_collect(d, t) { tone(d, t, mf(88), 0.08, { type: 'square', g: 0.1 }); tone(d, t + 0.08, mf(95), 0.22, { type: 'square', g: 0.1 }); },
+    chase_bark(d, t) { [0, 0.2].forEach(o => { hiss(d, t + o, 0.1, { type: 'bandpass', f: 750, q: 2.5, g: 0.55 }); tone(d, t + o, 430, 0.13, { type: 'sawtooth', to: 250, slide: 0.12, g: 0.16 }); }); },
+    chase_caught(d, t) { [64, 60, 55].forEach((m, i) => tone(d, t + i * 0.16, mf(m), 0.15, { type: 'triangle', g: 0.22 })); hiss(d, t + 0.5, 0.25, { f: 300, g: 0.3 }); },
+    chase_win(d, t) { [72, 76, 79, 84].forEach((m, i) => tone(d, t + i * 0.12, mf(m), 0.16, { type: 'triangle', g: 0.22 })); bell(d, t + 0.5, 91, 1.0, 0.09); bell(d, t + 0.62, 96, 1.0, 0.07); },
     dino_jump(d, t) { tone(d, t, 300, 0.2, { type: 'triangle', to: 880, slide: 0.16, g: 0.26 }); tone(d, t + 0.02, 600, 0.12, { type: 'sine', to: 1500, slide: 0.12, g: 0.07 }); },
     dino_eat(d, t) { [0, 0.15].forEach(o => { hiss(d, t + o, 0.07, { type: 'bandpass', f: 520, q: 1.6, g: 0.45 }); tone(d, t + o, 210, 0.07, { to: 120, g: 0.3 }); }); [84, 88, 91].forEach((m, i) => tone(d, t + 0.32 + i * 0.07, mf(m), 0.1, { type: 'triangle', g: 0.2 })); bell(d, t + 0.53, 96, 0.7, 0.07); },
     dino_skip(d, t) { tone(d, t, 900, 0.75, { type: 'sine', to: 140, slide: 0.7, g: 0.16 }); hiss(d, t + 0.72, 0.12, { f: 260, g: 0.3 }); },

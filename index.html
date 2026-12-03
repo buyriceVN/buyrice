@@ -1878,7 +1878,9 @@ async function ensureChunkSets() {
   }
   fillMissingIpa('wordsets');
 }
-const studentChunkSkills = s => CHUNK_SKILLS.map(x => x[0]).filter(sk => (s.modules || []).some(m => m.chunks === sk));
+/* chương nào gắn bộ chunk: field `chunks`, hoặc nhận theo tên chương (phòng khi lộ trình được áp bằng bản app cũ, mất field) */
+const modChunk = m => m && (m.chunks || ((String(m.title || '').match(/^(Speaking|Writing|Listening) Chunks\b/i) || [])[1] || '').toLowerCase()) || '';
+const studentChunkSkills = s => CHUNK_SKILLS.map(x => x[0]).filter(sk => (s.modules || []).some(m => modChunk(m) === sk));
 
 /* ---------- game ---------- */
 let chaseLoading = null;
@@ -2020,7 +2022,7 @@ function ieltsTemplate() {
   const mods = CHUNK_SKILLS.map(([sk, name]) => ({ id: uid('m'), title: name + ' Chunks · Band 6+', skill: sk, chunks: sk, topics: CHUNK_GROUPS[sk].map(t => ({ id: uid('t'), title: t })), _plan: plan[sk] }));
   return { tpl: { name: 'Học IELTS qua bộ từ vựng dành cho band 6 trở lên', kind: 'ielts6', createdAt: new Date().toISOString(), modules: mods.map(m => ({ id: m.id, title: m.title, skill: m.skill, chunks: m.chunks, topics: m.topics })) }, plans: mods.map(m => [m.id, m._plan]) };
 }
-function chunkBtns(m, owner) { return m.chunks ? '<span class="ck-mbtn">' + (owner !== 'teacher' ? '<button class="btn sm" data-act="pCkGo" data-v="' + m.chunks + '">📖 Học chunk</button>' : '<button class="btn sm" data-act="nav" data-v="chunks">📖 Bộ chunk</button>') + '<button class="btn sm teal" data-act="chasePlay" data-id="' + m.chunks + '">🎮 Chơi</button></span>' : ''; }
+function chunkBtns(m, owner) { const ck = modChunk(m); return ck ? '<span class="ck-mbtn">' + (owner !== 'teacher' ? '<button class="btn sm" data-act="pCkGo" data-v="' + ck + '">📖 Học chunk</button>' : '<button class="btn sm" data-act="nav" data-v="chunks">📖 Bộ chunk</button>') + '<button class="btn sm teal" data-act="chasePlay" data-id="' + ck + '">🎮 Chơi</button></span>' : ''; }
 
 /* ============ 📅 Lịch học (giờ Việt Nam) ============
    Giáo viên: chỉnh giờ bận (bận cố định hàng tuần + bận riêng từng tuần), xem ai đăng ký giờ nào, tự xếp / huỷ buổi.

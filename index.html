@@ -1786,7 +1786,7 @@ function buildGame(owner) {
 }
 
 /* ============ game nhập vai: Du học Toronto (góc nhìn thứ nhất 3D – mã trong thư mục rpg/) ============ */
-const RPG_VER = '8';
+const RPG_VER = '9';
 let rpgLoading = null, sndLoading = null;
 /* chỉ tải phần âm thanh (rpg/sound.js) – dùng cho game Cún con học từ, không cần tải cả game 3D */
 function loadSound() {
@@ -1833,7 +1833,7 @@ function rpgTemplate() {
 /* ============ 🍂 IELTS Chunks (band 6+) + game “Đi chợ cho mẹ” ============
    3 bộ chunk dùng chung, lưu trong docs col 'wordsets' (id ielts_speaking / ielts_writing / ielts_listening, kind 'ielts').
    Mỗi chunk: { id, text, meaning, ipa, example, group, note, sample? }. Học sinh có chương lộ trình mang field `chunks` thì thấy tab 🍂 IELTS. */
-const CHASE_VER = '2';
+const CHASE_VER = '3';
 const CHUNK_SKILLS = [['speaking', 'Speaking', '🗣️'], ['writing', 'Writing', '✍️'], ['listening', 'Listening', '🎧']];
 const CHUNK_GROUPS = {
   speaking: ['Part 1 · Everyday Topics', 'Part 2 · Describing People, Places & Experiences', 'Part 3 · Opinions & Discussion'],

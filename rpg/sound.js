@@ -196,11 +196,24 @@
     env(g, t, o.a || 0.005, o.g || 0.4, dur, o.r || 0.04);
     s.connect(f); f.connect(g); g.connect(dest); s.start(t, Math.random()); s.stop(t + dur + (o.r || 0.04) * 6 + 0.05);
   }
+  /* một tiếng “gâu” tổng hợp: giọng thô (sawtooth) lên rồi xuống cao độ, qua 3 formant, thêm hơi thở và độ rè */
+  function woof(dest, t, k) {
+    const c = ctx, o = c.createOscillator(), mix = c.createGain(), sh = c.createWaveShaper(), out = c.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(320 * k, t); o.frequency.linearRampToValueAtTime(540 * k, t + 0.035); o.frequency.exponentialRampToValueAtTime(220 * k, t + 0.17);
+    const curve = new Float32Array(256); for (let i = 0; i < 256; i++) { const x = i / 128 - 1; curve[i] = Math.tanh(2.4 * x); } sh.curve = curve;
+    o.connect(mix);
+    const n = c.createBufferSource(), nf = c.createBiquadFilter(), ng = c.createGain(); n.buffer = noise(); nf.type = 'bandpass'; nf.frequency.value = 1700; nf.Q.value = 0.7; ng.gain.value = 0.55; n.connect(nf); nf.connect(ng); ng.connect(mix);
+    mix.connect(sh);
+    [[620, 4, 1], [1380, 5, 0.75], [2450, 6, 0.4]].forEach(([f, q, g]) => { const b = c.createBiquadFilter(), bg = c.createGain(); b.type = 'bandpass'; b.frequency.value = f * (0.95 + 0.1 * k); b.Q.value = q; bg.gain.value = g; sh.connect(b); b.connect(bg); bg.connect(out); });
+    out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(1.1, t + 0.006); out.gain.setValueAtTime(1.1, t + 0.06); out.gain.exponentialRampToValueAtTime(0.0001, t + 0.19);
+    out.connect(dest); o.start(t); o.stop(t + 0.22); n.start(t, Math.random()); n.stop(t + 0.22);
+    tone(dest, t, 150, 0.05, { to: 85, slide: 0.05, g: 0.25, r: 0.03 });   // tiếng ngực
+  }
   const SFX = {
     chase_start(d, t) { tone(d, t, mf(72), 0.12, { type: 'square', g: 0.12 }); tone(d, t + 0.2, mf(72), 0.12, { type: 'square', g: 0.12 }); tone(d, t + 0.4, mf(79), 0.3, { type: 'square', g: 0.14 }); },
     chase_jump(d, t) { hiss(d, t, 0.22, { type: 'bandpass', f: 1200, q: 0.8, g: 0.25 }); tone(d, t, 260, 0.22, { type: 'triangle', to: 620, slide: 0.18, g: 0.18 }); },
     chase_collect(d, t) { tone(d, t, mf(88), 0.08, { type: 'square', g: 0.1 }); tone(d, t + 0.08, mf(95), 0.22, { type: 'square', g: 0.1 }); },
-    chase_bark(d, t) { [0, 0.24].forEach(o => { hiss(d, t + o, 0.11, { type: 'bandpass', f: 1100, q: 1.2, g: 0.5 }); tone(d, t + o, 620, 0.12, { type: 'square', to: 300, slide: 0.1, g: 0.16 }); tone(d, t + o, 310, 0.14, { type: 'sawtooth', to: 170, slide: 0.12, g: 0.2 }); }); },
+    chase_bark(d, t) { woof(d, t, 1); woof(d, t + 0.29, 0.9); },   // dự phòng khi chưa tải được file dog-bark.mp3
     chase_caught(d, t) { [64, 60, 55].forEach((m, i) => tone(d, t + i * 0.16, mf(m), 0.15, { type: 'triangle', g: 0.22 })); hiss(d, t + 0.5, 0.25, { f: 300, g: 0.3 }); },
     chase_win(d, t) { [72, 76, 79, 84].forEach((m, i) => tone(d, t + i * 0.12, mf(m), 0.16, { type: 'triangle', g: 0.22 })); bell(d, t + 0.5, 91, 1.0, 0.09); bell(d, t + 0.62, 96, 1.0, 0.07); },
     dino_jump(d, t) { tone(d, t, 300, 0.2, { type: 'triangle', to: 880, slide: 0.16, g: 0.26 }); tone(d, t + 0.02, 600, 0.12, { type: 'sine', to: 1500, slide: 0.12, g: 0.07 }); },

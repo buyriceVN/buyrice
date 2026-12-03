@@ -558,6 +558,7 @@ html.chase-on,html.chase-on body{overflow:hidden}
     const onResize = () => { };
     document.addEventListener('keydown', onKey, true); document.addEventListener('visibilitychange', onVis); window.addEventListener('resize', onResize);
 
+    SFX('chase_bark', 0);   // tải sẵn file tiếng sủa để lần sủa đầu không bị trễ
     reset(); raf = requestAnimationFrame(frame);
     if (ls('chase-intro') && !opts.intro) menu(); else intro(0);
     cur = { close, state: S, _dbg: { clear, S, onHeard, step } };

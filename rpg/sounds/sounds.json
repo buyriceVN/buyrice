@@ -7,5 +7,9 @@
   "chase_bark": {
     "file": "dog-bark.mp3",
     "volume": 0.9
+  },
+  "chase_jump": {
+    "file": "jump-hay.mp3",
+    "volume": 0.85
   }
 }

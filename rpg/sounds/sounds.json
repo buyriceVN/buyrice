@@ -9,7 +9,7 @@
     "volume": 0.9
   },
   "chase_jump": {
-    "file": "jump-hay.mp3",
-    "volume": 0.85
+    "file": "jump-yay.mp3",
+    "volume": 0.8
   }
 }

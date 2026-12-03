@@ -11,7 +11,7 @@
   /* ---------- danh sách sự kiện mặc định (giáo viên đổi file / âm lượng được, thêm key mới được) ---------- */
   const DEFAULTS = [
     { key: 'chase_start', label: 'Bắt đầu chạy', group: 'sfx', cat: 'Đi chợ cho mẹ (IELTS)' },
-    { key: 'chase_jump', label: 'Nhảy qua chướng ngại vật (“hây!” + ting)', group: 'sfx', cat: 'Đi chợ cho mẹ (IELTS)' },
+    { key: 'chase_jump', label: 'Nhảy qua chướng ngại vật (ăn mừng + ting)', group: 'sfx', cat: 'Đi chợ cho mẹ (IELTS)' },
     { key: 'chase_collect', label: 'Đọc đúng chunk, mua được 1 món', group: 'sfx', cat: 'Đi chợ cho mẹ (IELTS)' },
     { key: 'chase_bark', label: 'Chó sủa phía sau', group: 'sfx', cat: 'Đi chợ cho mẹ (IELTS)' },
     { key: 'chase_caught', label: 'Bị chó đuổi kịp / thua', group: 'sfx', cat: 'Đi chợ cho mẹ (IELTS)' },
@@ -196,15 +196,6 @@
     env(g, t, o.a || 0.005, o.g || 0.4, dur, o.r || 0.04);
     s.connect(f); f.connect(g); g.connect(dest); s.start(t, Math.random()); s.stop(t + dur + (o.r || 0.04) * 6 + 0.05);
   }
-  /* tiếng người “hây!” khi bật nhảy: giọng lướt từ /ʌ/ sang /i/ */
-  function hay(dest, t) {
-    const c = ctx, o = c.createOscillator(), out = c.createGain(), mix = c.createGain();
-    o.type = 'sawtooth'; o.frequency.setValueAtTime(270, t + 0.035); o.frequency.linearRampToValueAtTime(360, t + 0.12); o.frequency.linearRampToValueAtTime(310, t + 0.24); o.connect(mix);
-    const n = c.createBufferSource(), ng = c.createGain(); n.buffer = noise(); ng.gain.setValueAtTime(0.9, t); ng.gain.linearRampToValueAtTime(0.12, t + 0.05); n.connect(ng); ng.connect(mix);
-    [[720, 290, 7, 1], [1250, 2300, 9, 0.7], [2650, 2950, 10, 0.35]].forEach(([f1, f2, q, g]) => { const b = c.createBiquadFilter(), bg = c.createGain(); b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(f1, t); b.frequency.setValueAtTime(f1, t + 0.08); b.frequency.linearRampToValueAtTime(f2, t + 0.22); bg.gain.value = g * 2.2; mix.connect(b); b.connect(bg); bg.connect(out); });
-    out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(1, t + 0.012); out.gain.setValueAtTime(1, t + 0.14); out.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
-    out.connect(dest); o.start(t); o.stop(t + 0.28); n.start(t, Math.random()); n.stop(t + 0.28);
-  }
   /* một tiếng “gâu” tổng hợp: giọng thô (sawtooth) lên rồi xuống cao độ, qua 3 formant, thêm hơi thở và độ rè */
   function woof(dest, t, k) {
     const c = ctx, o = c.createOscillator(), mix = c.createGain(), sh = c.createWaveShaper(), out = c.createGain();
@@ -220,7 +211,7 @@
   }
   const SFX = {
     chase_start(d, t) { tone(d, t, mf(72), 0.12, { type: 'square', g: 0.12 }); tone(d, t + 0.2, mf(72), 0.12, { type: 'square', g: 0.12 }); tone(d, t + 0.4, mf(79), 0.3, { type: 'square', g: 0.14 }); },
-    chase_jump(d, t) { hay(d, t); hiss(d, t + 0.05, 0.25, { type: 'bandpass', f: 700, to: 3000, q: 0.9, g: 0.1 }); bell(d, t + 0.2, 100, 0.7, 0.16); },   // “hây!” + vút + ting (dự phòng khi chưa tải file jump-hay.mp3)
+    chase_jump(d, t) { hiss(d, t, 0.05, { type: 'bandpass', f: 3500, q: 0.7, g: 0.35 }); [84, 88, 91, 96].forEach((m, i) => tone(d, t + 0.04 + i * 0.065, mf(m), 0.03, { type: 'sine', g: 0.2, r: 0.12 })); bell(d, t + 0.3, 100, 0.8, 0.14); for (let k = 0; k < 8; k++) tone(d, t + 0.3 + k * 0.04, 3500 + Math.random() * 4000, 0.01, { g: 0.04, r: 0.02 }); },   // ăn mừng: bụp + đô-mi-son-đô + ting + lấp lánh (dự phòng khi chưa tải file jump-yay.mp3)
     chase_collect(d, t) { tone(d, t, mf(88), 0.08, { type: 'square', g: 0.1 }); tone(d, t + 0.08, mf(95), 0.22, { type: 'square', g: 0.1 }); },
     chase_bark(d, t) { woof(d, t, 1); woof(d, t + 0.29, 0.9); },   // dự phòng khi chưa tải được file dog-bark.mp3
     chase_caught(d, t) { [64, 60, 55].forEach((m, i) => tone(d, t + i * 0.16, mf(m), 0.15, { type: 'triangle', g: 0.22 })); hiss(d, t + 0.5, 0.25, { f: 300, g: 0.3 }); },

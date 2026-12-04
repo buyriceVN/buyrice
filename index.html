@@ -473,6 +473,70 @@ span.sch-c.busy{cursor:default}
 .rs-line{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;line-height:1.5}
 .rs-rec{display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line2)}
 .rs-code{background:#1f2933;color:#e9e4d8;border-radius:10px;padding:12px 14px;font-size:12.5px;overflow-x:auto;line-height:1.55;margin:0}
+/* ===== Dictation POV ===== */
+.pov-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.pov-card{overflow:hidden;padding:0;display:flex;flex-direction:column}
+.pov-thumb{position:relative;aspect-ratio:16/9;overflow:hidden;cursor:pointer;background:#222}
+.pov-thumb .pov-svg{width:100%;height:100%;display:block}
+.pov-thumb .flash{animation:none}
+.pov-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;padding-left:4px;box-sizing:border-box;transition:transform .15s}
+.pov-thumb:hover .pov-play{transform:translate(-50%,-50%) scale(1.1)}
+.pov-badge{position:absolute;left:10px;top:10px;background:#e8473b;color:#fff;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px}
+.pov-cb{padding:12px 14px 14px}.pov-ct{font-weight:700;font-size:16px;line-height:1.3}
+.pov-ov{position:fixed;inset:0;z-index:70;background:#15171d;color:#f2f2f4;display:flex;flex-direction:column;overflow:auto}
+.pov-ov .btn{background:#262a33;color:#f2f2f4;border-color:#3a3f4b}.pov-ov .btn.pri{background:var(--accent,#d9622b);border-color:transparent;color:#fff}.pov-ov .btn.ghost{background:transparent}
+.pov-top{display:flex;align-items:center;gap:12px;padding:10px 14px;background:#0d0e12;position:sticky;top:0;z-index:2}
+.pov-prog{font-size:13px;opacity:.75}
+.pov-x{background:none;border:0;color:#fff;font-size:20px;cursor:pointer;padding:2px 8px}
+.pov-stage{position:relative;width:100%;max-width:1000px;margin:0 auto;aspect-ratio:16/9;max-height:50vh;overflow:hidden;flex:none}
+.pov-stage .pov-svg{width:100%;height:100%;display:block}
+.pov-who{position:absolute;left:12px;top:12px;background:rgba(10,10,14,.72);padding:6px 12px;border-radius:99px;font-size:13.5px;font-weight:600;backdrop-filter:blur(3px)}
+.pov-cap{position:absolute;right:12px;bottom:10px;font-size:12px}.pov-cap span{background:rgba(10,10,14,.6);padding:3px 9px;border-radius:99px}
+.pov-dots{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;padding:10px 14px 0;max-width:1000px;margin:0 auto}
+.pov-dots button{width:13px;height:13px;border-radius:50%;border:1.5px solid #555b68;background:transparent;padding:0;cursor:pointer}
+.pov-dots button.g{background:#3fb37f;border-color:#3fb37f}.pov-dots button.y{background:#e2b356;border-color:#e2b356}.pov-dots button.r{background:#e0574f;border-color:#e0574f}
+.pov-dots button.cur{outline:2px solid #fff;outline-offset:2px}
+.pov-panel{width:100%;max-width:1000px;margin:0 auto;padding:14px 16px 28px;box-sizing:border-box}
+.pov-intro h2{margin:4px 0 6px;font-size:22px}.pov-intro p{line-height:1.6;margin:6px 0}
+.pov-cat{display:inline-block;background:#e8473b;color:#fff;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px}
+.pov-sub{opacity:.75;font-size:14px}.pov-how{margin:8px 0 0;padding-left:20px;line-height:1.8;font-size:14px;opacity:.9}
+.pov-big{font-size:54px;font-weight:800;margin:6px 0}
+.pov-ctrl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.pov-hint{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.5px;background:#20232b;border:1px dashed #4a505e;border-radius:10px;padding:8px 12px;margin-bottom:8px;font-size:14.5px;line-height:1.7;color:#ffd77a}
+.pov-in{width:100%;box-sizing:border-box;background:#1f222a;color:#fff;border:1.5px solid #3a3f4b;border-radius:12px;padding:12px 14px;font:inherit;font-size:17px;line-height:1.5;resize:vertical}
+.pov-in:focus{outline:none;border-color:#ffb46b;box-shadow:0 0 0 3px rgba(255,180,107,.18)}
+.pov-res{background:#fff;color:#1f2933;border-radius:14px;padding:14px}
+.pov-res .diff{border:0;padding:4px 0 8px}
+.pov-score{min-width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:#fff;background:#e0574f}.pov-score.g{background:#2f9e6a}.pov-score.y{background:#d39b2a}
+.pov-key{display:flex;gap:8px;align-items:flex-start;background:#f5f2ea;border-radius:10px;padding:10px 12px;font-size:16px;line-height:1.5}
+.pov-gloss{margin-top:8px;font-size:14px;color:#3b4a5a}
+.pov-yt{position:fixed;inset:0;z-index:75;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:16px}
+.pov-ytbox{width:100%;max-width:860px}.pov-ytf{position:relative;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden}.pov-ytf iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.pov-svg .sn .bub{opacity:0;transition:opacity .2s}
+.pov-svg .sn.talk .bub{opacity:1}
+.pov-svg .sn.talk{filter:drop-shadow(0 0 10px rgba(255,214,107,.95))}
+.pov-svg .mouth{transform-box:fill-box;transform-origin:center}
+.pov-svg .sn.talk .mouth{animation:pvMouth .2s infinite alternate}
+@keyframes pvMouth{from{transform:scaleY(1)}to{transform:scaleY(2.8)}}
+.pov-svg .sn.talk .bub circle{animation:pvDot .9s infinite}.pov-svg .sn.talk .bub .d2{animation-delay:.15s}.pov-svg .sn.talk .bub .d3{animation-delay:.3s}
+@keyframes pvDot{0%,60%,100%{opacity:.25}30%{opacity:1}}
+.pov-svg .me .waves{opacity:0}
+.pov-svg .me.talk .waves{animation:pvWave .5s infinite alternate}.pov-svg .me.talk .micled{fill:#ff4d4d}
+@keyframes pvWave{from{opacity:.25}to{opacity:1}}
+.pov-svg .flash{opacity:0;animation:pvFlash 5.2s infinite}
+@keyframes pvFlash{0%,88%{opacity:0}90%{opacity:.95}95%,100%{opacity:0}}
+.pv-sec{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}.pv-sec summary{cursor:pointer}
+.pvs-row{display:grid;grid-template-columns:22px 70px 170px 1fr 34px;grid-template-areas:"i t w x d" ". . . g .";gap:6px;align-items:start;padding:8px 0;border-bottom:1px dashed var(--line)}
+.pvs-i{grid-area:i;font-weight:700;color:var(--muted);padding-top:9px;font-size:13px}.pvs-t{grid-area:t}.pvs-w{grid-area:w}.pvs-x{grid-area:x;resize:vertical}.pvs-g{grid-area:g}.pvs-row .ib{grid-area:d}
+.pvs-row .inp{padding:7px 9px;font-size:14px}
+.pv-cands{max-height:320px;overflow:auto;margin-top:8px;border:1px solid var(--line);border-radius:10px}
+.pv-cands:empty{display:none}
+.pvc{display:flex;gap:8px;align-items:flex-start;padding:7px 10px;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer;line-height:1.45}
+.pvc.on{background:#eef7f2}.pvc-t{color:var(--muted);font-variant-numeric:tabular-nums;min-width:40px}
+@media (max-width:640px){
+  .pov-stage{max-height:36vh}.pov-who{font-size:12px;left:8px;top:8px}.pov-in{font-size:16px}
+  .pvs-row{grid-template-columns:22px 64px 1fr 34px;grid-template-areas:"i t w d" ". x x x" ". g g g"}
+}
 </style>
 </head>
 <body>
@@ -1194,7 +1258,7 @@ function avatarImg(a) { return avImgs[a.id] || (avImgs[a.id] = Object.assign(new
 const GS_POS = ['', 'noun (n.)', 'verb (v.)', 'adjective (adj.)', 'adverb (adv.)', 'phrasal verb', 'idiom', 'collocation', 'phrase'];
 function gameSets() {
   const weekly = { id: '__weekly', name: 'Từ của tuần', items: gameWords(), auto: true };
-  const rest = Object.entries(S.data.wordsets || {}).filter(([, v]) => v).map(([id, v]) => ({ id, name: v.name || 'Folder', items: (v.items || []).filter(i => i && i.text), order: v.order || 0 }))
+  const rest = Object.entries(S.data.wordsets || {}).filter(([, v]) => v && v.kind !== 'pov').map(([id, v]) => ({ id, name: v.name || 'Folder', items: (v.items || []).filter(i => i && i.text), order: v.order || 0 }))
     .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
   return [weekly].concat(rest);
 }
@@ -1993,6 +2057,336 @@ function ieltsTab(s, preview) {
     '<div class="ck-back">' + (it.meaning ? '<div class="ck-mean">' + esc(it.meaning) + '</div>' : '') + (it.example ? '<div class="ck-ex">“' + esc(it.example) + '”</div>' : '') + (it.note ? '<div class="ck-note">💡 ' + esc(it.note) + '</div>' : '') + '</div><div class="ck-hint">' + (lis ? 'chạm để xem chunk' : 'chạm để xem nghĩa') + '</div></div>').join('') + '</div>').join('');
   return seg + hero + how + (items.length ? cards : '<div class="card pad muted">Giáo viên đang soạn bộ chunk này, em quay lại sau nhé.</div>');
 }
+/* ============ 🎬 Dictation POV: nghe – chép chính tả qua video chọn lọc, nhìn từ góc nhìn nhân vật ============
+   Bài học lưu trong docs col 'wordsets' với kind 'pov' (để học sinh nhận qua student_bundle sẵn có, không cần sửa SQL).
+   Bài: { kind:'pov', title, cat, url, vid, scene:'senate'|'stage', who:{witness,chair}, visibleTo:[], segs:[{id,t,who,text,gloss}] } */
+const POV_SCENES = { senate: 'Phiên điều trần Thượng viện (nhìn từ ghế nhân chứng)', stage: 'Sân khấu / hội trường (nhìn từ bục nói)' };
+const POV_WHO = { chair: 'Chủ tịch uỷ ban', senator: 'Thượng nghị sĩ', witness: 'Nhân chứng (POV của em)' };
+const povLessons = () => Object.entries(S.data.wordsets || {}).filter(([, v]) => v && v.kind === 'pov').map(([id, v]) => Object.assign({ id }, v)).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+const povVisible = (l, sid) => !l.visibleTo || !l.visibleTo.length || (sid && l.visibleTo.includes(sid));
+const ytId = u => { const m = String(u || '').match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([A-Za-z0-9_-]{11})/); return m ? m[1] : ''; };
+const fmtTs = s => { s = Math.max(0, Math.round(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + pad2(m) : m) + ':' + pad2(x); };
+const tsSec = ts => String(ts).split(':').map(Number).reduce((a, b) => a * 60 + b, 0);
+
+/* ---------- bài mẫu: Jensen Huang – Senate Banking hearing (03/12/2026) ---------- */
+function povSeedJensen() {
+  const S0 = [
+    ['02:26', 'chair', 'Nothing is more important than national security.', 'national security: an ninh quốc gia'],
+    ['03:01', 'chair', 'We are in a global race to develop and scale artificial intelligence.', 'scale (v): mở rộng quy mô'],
+    ['03:01', 'chair', 'The race is not simply about market share or the next iteration of consumer products.', 'market share: thị phần · iteration: phiên bản (lần cải tiến)'],
+    ['03:27', 'chair', 'Losing this race is not an option.', 'not an option: không thể chấp nhận'],
+    ['04:13', 'chair', 'Nvidia sits at the heart of the AI ecosystem, the crossroads of a global battle this country must win.', 'at the heart of: ở trung tâm · crossroads: ngã tư, điểm giao'],
+    ['04:13', 'chair', 'Profit will never come before patriotism, and following the law has never been, nor will ever be, optional.', 'patriotism: lòng yêu nước · optional: tuỳ chọn'],
+    ['05:19', 'chair', 'For those looking for bipartisanship in a broken political environment, you have found one.', 'bipartisanship: sự đồng thuận giữa hai đảng'],
+    ['14:08', 'chair', 'Do you solemnly swear that the testimony you will give before this committee will be the truth, the whole truth, and nothing but the truth?', 'solemnly swear: long trọng tuyên thệ · testimony: lời khai'],
+    ['15:00', 'witness', 'My parents sent me to the United States when I was nine years old because they believed in the American dream.', 'the American dream: giấc mơ Mỹ'],
+    ['15:00', 'witness', "I went to middle school in Kentucky, where I learned English, and high school in Oregon, where I worked as a busboy and dishwasher at Denny's on weekends.", 'busboy: nhân viên dọn bàn · dishwasher: người rửa bát'],
+    ['15:24', 'witness', 'We are proud to be the world leader in advanced computing technologies.', 'advanced computing: điện toán tiên tiến'],
+    ['15:49', 'witness', 'America must win the global AI competition.', ''],
+    ['16:20', 'witness', "First, our nation is best served when the world's AI infrastructure is built on American technology.", 'infrastructure: cơ sở hạ tầng · be best served: có lợi nhất'],
+    ['16:48', 'witness', "Third, open models are important to America's freedom to innovate.", 'innovate: đổi mới, sáng tạo'],
+    ['16:48', 'witness', 'I know that export compliance is essential to protecting national security.', 'export compliance: tuân thủ quy định xuất khẩu'],
+    ['17:29', 'witness', 'This is a global team of dedicated professionals who work hard every day to evaluate potential sales, conduct due diligence, and identify red flags.', 'due diligence: thẩm định kỹ · red flags: dấu hiệu đáng ngờ'],
+    ['18:32', 'witness', 'But I have come to recognize that no company alone can stop smuggling.', 'smuggling: buôn lậu'],
+    ['18:32', 'witness', 'This effort requires industry and government working in partnership.', 'in partnership: hợp tác cùng nhau'],
+    ['19:11', 'witness', 'Diversion is not acceptable and will not be tolerated.', 'diversion: chuyển hướng (hàng hoá) trái phép · tolerate: dung thứ'],
+    ['19:11', 'witness', 'I want to get to the bottom of this.', 'get to the bottom of: tìm ra tận gốc'],
+    ['24:27', 'chair', "Do you believe, whether it's Mega Speed or someone else, that chip smuggling is taking place?", 'take place: diễn ra'],
+    ['25:03', 'witness', 'The important thing is to realize that the supply chain is very complicated.', 'supply chain: chuỗi cung ứng'],
+    ['27:09', 'chair', 'Can Nvidia provide the committee with a complete accounting of revenue from chips sold or shipped to Singapore, Malaysia and other Southeast Asian countries?', 'accounting of revenue: bản kê doanh thu'],
+    ['27:09', 'witness', "My team would be delighted to work with you on that, sir, and we'll provide the information.", 'be delighted to: rất sẵn lòng'],
+  ];
+  return {
+    kind: 'pov', title: 'Jensen Huang – Full Senate Hearing', cat: '🔥 Hot trend', url: 'https://www.youtube.com/watch?v=r5yzK63EIBc', vid: 'r5yzK63EIBc', scene: 'senate',
+    who: { witness: 'Jensen Huang', chair: 'Chairman' }, sub: 'Senate Banking Committee · 03/12/2026 · Nghe và chép lại lời phát biểu từ ghế nhân chứng', visibleTo: [], createdAt: new Date().toISOString(),
+    segs: S0.map(([ts, who, text, gloss], i) => ({ id: 's' + (i + 1), t: tsSec(ts), who, text, gloss })),
+  };
+}
+
+/* ---------- cảnh POV (SVG hoạt hình) ---------- */
+function povSceneSVG(scene) {
+  if (scene === 'stage') return povStageSVG();
+  const skins = ['#f1c7a5', '#e0ac85', '#c98b62', '#f6d2b8', '#a86f4c', '#eebf9b', '#d79f78', '#f3c9a8', '#b97c55'];
+  const hairs = ['#e9e6df', '#3b2a1f', '#8a6a4a', '#d8d2c6', '#1f1a17', '#b9b2a6', '#5a4030', '#efe9dd', '#2c2420'];
+  const suits = ['#24324a', '#3a3f48', '#1d2433', '#4a5263', '#2f3b55', '#5b2e3a', '#2b2f36', '#3d4a66', '#1f2a3d'];
+  const xs = [70, 175, 280, 385, 480, 575, 680, 785, 890];
+  let seats = '';
+  xs.forEach((x, i) => {
+    const chair = i === 4, y = chair ? 128 : 136, hair = hairs[i], hs = i % 3;
+    seats += '<g class="sn" data-seat="' + i + '" transform="translate(' + x + ',' + y + ')">' +
+      '<rect x="-34" y="-58" width="68" height="92" rx="16" fill="#3b2418"/>' +                                       // ghế da
+      '<path d="M-30 34 Q-30 2 0 0 Q30 2 30 34 Z" fill="' + suits[i] + '"/><path d="M-7 1 L0 22 L7 1 Z" fill="#f4f1ea"/><path d="M-2 4 L0 22 L2 4 Z" fill="' + ['#b3261e', '#2b5d9b', '#6a3d8a', '#2e7d32'][i % 4] + '"/>' +
+      '<circle cx="0" cy="-16" r="15" fill="' + skins[i] + '"/>' +
+      (hs === 0 ? '<path d="M-15 -19 Q-14 -34 0 -33 Q14 -34 15 -19 Q8 -27 0 -26 Q-8 -27 -15 -19Z" fill="' + hair + '"/>' : hs === 1 ? '<path d="M-16 -14 Q-18 -36 0 -34 Q18 -36 16 -14 Q14 -26 0 -27 Q-14 -26 -16 -14Z" fill="' + hair + '"/><path d="M-16 -16 Q-19 2 -12 6 L-12 -14Z M16 -16 Q19 2 12 6 L12 -14Z" fill="' + hair + '"/>' : '<path d="M-14 -22 Q0 -36 14 -22 Q6 -28 -14 -22Z" fill="' + hair + '"/>') +
+      '<circle cx="-5" cy="-17" r="1.6" fill="#2b2b2b"/><circle cx="5" cy="-17" r="1.6" fill="#2b2b2b"/>' + (i % 4 === 1 ? '<rect x="-10" y="-20" width="8" height="6" rx="2" fill="none" stroke="#333" stroke-width="1.2"/><rect x="2" y="-20" width="8" height="6" rx="2" fill="none" stroke="#333" stroke-width="1.2"/>' : '') +
+      '<ellipse class="mouth" cx="0" cy="-8" rx="4" ry="1.4" fill="#7a3b2e"/>' +
+      '<g class="bub"><path d="M8 -50 h38 a8 8 0 0 1 8 8 v12 a8 8 0 0 1 -8 8 h-26 l-8 8 v-8 h-4 a8 8 0 0 1 -8 -8 v-12 a8 8 0 0 1 8 -8z" fill="#fff" stroke="#2d2a26" stroke-width="1.5"/><circle class="d1" cx="19" cy="-36" r="2.4" fill="#2d2a26"/><circle class="d2" cx="27" cy="-36" r="2.4" fill="#2d2a26"/><circle class="d3" cx="35" cy="-36" r="2.4" fill="#2d2a26"/></g>' +
+      '</g>';
+  });
+  let plates = ''; xs.forEach((x, i) => { plates += '<rect x="' + (x - 30) + '" y="182" width="60" height="13" rx="2" fill="#f7f3e8" stroke="#b9a37a"/><text x="' + x + '" y="191.5" font-size="7.5" text-anchor="middle" fill="#3b2a1a" font-family="Georgia,serif" font-weight="700">' + (i === 4 ? 'CHAIRMAN' : 'SENATOR') + '</text><rect x="' + (x - 2) + '" y="166" width="4" height="16" fill="#333"/><circle cx="' + x + '" cy="165" r="3.5" fill="#222"/>'; });
+  const cam = (x, y, s, flip, d) => '<g transform="translate(' + x + ',' + y + ') scale(' + s + ')' + (flip ? ' scale(-1,1)' : '') + '"><path d="M-22 60 Q-24 10 0 6 Q24 10 22 60Z" fill="' + ['#2b2b2b', '#4a4f57', '#6b4f3a', '#3c4a5c'][Math.abs(Math.round(x)) % 4] + '"/><circle cx="0" cy="-6" r="13" fill="' + skins[Math.abs(Math.round(x * 7)) % 9] + '"/><path d="M-13 -9 Q0 -24 13 -9 Q4 -15 -13 -9Z" fill="' + hairs[Math.abs(Math.round(x * 3)) % 9] + '"/>' +
+    '<rect x="-15" y="-10" width="30" height="20" rx="4" fill="#1b1b1b"/><circle cx="0" cy="0" r="8" fill="#333" stroke="#777" stroke-width="2"/><circle cx="0" cy="0" r="4" fill="#5b7fa8"/><rect x="5" y="-16" width="9" height="6" rx="1" fill="#222"/>' +
+    '<circle class="flash" style="animation-delay:' + d + 's" cx="9" cy="-13" r="16" fill="#fff"/></g>';
+  const flag = x => '<g transform="translate(' + x + ',28)"><rect x="0" y="0" width="3" height="96" fill="#b8a46a"/><g transform="translate(4,4)">' + Array.from({ length: 7 }, (_, i) => '<rect x="0" y="' + i * 8 + '" width="56" height="4" fill="#b3261e"/><rect x="0" y="' + (i * 8 + 4) + '" width="56" height="4" fill="#f5f2ea"/>').join('') + '<rect x="0" y="0" width="24" height="24" fill="#24356b"/></g></g>';
+  return '<svg class="pov-svg" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+    '<defs><linearGradient id="pvwall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9dfc9"/><stop offset="1" stop-color="#d8c9a8"/></linearGradient><linearGradient id="pvwood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a6a3f"/><stop offset="1" stop-color="#6e4526"/></linearGradient><linearGradient id="pvcarpet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3c4f80"/><stop offset="1" stop-color="#26355c"/></linearGradient><radialGradient id="pvlamp" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff6c8" stop-opacity=".9"/><stop offset="1" stop-color="#fff6c8" stop-opacity="0"/></radialGradient></defs>' +
+    '<rect width="960" height="540" fill="url(#pvwall)"/>' + Array.from({ length: 13 }, (_, i) => '<rect x="' + (i * 80 - 10) + '" y="0" width="14" height="210" fill="#cdbb95" opacity=".6"/>').join('') +
+    flag(30) + flag(888) + '<rect x="380" y="14" width="200" height="34" rx="4" fill="#5d3f26"/><text x="480" y="36" font-size="13" text-anchor="middle" fill="#f3e2b3" font-family="Georgia,serif" letter-spacing="2">COMMITTEE HEARING</text>' +
+    seats +
+    '<path d="M0 158 Q480 140 960 158 L960 228 Q480 210 0 228Z" fill="url(#pvwood)"/><path d="M0 158 Q480 140 960 158 L960 166 Q480 148 0 166Z" fill="#b07d4c"/>' + plates +
+    '<path d="M0 228 Q480 210 960 228 L960 540 L0 540Z" fill="url(#pvcarpet)"/>' +
+    cam(120, 330, 1.25, false, 0.3) + cam(250, 300, 1.05, false, 1.7) + cam(395, 320, 1.15, false, 2.9) + cam(560, 310, 1.1, true, 0.9) + cam(705, 300, 1.05, true, 2.2) + cam(840, 335, 1.25, true, 3.6) + cam(470, 285, .9, false, 4.4) +
+    '<g class="me">' +
+    '<path d="M-20 420 L980 420 L980 540 L-20 540Z" fill="#1c1c1f"/><path d="M-20 420 L980 420 L980 430 L-20 430Z" fill="#2c2c31"/>' +
+    '<rect x="250" y="440" width="150" height="80" rx="4" fill="#f4f0e6" transform="rotate(-4 325 480)"/><g stroke="#b9b2a2" stroke-width="2">' + Array.from({ length: 6 }, (_, i) => '<line x1="268" y1="' + (456 + i * 10) + '" x2="' + (370 - (i % 3) * 14) + '" y2="' + (452 + i * 10) + '"/>').join('') + '</g>' +
+    '<rect x="640" y="380" width="22" height="60" rx="6" fill="#bfe3f2" opacity=".85"/><rect x="644" y="372" width="14" height="10" rx="2" fill="#2f80b7"/>' +
+    '<rect x="455" y="380" width="50" height="10" rx="3" fill="#222"/><rect x="476" y="330" width="8" height="52" fill="#2b2b2b"/><rect x="466" y="318" width="28" height="16" rx="6" fill="#111"/><circle class="micled" cx="480" cy="388" r="3" fill="#5a1d1d"/>' +
+    '<g class="waves" fill="none" stroke="#ffd36b" stroke-width="3" stroke-linecap="round"><path d="M506 312 q14 14 0 28"/><path d="M516 302 q24 24 0 48"/><path d="M454 312 q-14 14 0 28"/><path d="M444 302 q-24 24 0 48"/></g>' +
+    '<path d="M140 540 Q160 470 230 462 L300 470 Q270 500 250 540Z" fill="#111"/><ellipse cx="300" cy="474" rx="26" ry="16" fill="#e2b28a"/>' +
+    '<path d="M820 540 Q800 470 730 462 L660 470 Q690 500 710 540Z" fill="#111"/><ellipse cx="662" cy="476" rx="26" ry="16" fill="#e2b28a"/>' +
+    '</g>' +
+    '<rect width="960" height="540" fill="url(#pvlamp)" opacity=".25"/></svg>';
+}
+function povStageSVG() {
+  let aud = '';
+  for (let r = 0; r < 4; r++) for (let i = 0; i < 12; i++) { const x = 40 + i * 80 + (r % 2) * 40, y = 260 + r * 70, s = .8 + r * .15; aud += '<g transform="translate(' + x + ',' + y + ') scale(' + s + ')"><path d="M-22 40 Q-22 6 0 4 Q22 6 22 40Z" fill="' + ['#3b4a6b', '#6b3b4a', '#3b6b55', '#5a5a5a'][(i + r) % 4] + '"/><circle cx="0" cy="-10" r="13" fill="' + ['#f1c7a5', '#c98b62', '#e0ac85', '#a86f4c'][(i * 3 + r) % 4] + '"/></g>'; }
+  return '<svg class="pov-svg" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="960" height="540" fill="#2a2440"/><circle cx="480" cy="-60" r="420" fill="#fff3c4" opacity=".08"/>' + aud +
+    '<g class="sn" data-seat="4" transform="translate(480,200)"><g class="bub"><path d="M8 -50 h38 a8 8 0 0 1 8 8 v12 a8 8 0 0 1 -8 8 h-26 l-8 8 v-8 h-4 a8 8 0 0 1 -8 -8 v-12 a8 8 0 0 1 8 -8z" fill="#fff" stroke="#2d2a26" stroke-width="1.5"/><circle class="d1" cx="19" cy="-36" r="2.4" fill="#2d2a26"/><circle class="d2" cx="27" cy="-36" r="2.4" fill="#2d2a26"/><circle class="d3" cx="35" cy="-36" r="2.4" fill="#2d2a26"/></g><ellipse class="mouth" cx="0" cy="0" rx="0" ry="0"/></g>' +
+    '<g class="me"><path d="M300 540 L340 420 L620 420 L660 540Z" fill="#5d3f26"/><rect x="476" y="340" width="8" height="82" fill="#2b2b2b"/><rect x="466" y="328" width="28" height="16" rx="6" fill="#111"/><circle class="micled" cx="480" cy="430" r="3" fill="#5a1d1d"/><g class="waves" fill="none" stroke="#ffd36b" stroke-width="3" stroke-linecap="round"><path d="M506 322 q14 14 0 28"/><path d="M516 312 q24 24 0 48"/><path d="M454 322 q-14 14 0 28"/><path d="M444 312 q-24 24 0 48"/></g></g></svg>';
+}
+function povSeatFor(seg) { if (seg.who === 'witness') return -1; if (seg.who === 'chair') return 4; const h = String(seg.id).split('').reduce((a, c) => a + c.charCodeAt(0), 0); return [0, 1, 2, 3, 5, 6, 7, 8][h % 8]; }
+
+/* ---------- đọc to theo vai ---------- */
+let povVoices = null;
+function povVoice(who) {
+  try {
+    if (!povVoices || !povVoices.length) povVoices = speechSynthesis.getVoices().filter(v => /^en[-_]US/i.test(v.lang));
+    if (!povVoices.length) povVoices = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
+    const pref = { chair: /Guy|David|Daniel|Google US English|Alex|Fred/i, senator: /Davis|Mark|Tony|Aaron|Eric|Roger|Steffan|Christopher/i, witness: /Andrew|Brian|Mark|Ryan|Eric|Rishi|Google UK English Male|Alex/i }[who] || /./;
+    return povVoices.find(v => pref.test(v.name)) || povVoices[{ chair: 0, senator: 1, witness: 2 }[who] % Math.max(1, povVoices.length)] || null;
+  } catch (e) { return null; }
+}
+function povSay(text, who, rate, done) {
+  if (!('speechSynthesis' in window)) { toast('Trình duyệt này không đọc to được.'); done && done(); return; }
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = rate || 0.95; u.pitch = { chair: 0.85, senator: 1.05, witness: 0.95 }[who] || 1;
+    const v = povVoice(who); if (v) u.voice = v;
+    let fin = false; const end = () => { if (fin) return; fin = true; done && done(); };
+    u.onend = u.onerror = end; setTimeout(end, 1500 + text.length * 110 / (rate || 1));
+    setTimeout(() => { try { speechSynthesis.resume(); speechSynthesis.speak(u); } catch (e) { end(); } }, 90);
+  } catch (e) { done && done(); }
+}
+
+/* ---------- trình phát (lớp phủ toàn màn hình, không bị render() vẽ lại) ---------- */
+const povHintOf = t => String(t).split(/\s+/).map(w => w.replace(/[A-Za-z0-9]/g, (c, k, s) => /[A-Za-z0-9]/.test(s.slice(0, k)) ? '_' : c)).join(' ');
+function povStore(lid) { try { const v = JSON.parse(lsGet('pov_' + lid) || '{}'); v.res = v.res || {}; return v; } catch (e) { return { res: {} }; } }
+function povStats(L, lid) { const st = povStore(lid), segs = (L.segs || []).filter(x => x && x.text), done = segs.filter(x => st.res[x.id] != null); return { n: segs.length, done: done.length, avg: segs.length ? Math.round(segs.reduce((a, x) => a + (st.res[x.id] || 0), 0) / segs.length) : 0, i: st.i || 0 }; }
+function openPov(lid, opts) {
+  opts = opts || {};
+  const L = (S.data.wordsets || {})[lid]; if (!L) return;
+  const segs = (L.segs || []).filter(x => x && x.text); if (!segs.length) { toast('Bài này chưa có câu nào.'); return; }
+  const st = povStore(lid), save = () => lsSet('pov_' + lid, JSON.stringify(st));
+  let i = Math.min(st.i || 0, segs.length - 1), mode = 'intro', hint = false, last = null, plays = 0, draft = '';
+  const who = L.who || {}, witness = who.witness || 'Nhân chứng';
+  const label = s => s.who === 'witness' ? '🎙 Em – ' + witness + ' (POV) đang trả lời' : s.who === 'chair' ? '🎙 ' + (who.chair || 'Chairman') + ' đang nói' : '🎙 Senator đang hỏi';
+  const ov = document.createElement('div'); ov.className = 'pov-ov';
+  ov.innerHTML = '<div class="pov-top"><b class="grow">🎬 ' + esc(L.title || 'Dictation POV') + '</b><span class="pov-prog"></span><button class="pov-x" data-pv="close" aria-label="Đóng">✕</button></div>' +
+    '<div class="pov-stage">' + povSceneSVG(L.scene) + '<div class="pov-who" hidden></div><div class="pov-cap"></div></div><div class="pov-dots"></div><div class="pov-panel"></div>';
+  document.body.appendChild(ov); const prevOv = document.body.style.overflow; document.body.style.overflow = 'hidden';
+  { const sv = ov.querySelector('.pov-stage .pov-svg'); if (sv) sv.setAttribute('preserveAspectRatio', 'xMidYMid meet'); }
+  const $p = ov.querySelector('.pov-panel'), $who = ov.querySelector('.pov-who'), $cap = ov.querySelector('.pov-cap');
+  const talk = (s, on) => {
+    ov.querySelectorAll('.talk').forEach(e => e.classList.remove('talk'));
+    if (!on) { $who.hidden = true; return; }
+    const seat = povSeatFor(s), el = seat < 0 ? ov.querySelector('.me') : ov.querySelector('.sn[data-seat="' + seat + '"]');
+    if (el) el.classList.add('talk'); $who.textContent = label(s); $who.hidden = false;
+  };
+  let tok = 0; const hush = () => { tok++; try { speechSynthesis.cancel(); } catch (e) { } talk(null, false); };
+  const play = rate => { const s = segs[i], my = ++tok; plays++; talk(s, true); povSay(s.text, s.who, rate, () => { if (my === tok) talk(s, false); }); const ta = ov.querySelector('#pvIn'); if (ta) ta.focus(); };
+  const dots = () => {
+    ov.querySelector('.pov-prog').textContent = mode === 'done' ? 'Hoàn thành' : 'Câu ' + (i + 1) + '/' + segs.length;
+    ov.querySelector('.pov-dots').innerHTML = segs.map((s, k) => { const r = st.res[s.id]; return '<button data-pv="jump" data-k="' + k + '" title="Câu ' + (k + 1) + (r != null ? ' · ' + r + '%' : '') + '" class="' + (k === i && mode !== 'done' ? 'cur ' : '') + (r == null ? '' : r >= 90 ? 'g' : r >= 60 ? 'y' : 'r') + '"></button>'; }).join('');
+  };
+  const cap = () => { const s = segs[i]; $cap.innerHTML = mode === 'intro' || mode === 'done' ? '' : '<span>' + (s.who === 'witness' ? 'Em trả lời' : s.who === 'chair' ? (who.chair || 'Chairman') : 'Senator') + ' · ' + fmtTs(s.t) + '</span>'; };
+  function draw() {
+    dots(); cap(); const s = segs[i];
+    if (mode === 'intro') {
+      const sd = povStats(L, lid);
+      $p.innerHTML = '<div class="pov-intro"><div class="pov-cat">' + esc(L.cat || '') + '</div><h2>' + esc(L.title || '') + '</h2>' + (L.sub ? '<p class="pov-sub">' + esc(L.sub) + '</p>' : '') +
+        '<p>' + (L.scene === 'senate' ? 'Em đang ngồi ở ghế nhân chứng trong vai <b>' + esc(witness) + '</b>. Phía trên là các thượng nghị sĩ, phía trước là phóng viên ảnh.' : 'Em đang đứng trên bục trong vai <b>' + esc(witness) + '</b>.') + ' Mỗi lần có người nói, em <b>nghe rồi chép lại</b> đúng câu đó.</p>' +
+        '<ul class="pov-how"><li>▶ Nghe lại bao nhiêu lần cũng được, 🐢 để nghe chậm.</li><li>💡 Gợi ý hiện chữ cái đầu của mỗi từ.</li><li>📺 Bản gốc mở đúng đoạn video thật.</li><li>⌨️ <b>Enter</b> để kiểm tra, <b>Ctrl + Space</b> để nghe lại.</li></ul>' +
+        '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn pri" data-pv="start">' + (sd.done && i > 0 ? '▶ Tiếp tục từ câu ' + (i + 1) : '▶ Bắt đầu') + '</button>' + (sd.done ? '<button class="btn" data-pv="restart">Làm lại từ đầu</button>' : '') + '</div>' +
+        '<div class="small" style="opacity:.7;margin-top:10px">' + segs.length + ' câu' + (sd.done ? ' · đã làm ' + sd.done + ' câu · điểm trung bình ' + sd.avg + '%' : '') + '</div></div>';
+      return;
+    }
+    if (mode === 'done') {
+      const sd = povStats(L, lid);
+      $p.innerHTML = '<div class="pov-intro"><h2>🎉 Xong bài!</h2><div class="pov-big">' + sd.avg + '%</div><p>Em đã chép ' + sd.done + '/' + sd.n + ' câu. ' + (sd.avg >= 90 ? 'Tai nghe rất tốt!' : sd.avg >= 70 ? 'Khá lắm, nghe lại những câu màu vàng/đỏ nhé.' : 'Chọn các chấm đỏ phía trên để luyện lại câu khó.') + '</p>' +
+        '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri" data-pv="restart">🔁 Làm lại từ đầu</button>' + (segs.some(x => (st.res[x.id] || 0) < 90) ? '<button class="btn" data-pv="weak">Luyện lại câu dưới 90%</button>' : '') + '<button class="btn" data-pv="close">Đóng</button></div></div>';
+      return;
+    }
+    const ctrl = '<div class="pov-ctrl"><button class="btn pri" data-pv="play">▶ Nghe</button><button class="btn" data-pv="slow">🐢 Chậm</button><button class="btn" data-pv="hint">💡 Gợi ý</button>' + (L.vid ? '<button class="btn" data-pv="yt">📺 Bản gốc ' + fmtTs(s.t) + '</button>' : '') + '<span class="grow"></span><span class="small" style="opacity:.6">' + s.text.split(/\s+/).length + ' từ</span></div>';
+    if (mode === 'seg') {
+      $p.innerHTML = ctrl + (hint ? '<div class="pov-hint">' + esc(povHintOf(s.text)) + '</div>' : '') +
+        '<textarea id="pvIn" class="pov-in" rows="3" placeholder="Nghe và gõ lại câu em nghe được…" spellcheck="false" autocomplete="off" autocapitalize="off">' + esc(draft) + '</textarea>' +
+        '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn pri" data-pv="check">Kiểm tra</button><button class="btn ghost" data-pv="reveal">👀 Xem đáp án</button><span class="grow"></span>' + (i > 0 ? '<button class="btn ghost" data-pv="prev">← Câu trước</button>' : '') + '<button class="btn ghost" data-pv="skip">Bỏ qua →</button></div>';
+      const ta = $p.querySelector('#pvIn'); ta.oninput = () => { draft = ta.value; }; setTimeout(() => ta.focus(), 30);
+      return;
+    }
+    // checked
+    const r = last, sc = r.score == null ? 0 : r.score;
+    $p.innerHTML = ctrl + '<div class="pov-res"><div class="row" style="gap:12px;align-items:center;margin-bottom:10px"><div class="pov-score ' + (sc >= 90 ? 'g' : sc >= 60 ? 'y' : 'r') + '">' + (r.revealed ? '👀' : sc + '%') + '</div><div class="grow"><b>' + (r.revealed ? 'Đáp án' : sc === 100 ? 'Chính xác tuyệt đối!' : sc >= 90 ? 'Rất tốt!' : sc >= 60 ? 'Gần đúng rồi' : 'Nghe lại nhé') + '</b><div class="small muted">' + (r.revealed ? 'Câu này tính 0 điểm, em có thể làm lại.' : r.ok + '/' + r.total + ' từ đúng' + (plays > 1 ? ' · nghe ' + plays + ' lần' : '')) + '</div></div></div>' +
+      (r.revealed ? '' : diffHTML(r)) + '<div class="pov-key"><button class="spk" data-pv="play" title="Nghe">' + ICON.sound + '</button><span>' + esc(s.text) + '</span></div>' + (s.gloss ? '<div class="pov-gloss">📌 ' + esc(s.gloss) + '</div>' : '') + '</div>' +
+      '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" data-pv="retry">🔁 Làm lại câu này</button><span class="grow"></span><button class="btn pri" data-pv="next" id="pvNext">' + (i < segs.length - 1 ? 'Câu tiếp →' : 'Xem kết quả') + '</button></div>';
+    setTimeout(() => { const b = $p.querySelector('#pvNext'); if (b) b.focus(); }, 30);
+  }
+  const goSeg = (k, auto) => { hush(); i = Math.max(0, Math.min(segs.length - 1, k)); st.i = i; save(); mode = 'seg'; hint = false; draft = ''; plays = 0; last = null; draw(); if (auto) setTimeout(() => play(), 350); };
+  const check = () => {
+    const ans = draft.trim(); if (!ans) { toast('Em gõ câu nghe được trước đã nhé.'); return; }
+    const r = diffWords(segs[i].text, ans); last = r; const sc = r.score || 0, id0 = segs[i].id;
+    st.res[id0] = Math.max(st.res[id0] || 0, sc); save(); mode = 'checked'; draw();
+  };
+  const close = () => { hush(); ov.remove(); document.body.style.overflow = prevOv; document.removeEventListener('keydown', onKey, true); opts.onClose && opts.onClose(); };
+  const yt = () => {
+    hush();
+    const box = document.createElement('div'); box.className = 'pov-yt';
+    box.innerHTML = '<div class="pov-ytbox"><div class="pov-ytf"><iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(L.vid) + '?start=' + Math.max(0, Math.floor(segs[i].t || 0)) + '&autoplay=1&rel=0&modestbranding=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="Video gốc"></iframe></div><div class="row" style="margin-top:8px;gap:8px"><span class="small grow" style="opacity:.75">Đoạn bắt đầu ở ' + fmtTs(segs[i].t) + '. Câu cần chép nằm trong đoạn này.</span><button class="btn" data-pv="ytclose">Đóng video</button></div></div>';
+    ov.appendChild(box);
+  };
+  ov.addEventListener('click', e => {
+    const b = e.target.closest('[data-pv]'); if (!b) { if (e.target.classList.contains('pov-yt')) e.target.remove(); return; }
+    const a = b.dataset.pv;
+    if (a === 'close') close();
+    else if (a === 'start') goSeg(i, true);
+    else if (a === 'restart') { st.res = {}; st.i = 0; save(); goSeg(0, true); }
+    else if (a === 'weak') { const k = segs.findIndex(x => (st.res[x.id] || 0) < 90); goSeg(k < 0 ? 0 : k, true); }
+    else if (a === 'play') play();
+    else if (a === 'slow') play(0.68);
+    else if (a === 'hint') { hint = !hint; draw(); }
+    else if (a === 'yt') yt();
+    else if (a === 'ytclose') { const y = ov.querySelector('.pov-yt'); if (y) y.remove(); }
+    else if (a === 'check') check();
+    else if (a === 'reveal') { last = { revealed: true, score: 0, ops: [], total: 0, ok: 0 }; if (st.res[segs[i].id] == null) { st.res[segs[i].id] = 0; save(); } mode = 'checked'; draw(); }
+    else if (a === 'retry') { mode = 'seg'; draft = ''; hint = false; draw(); setTimeout(() => play(), 250); }
+    else if (a === 'skip') goSeg(i + 1 < segs.length ? i + 1 : i, true);
+    else if (a === 'prev') goSeg(i - 1, true);
+    else if (a === 'next') { if (i < segs.length - 1) goSeg(i + 1, true); else { hush(); mode = 'done'; st.i = 0; save(); draw(); } }
+    else if (a === 'jump') goSeg(+b.dataset.k, true);
+  });
+  function onKey(e) {
+    if (!document.body.contains(ov)) return;
+    if (e.key === 'Escape') { const y = ov.querySelector('.pov-yt'); if (y) { y.remove(); e.preventDefault(); e.stopPropagation(); } return; }
+    if ((e.ctrlKey || e.metaKey) && (e.code === 'Space' || e.key === ' ')) { e.preventDefault(); if (mode === 'seg' || mode === 'checked') play(); return; }
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      if (mode === 'seg' && e.target && e.target.id === 'pvIn') { e.preventDefault(); check(); }
+    }
+  }
+  document.addEventListener('keydown', onKey, true);
+  draw();
+  ov._dbg = { goSeg, check, get i() { return i; }, get mode() { return mode; }, setDraft: v => { draft = v; const ta = ov.querySelector('#pvIn'); if (ta) ta.value = v; } };
+  return ov;
+}
+
+/* ---------- soạn bài (giáo viên) ---------- */
+function povParseTranscript(raw) {
+  const txt = String(raw || '').replace(/\r/g, '');
+  const re = /[\(\[]?(\d{1,2}:\d{2}(?::\d{2})?)[\)\]]?\s*/g, parts = []; let m, lastI = 0, lastT = 0, any = false;
+  while ((m = re.exec(txt))) { if (m.index > lastI) parts.push([lastT, txt.slice(lastI, m.index)]); lastT = tsSec(m[1]); lastI = re.lastIndex; any = true; }
+  parts.push([lastT, txt.slice(lastI)]);
+  const out = [], seen = new Set();
+  parts.forEach(([t, p]) => {
+    const clean = p.replace(/\s+/g, ' ').replace(/\b(uh|um|uhm|erm)\b[,.]?\s*/gi, '').replace(/\s+([,.?!])/g, '$1').trim(); if (!clean) return;
+    clean.split(/(?<=[.!?])\s+(?=["“A-Z0-9])/).forEach(s => {
+      s = s.trim(); const n = s.split(/\s+/).length; if (n < 5 || n > 40) return;
+      s = s.charAt(0).toUpperCase() + s.slice(1); const k = s.toLowerCase(); if (seen.has(k)) return; seen.add(k); out.push({ t: any ? t : 0, text: s });
+    });
+  });
+  return out;
+}
+function povEditModal(id) {
+  const src = id ? (S.data.wordsets || {})[id] : null;
+  const ed = src ? clone(src) : { kind: 'pov', title: '', cat: '🔥 Hot trend', url: '', scene: 'senate', who: { witness: '', chair: 'Chairman' }, sub: '', visibleTo: [], segs: [] };
+  ed.who = ed.who || {}; ed.segs = (ed.segs || []).map(x => Object.assign({}, x)); ed.visibleTo = ed.visibleTo || [];
+  let cands = [], filter = '';
+  const studs = Object.entries(S.data.students || {}).filter(([, s]) => s && !s.archived).sort((a, b) => String(a[1].name).localeCompare(String(b[1].name)));
+  const m = openModal(mHead(id ? 'Sửa bài Dictation POV' : 'Bài Dictation POV mới') + '<form id="pvf" autocomplete="off"><div class="mb">' +
+    '<div class="grid2"><label class="f"><span>Tên bài</span><input class="inp" name="title" required value="' + esc(ed.title) + '" placeholder="VD: Jensen Huang – Full Senate Hearing"></label>' +
+    '<label class="f"><span>Chủ đề</span><input class="inp" name="cat" list="pvcats" value="' + esc(ed.cat || '') + '"><datalist id="pvcats"><option>🔥 Hot trend</option><option>🎤 Phỏng vấn</option><option>📰 Tin tức</option><option>🎓 Bài nói / TED</option><option>🎬 Phim</option></datalist></label></div>' +
+    '<label class="f"><span>Link YouTube (để học sinh xem đoạn gốc)</span><input class="inp" name="url" value="' + esc(ed.url || '') + '" placeholder="https://www.youtube.com/watch?v=…"></label>' +
+    '<div class="grid2"><label class="f"><span>Khung cảnh POV</span><select class="inp" name="scene">' + Object.entries(POV_SCENES).map(([k, v]) => '<option value="' + k + '"' + (ed.scene === k ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></label>' +
+    '<label class="f"><span>Học sinh vào vai (nhân chứng / người nói)</span><input class="inp" name="witness" value="' + esc(ed.who.witness || '') + '" placeholder="VD: Jensen Huang"></label></div>' +
+    '<label class="f"><span>Mô tả ngắn (tuỳ chọn)</span><input class="inp" name="sub" value="' + esc(ed.sub || '') + '" placeholder="VD: Senate Banking Committee · 03/12/2026"></label>' +
+    '<div class="f"><span>Học sinh được xem</span><div class="row pv-vis" style="gap:6px;flex-wrap:wrap"></div></div>' +
+    '<div class="pv-sec"><div class="row" style="justify-content:space-between"><b>Các câu chép chính tả <span class="pv-n muted"></span></b><button type="button" class="btn sm" data-pe="add">' + ICON.plus + 'Thêm câu</button></div><div class="small muted" style="margin:2px 0 6px">Mỗi câu: thời điểm trong video, ai nói (để hiện đúng người trên hình POV), câu tiếng Anh và ghi chú từ khó.</div><div class="pv-segs"></div></div>' +
+    '<details class="pv-sec"' + (ed.segs.length ? '' : ' open') + '><summary><b>📋 Dán transcript để chọn câu</b></summary><div class="small muted" style="margin:6px 0">Dán nguyên transcript có mốc thời gian dạng (02:26) hoặc 02:26. Máy tách thành từng câu, bạn tích câu muốn dùng.</div><textarea class="inp" id="pvTr" rows="5" placeholder="(02:26) Nothing is more important than national security…"></textarea><div class="row" style="gap:8px;margin-top:6px"><button type="button" class="btn sm" data-pe="parse">Tách câu</button><input class="inp" id="pvFl" placeholder="Lọc theo từ…" style="max-width:220px;padding:6px 10px"><span class="small muted pv-cn"></span></div><div class="pv-cands"></div></details>' +
+    '</div><div class="mf">' + (id ? '<button type="button" class="btn ghost" data-pe="del" style="margin-right:auto">' + ICON.trash + 'Xoá bài</button>' : '') + '<button type="button" class="btn" data-close>Huỷ</button><button class="btn pri">Lưu bài</button></div></form>', { size: 'wide', sticky: true });
+  const $s = m.querySelector('.pv-segs'), $c = m.querySelector('.pv-cands'), $v = m.querySelector('.pv-vis');
+  const drawVis = () => { $v.innerHTML = '<button type="button" class="chip ' + (ed.visibleTo.length ? '' : 'on') + '" data-pe="visall">Tất cả học sinh</button>' + studs.map(([sid, s]) => '<button type="button" class="chip ' + (ed.visibleTo.includes(sid) ? 'on' : '') + '" data-pe="vis" data-sid="' + sid + '">' + esc(s.name) + '</button>').join(''); };
+  const drawSegs = () => {
+    m.querySelector('.pv-n').textContent = '(' + ed.segs.length + ')';
+    $s.innerHTML = ed.segs.length ? ed.segs.map((x, k) => '<div class="pvs-row" data-k="' + k + '"><span class="pvs-i">' + (k + 1) + '</span><input class="inp pvs-t" data-f="t" value="' + fmtTs(x.t) + '" title="Thời điểm trong video (phút:giây)"><select class="inp pvs-w" data-f="who">' + Object.entries(POV_WHO).map(([w, l]) => '<option value="' + w + '"' + (x.who === w ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>' +
+      '<textarea class="inp pvs-x" data-f="text" rows="2">' + esc(x.text || '') + '</textarea><input class="inp pvs-g" data-f="gloss" value="' + esc(x.gloss || '') + '" placeholder="Từ khó: nghĩa (tuỳ chọn)"><button type="button" class="ib del" data-pe="rm" data-k="' + k + '" title="Bỏ câu này">' + ICON.trash + '</button></div>').join('') : '<div class="small muted" style="padding:8px 0">Chưa có câu nào. Bấm “Thêm câu” hoặc dán transcript bên dưới.</div>';
+  };
+  const drawCands = () => {
+    const have = new Set(ed.segs.map(x => String(x.text).trim().toLowerCase())), f = filter.toLowerCase();
+    const list = cands.map((c, k) => [c, k]).filter(([c]) => !f || c.text.toLowerCase().includes(f));
+    m.querySelector('.pv-cn').textContent = cands.length ? list.length + '/' + cands.length + ' câu' : '';
+    $c.innerHTML = list.slice(0, 300).map(([c, k]) => { const on = have.has(c.text.trim().toLowerCase()); return '<label class="pvc' + (on ? ' on' : '') + '"><input type="checkbox" data-ck="' + k + '"' + (on ? ' checked' : '') + '><span class="pvc-t">' + fmtTs(c.t) + '</span><span>' + esc(c.text) + '</span></label>'; }).join('') + (list.length > 300 ? '<div class="small muted">… lọc theo từ để thấy thêm câu.</div>' : '');
+  };
+  drawVis(); drawSegs();
+  m.addEventListener('input', e => {
+    const row = e.target.closest('.pvs-row'); if (row && e.target.dataset.f) { const x = ed.segs[+row.dataset.k], f = e.target.dataset.f; if (f === 't') { if (/^\d{1,2}(:\d{2}){0,2}$/.test(e.target.value.trim())) x.t = tsSec(e.target.value.trim()); } else x[f] = e.target.value; }
+    if (e.target.id === 'pvFl') { filter = e.target.value; drawCands(); }
+  });
+  m.addEventListener('change', e => {
+    const k = e.target.dataset.ck; if (k == null) return; const c = cands[+k];
+    if (e.target.checked) { ed.segs.push({ id: uid('s'), t: c.t, who: 'senator', text: c.text, gloss: '' }); ed.segs.sort((a, b) => (a.t || 0) - (b.t || 0)); }
+    else ed.segs = ed.segs.filter(x => String(x.text).trim().toLowerCase() !== c.text.trim().toLowerCase());
+    drawSegs(); drawCands();
+  });
+  m.addEventListener('click', async e => {
+    const b = e.target.closest('[data-pe]'); if (!b) return; const a = b.dataset.pe;
+    if (a === 'add') { const t = ed.segs.length ? ed.segs[ed.segs.length - 1].t || 0 : 0; ed.segs.push({ id: uid('s'), t, who: 'senator', text: '', gloss: '' }); drawSegs(); const xs = $s.querySelectorAll('.pvs-x'); xs[xs.length - 1].focus(); }
+    else if (a === 'rm') { ed.segs.splice(+b.dataset.k, 1); drawSegs(); if (cands.length) drawCands(); }
+    else if (a === 'parse') { cands = povParseTranscript(m.querySelector('#pvTr').value); if (!cands.length) toast('Không tách được câu nào (mỗi câu cần 5–40 từ).'); drawCands(); }
+    else if (a === 'visall') { ed.visibleTo = []; drawVis(); }
+    else if (a === 'vis') { const sid = b.dataset.sid; ed.visibleTo = ed.visibleTo.includes(sid) ? ed.visibleTo.filter(x => x !== sid) : ed.visibleTo.concat(sid); drawVis(); }
+    else if (a === 'del') { if (await confirmBox('Xoá bài “' + (ed.title || '') + '”? Học sinh sẽ không thấy bài này nữa.')) { closeModal(); await delDoc('wordsets', id); toast('Đã xoá bài.'); } }
+  });
+  m.querySelector('#pvf').onsubmit = async e => {
+    e.preventDefault(); const fd = new FormData(e.target);
+    ed.title = String(fd.get('title') || '').trim(); ed.cat = String(fd.get('cat') || '').trim(); ed.url = String(fd.get('url') || '').trim(); ed.vid = ytId(ed.url); ed.scene = fd.get('scene') || 'senate'; ed.sub = String(fd.get('sub') || '').trim();
+    ed.who.witness = String(fd.get('witness') || '').trim(); ed.who.chair = ed.who.chair || 'Chairman';
+    ed.segs = ed.segs.map(x => Object.assign(x, { text: String(x.text || '').replace(/\s+/g, ' ').trim(), gloss: String(x.gloss || '').trim() })).filter(x => x.text);
+    if (!ed.title) return; if (!ed.segs.length) { toast('Bài cần ít nhất 1 câu.'); return; }
+    ed.updatedAt = new Date().toISOString(); ed.createdAt = ed.createdAt || ed.updatedAt;
+    closeModal(); await saveDoc('wordsets', id || uid('pov'), ed); toast('Đã lưu bài “' + ed.title + '”.');
+  };
+}
+
+/* ---------- trang giáo viên + tab học sinh ---------- */
+function povCard(l, teacher) {
+  const sd = povStats(l, l.id), vis = !l.visibleTo || !l.visibleTo.length ? 'Tất cả học sinh' : l.visibleTo.map(id => ((S.data.students || {})[id] || {}).name).filter(Boolean).join(', ') || 'Chưa chọn học sinh';
+  return '<div class="card pov-card"><div class="pov-thumb" data-act="povPlay" data-id="' + l.id + '">' + povSceneSVG(l.scene) + '<span class="pov-play">▶</span>' + (l.cat ? '<span class="pov-badge">' + esc(l.cat) + '</span>' : '') + '</div>' +
+    '<div class="pov-cb"><div class="pov-ct">' + esc(l.title || 'Bài không tên') + '</div>' + (l.sub ? '<div class="small muted">' + esc(l.sub) + '</div>' : '') +
+    '<div class="small" style="margin-top:6px">' + sd.n + ' câu' + (l.who && l.who.witness ? ' · em vào vai <b>' + esc(l.who.witness) + '</b>' : '') + (sd.done ? ' · đã làm ' + sd.done + ' · TB ' + sd.avg + '%' : '') + '</div>' +
+    (teacher ? '<div class="small muted">👀 ' + esc(vis) + '</div>' : '') +
+    '<div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap"><button class="btn sm pri" data-act="povPlay" data-id="' + l.id + '">' + (teacher ? '▶ Xem thử' : sd.done && sd.done < sd.n ? '▶ Tiếp tục' : sd.done ? '🔁 Luyện lại' : '▶ Bắt đầu') + '</button>' +
+    (teacher ? '<button class="btn sm" data-act="povEdit" data-id="' + l.id + '">' + ICON.edit + 'Sửa</button>' + (l.url ? '<a class="btn sm ghost" href="' + esc(l.url) + '" target="_blank" rel="noopener">YouTube ↗</a>' : '') : '') + '</div></div></div>';
+}
+function vPov() {
+  const ls = povLessons(), hasJ = !!(S.data.wordsets || {}).pov_jensen_hearing;
+  return '<div class="head"><div><h1>🎬 Dictation POV</h1><div class="sub">Nghe – chép chính tả qua video chọn lọc. Học sinh nhìn cảnh hoạt hình từ góc nhìn của nhân vật (VD: Jensen Huang ở ghế nhân chứng), máy đọc từng câu theo đúng người nói.</div></div><div class="row" style="gap:8px">' +
+    (hasJ ? '' : '<button class="btn" data-act="povSeed">🔥 Thêm bài mẫu: Jensen Huang – Senate Hearing</button>') + '<button class="btn pri" data-act="povNew">' + ICON.plus + 'Bài mới</button></div></div>' +
+    (ls.length ? '<div class="pov-grid">' + ls.map(l => povCard(l, true)).join('') + '</div>' : '<div class="card pad muted">Chưa có bài nào. Bấm “Thêm bài mẫu” để có ngay bài Jensen Huang, hoặc “Bài mới” rồi dán transcript.</div>');
+}
+const studentPov = s => povLessons().filter(l => povVisible(l, s && s.id) && (l.segs || []).length);
+function povTab(s) {
+  const ls = studentPov(s); if (!ls.length) return '<div class="card pad muted">Chưa có bài nào.</div>';
+  return '<div class="small muted" style="margin:12px 2px">🎧 Em vào vai nhân vật trong video, nghe từng câu rồi chép lại. Nghe bao nhiêu lần cũng được.</div><div class="pov-grid">' + ls.map(l => povCard(l, false)).join('') + '</div>';
+}
+
 /* ---------- mẫu lộ trình ---------- */
 function ieltsTemplate() {
   const plan = {
@@ -2575,6 +2969,7 @@ function go(view, extra = {}) {
   else if (view === 'sounds') h = 'am-thanh-game';
   else if (view === 'sched') h = 'lich-day';
   else if (view === 'chunks') h = 'ielts-chunks';
+  else if (view === 'pov') h = 'dictation-pov';
   else if (view === 'lesson' && S.lessonId) h = 'bai-giang-' + S.lessonId;
   if (S.role === 'teacher' && h && location.hash !== '#' + h) { try { history.replaceState(null, '', '#' + h); } catch (e) { location.hash = h; } }
   render(); window.scrollTo(0, 0);
@@ -2591,6 +2986,7 @@ function readHash() {
   else if (h === 'am-thanh-game') S.view = 'sounds';
   else if (h === 'lich-day') S.view = 'sched';
   else if (h === 'ielts-chunks') S.view = 'chunks';
+  else if (h === 'dictation-pov') S.view = 'pov';
   else if (h.startsWith('bai-giang-') && S.data.lessons[h.slice(10)]) { S.view = 'lesson'; S.lessonId = h.slice(10); }
   else S.view = 'overview';
 }
@@ -2664,6 +3060,7 @@ function renderTeacher() {
   else if (S.view === 'sounds') main = vSounds();
   else if (S.view === 'sched') main = vSched();
   else if (S.view === 'chunks') main = vChunks();
+  else if (S.view === 'pov') main = vPov();
   else if (S.view === 'lesson' && S.data.lessons[S.lessonId]) main = vLesson(S.lessonId);
   else if (S.view === 'lesson') main = vLessons();
   else main = vOverview();
@@ -2671,7 +3068,7 @@ function renderTeacher() {
   return '<div class="topbar"><button data-act="side">' + ICON.menu + '</button><b>Sổ Lộ Trình</b></div>' +
     '<div class="app"><aside class="side ' + (S.sideOpen ? 'open' : '') + '">' +
     '<div class="brand"><div class="logo">' + ICON.map + '</div><div><b>Sổ Lộ Trình</b><small>Quản lý học sinh gia sư</small></div></div>' +
-    navBtn('overview', 'Tổng quan', ICON.home) + navBtn('lessons', 'Bài giảng', ICON.board, S.view === 'lesson') + navBtn('weekly', 'Từ của tuần', ICON.spark) + navBtn('sched', 'Lịch dạy', ICON.cal) + navBtn('chunks', '🍂 IELTS Chunks', ICON.book) + navBtn('templates', 'Mẫu lộ trình', ICON.book) + navBtn('sounds', '🎵 Âm thanh game', ICON.head) + navBtn('help', 'Chia sẻ cho học sinh', ICON.share) +
+    navBtn('overview', 'Tổng quan', ICON.home) + navBtn('lessons', 'Bài giảng', ICON.board, S.view === 'lesson') + navBtn('weekly', 'Từ của tuần', ICON.spark) + navBtn('sched', 'Lịch dạy', ICON.cal) + navBtn('chunks', '🍂 IELTS Chunks', ICON.book) + navBtn('pov', '🎬 Dictation POV', ICON.head) + navBtn('templates', 'Mẫu lộ trình', ICON.book) + navBtn('sounds', '🎵 Âm thanh game', ICON.head) + navBtn('help', 'Chia sẻ cho học sinh', ICON.share) +
     '<div class="sec"><span>Học sinh (' + studs.length + ')</span><button data-act="addStudent">+ Thêm</button></div>' +
     studs.map(s => '<button class="stu-link ' + (S.view === 'student' && S.sid === s.id ? 'on' : '') + '" data-act="openStudent" data-id="' + s.id + '"><span class="dot" style="background:' + esc(s.color) + '"></span><span class="nm">' + esc(s.name) + '</span><span class="pc">' + coverage(s).pct + '%</span></button>').join('') +
     (studs.length ? '' : '<div class="small" style="padding:4px 10px;color:#a09b8d">Chưa có học sinh.</div>') +
@@ -2964,6 +3361,8 @@ function renderPortal(previewSid) {
     body = schedTab(s, !!previewSid);
   } else if (S.pTab === 'ielts') {
     body = ieltsTab(s, !!previewSid);
+  } else if (S.pTab === 'pov') {
+    body = povTab(s);
   } else if (S.pTab === 'lesson') {
     body = lessonTab(s, !!previewSid);
   } else if (S.pTab === 'weekly') {
@@ -2982,7 +3381,7 @@ function renderPortal(previewSid) {
   }
   return '<div class="portal">' + pv + '<div class="phead">' + avatar(s, 52) + '<div class="grow"><h1>Chào ' + esc(s.name) + '!</h1><div class="muted">' + esc(s.goal || s.level || '') + '</div></div>' + (!previewSid ? '<button class="btn sm" data-act="logoutCode" title="Thoát / đổi mã">Thoát</button>' : '') + ring(cv.pct).replace('width="120" height="120"', 'width="86" height="86"').replace('class="ring"', 'class="ring" style="width:86px;height:86px"').replace('font-size:28px', '') + '</div>' +
     (S.pTab !== 'sched' && S.pTab !== 'game' ? schedBanner(s, !!previewSid) : '') + (S.pTab !== 'lesson' && S.pTab !== 'game' ? lessonTodayBanner(s) : '') + (S.pTab !== 'weekly' && S.pTab !== 'game' ? weeklyHero() : '') +
-    '<div class="tabs">' + [['tasks', 'Bài tập', todo.length], ['sched', '📅 Lịch học']].concat(studentChunkSkills(s).length ? [['ielts', '🍂 IELTS']] : []).concat([['lesson', 'Bài giảng'], ['weekly', 'Từ của tuần'], ['game', 'Trò chơi'], ['notes', 'Ghi chú'], ['roadmap', 'Lộ trình'], ['learned', 'Đã học']]).map(([k, l, c]) => '<button class="tab ' + (S.pTab === k ? 'on' : '') + '" data-act="ptab" data-v="' + k + '">' + l + (c ? '<span class="cnt">' + c + '</span>' : '') + '</button>').join('') + '</div>' + body +
+    '<div class="tabs">' + [['tasks', 'Bài tập', todo.length], ['sched', '📅 Lịch học']].concat(studentChunkSkills(s).length ? [['ielts', '🍂 IELTS']] : []).concat(studentPov(s).length ? [['pov', '🎬 Dictation']] : []).concat([['lesson', 'Bài giảng'], ['weekly', 'Từ của tuần'], ['game', 'Trò chơi'], ['notes', 'Ghi chú'], ['roadmap', 'Lộ trình'], ['learned', 'Đã học']]).map(([k, l, c]) => '<button class="tab ' + (S.pTab === k ? 'on' : '') + '" data-act="ptab" data-v="' + k + '">' + l + (c ? '<span class="cnt">' + c + '</span>' : '') + '</button>').join('') + '</div>' + body +
     (!previewSid ? '<p class="small muted" style="margin-top:30px;text-align:center"><button class="btn ghost sm" data-act="logoutCode">Đổi mã học sinh</button></p>' : '') + '</div>';
 }
 function pTaskRow(t) {
@@ -3541,6 +3940,10 @@ document.addEventListener('click', async e => {
     case 'gsDel': { const st = (S.data.wordsets || {})[id]; if (st && await confirmBox('Xoá folder “' + st.name + '” và ' + (st.items || []).length + ' từ trong đó?')) { S.gsetOpen = null; await delDoc('wordsets', id); } break; }
     case 'gsWAdd': gsWordModal(id, null); break;
     case 'ipaFill': fillMissingIpa(id); break;
+    case 'povNew': povEditModal(); break;
+    case 'povEdit': povEditModal(id); break;
+    case 'povPlay': openPov(id, { onClose: () => render() }); break;
+    case 'povSeed': await saveDoc('wordsets', 'pov_jensen_hearing', povSeedJensen()); toast('Đã thêm bài Jensen Huang – Senate Hearing (24 câu).'); break;
     case 'ckInit': await ensureChunkSets(); toast('Đã tạo bộ chunk.'); break;
     case 'ckSkill': S.ckSkill = el.dataset.v; render(); break;
     case 'ckAdd': chunkModal(id, null, el.dataset.g); break;

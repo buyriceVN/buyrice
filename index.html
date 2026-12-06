@@ -537,6 +537,9 @@ span.sch-c.busy{cursor:default}
 .pv-script .pw.miss{color:#c0362c;background:#fde8e6;text-decoration:underline wavy #e0574f;text-underline-offset:3px;cursor:pointer}
 .pv-me.pvchk{box-shadow:0 0 0 3px #e2b356}
 .pv-verdict{margin-top:8px;padding:8px 10px;border-radius:8px;font-size:14px;line-height:1.5}.pv-verdict.y{background:#fdf3d7;color:#7a5200}.pv-verdict.r{background:#fde8e6;color:#8f2a22}.pv-verdict .pv-heard{margin-top:4px}
+.pov-pct{position:absolute;right:10px;top:10px;background:#d92d20;color:#fff;font-size:13px;font-weight:800;padding:3px 10px;border-radius:99px;box-shadow:0 2px 8px rgba(0,0,0,.35);letter-spacing:.2px}
+.pov-pct.full,.pov-pct2.full{background:#1f9d55}
+.pov-pct2{background:#d92d20;color:#fff;font-size:12.5px;font-weight:800;padding:3px 10px;border-radius:99px;white-space:nowrap}
 .pov-subt{position:absolute;left:50%;transform:translateX(-50%);bottom:12%;max-width:82%;background:rgba(8,8,12,.78);color:#fff;padding:7px 14px;border-radius:10px;font-size:16px;line-height:1.4;text-align:center}
 .pov-clip{position:absolute;right:10px;top:10px;width:34%;min-width:200px;z-index:3;background:#000;border-radius:10px;overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 .pov-clipf{position:relative;aspect-ratio:16/9}.pov-clipf iframe,.pov-clipf>div{position:absolute;inset:0;width:100%;height:100%;border:0}
@@ -578,6 +581,7 @@ span.sch-c.busy{cursor:default}
 .pvs-row{grid-template-columns:22px 140px 170px 1fr 34px;grid-template-areas:"i t w n d" ". x x x ." ". g g g ."}
 @media (max-width:640px){
   .pov-tt{display:none}.pov-modes button{padding:5px 8px;font-size:12px}
+  .pov-prog{display:none}.pov-top{gap:8px;padding:8px 10px}.pov-pct2{font-size:11.5px;padding:3px 8px}
   .pov-subt{font-size:13px;bottom:6%}.pov-clip{width:46%;min-width:0}
   .pv-script{font-size:18px}.pv-log{max-height:22vh}
   .pvs-row{grid-template-columns:22px 1fr 34px;grid-template-areas:"i t d" ". w ." ". n ." ". x ." ". g ."}
@@ -2314,7 +2318,7 @@ function openPov(lid, opts) {
   const nameOf = s => s.who === 'witness' ? 'Em · ' + witness : s.name || (s.who === 'chair' ? (who.chair || 'Chairman') : 'Senator');
   const icoOf = s => s.who === 'witness' ? '🙋' : s.who === 'chair' ? '👨‍⚖️' : '🧑‍💼';
   const ov = document.createElement('div'); ov.className = 'pov-ov';
-  ov.innerHTML = '<div class="pov-top"><b class="pov-tt">🎬 ' + esc(L.title || 'Shadowing POV') + '</b><div class="pov-modes"></div><span class="grow"></span><span class="pov-prog"></span><button class="pov-x" data-pv="close" aria-label="Đóng">✕</button></div>' +
+  ov.innerHTML = '<div class="pov-top"><b class="pov-tt">🎬 ' + esc(L.title || 'Shadowing POV') + '</b><div class="pov-modes"></div><span class="grow"></span><span class="pov-prog"></span><span class="pov-pct2"></span><button class="pov-x" data-pv="close" aria-label="Đóng">✕</button></div>' +
     '<div class="pov-stage">' + povSceneSVG(L.scene) + '<div class="pov-who" hidden></div><div class="pov-subt" hidden></div><div class="pov-clip" hidden><div class="pov-clipf"><div id="pvYT"></div></div><button class="pov-clipx" data-pv="clipx" title="Thu nhỏ">✕</button></div><div class="pov-cap"></div></div>' +
     '<div class="pov-dots"></div><div class="pov-panel"></div>';
   document.body.appendChild(ov); const prevOv = document.body.style.overflow; document.body.style.overflow = 'hidden';
@@ -2474,6 +2478,7 @@ function openPov(lid, opts) {
     ov.querySelector('.pov-modes').innerHTML = ms.map(([k, l]) => '<button class="' + (mode === k ? 'on' : '') + '" data-pv="mode" data-m="' + k + '">' + l + '</button>').join('');
   }
   function dots() {
+    { const sd = povStats(L, lid), pc = povPct(sd), el = ov.querySelector('.pov-pct2'); if (el) { el.textContent = 'Đã học ' + pc + '%'; el.title = sd.said + '/' + sd.mine + ' câu của em'; el.classList.toggle('full', pc >= 100); } }
     const prog = ov.querySelector('.pov-prog'), $d = ov.querySelector('.pov-dots');
     if (mode === 'shadow') {
       const ls = shList(); prog.textContent = phase === 'run' ? 'Câu ' + (si + 1) + '/' + ls.length : '';
@@ -2670,14 +2675,50 @@ function povEditModal(id) {
 /* ---------- trang giáo viên + tab học sinh ---------- */
 function povCard(l, teacher) {
   const sd = povStats(l, l.id), vis = !l.visibleTo || !l.visibleTo.length ? 'Tất cả học sinh' : l.visibleTo.map(id => ((S.data.students || {})[id] || {}).name).filter(Boolean).join(', ') || 'Chưa chọn học sinh';
-  return '<div class="card pov-card"><div class="pov-thumb" data-act="povPlay" data-id="' + l.id + '">' + povSceneSVG(l.scene) + '<span class="pov-play">▶</span>' + (l.cat ? '<span class="pov-badge">' + esc(l.cat) + '</span>' : '') + '</div>' +
+  return '<div class="card pov-card"><div class="pov-thumb" data-act="povPlay" data-id="' + l.id + '">' + povSceneSVG(l.scene) + '<span class="pov-play">▶</span>' + (l.cat ? '<span class="pov-badge">' + esc(l.cat) + '</span>' : '') + '<span class="pov-pct' + (povPct(sd) >= 100 ? ' full' : '') + '" title="Đã học ' + sd.said + '/' + sd.mine + ' câu">' + (povPct(sd) >= 100 ? '✓ ' : '') + povPct(sd) + '%</span></div>' +
     '<div class="pov-cb"><div class="pov-ct">' + esc(l.title || 'Bài không tên') + '</div>' + (l.sub ? '<div class="small muted">' + esc(l.sub) + '</div>' : '') +
     '<div class="small" style="margin-top:6px">' + sd.n + ' lượt lời · ' + sd.mine + ' câu đọc' + (l.who && l.who.witness ? ' · em vào vai <b>' + esc(l.who.witness) + '</b>' : '') + (sd.said ? ' · đã nói ' + sd.said + ', TB ' + sd.sayAvg + '%' : '') + '</div>' +
     '<div class="pov-min"><span>⏱ ~' + povMinutes(l).est + ' phút học</span><span>🎬 ' + povMinTxt(povMinutes(l).video) + ' video</span>' + (sd.time >= 60 ? '<span class="ok">✔ đã luyện ' + povMinTxt(sd.time) + '</span>' : '') + '</div>' +
     (teacher ? '<div class="small muted">👀 ' + esc(vis) + '</div>' : '') +
     '<div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap"><button class="btn sm pri" data-act="povPlay" data-id="' + l.id + '">' + (teacher ? '▶ Xem thử' : sd.done ? '▶ Tiếp tục' : '🎭 Vào vai') + '</button>' +
-    (teacher ? '<button class="btn sm" data-act="povEdit" data-id="' + l.id + '">' + ICON.edit + 'Sửa</button>' + (l.url ? '<a class="btn sm ghost" href="' + esc(l.url) + '" target="_blank" rel="noopener">YouTube ↗</a>' : '') : '') + '</div></div></div>';
+    (teacher ? '<button class="btn sm" data-act="povEdit" data-id="' + l.id + '">' + ICON.edit + 'Sửa</button><button class="btn sm" data-act="povVocab" data-id="' + esc(povSeriesKey(l)) + '" title="Đưa từ mới & chunk của bài vào folder cho game Cún con học từ">📚 ' + ((S.data.wordsets || {})[povVocabId(povSeriesKey(l))] ? 'Folder từ (' + (((S.data.wordsets || {})[povVocabId(povSeriesKey(l))].items || []).length) + ')' : 'Tạo folder từ') + '</button>' + (l.url ? '<a class="btn sm ghost" href="' + esc(l.url) + '" target="_blank" rel="noopener">YouTube ↗</a>' : '') : '') + '</div></div></div>';
 }
+/* từ mới / chunk của bài POV → folder cho game "Cún con học từ" */
+const POV_VOCAB_SKIP = new Set(['through', 'run', 'whatever', 'in the past', "ma'am", 'first of all', 'repeat', 'paragraph', 'in general', 'view', 'fairly', 'personally', 'in fact', 'choose to', 'refer to']);
+function povVocabItems(lessons) {
+  const out = [], seen = new Set(), POS = { v: 'verb (v.)', n: 'noun (n.)', adj: 'adjective (adj.)', adv: 'adverb (adv.)' };
+  lessons.forEach(l => (l.segs || []).forEach(sg => String(sg.gloss || '').split('·').forEach(g => {
+    const i = g.indexOf(':'); if (i <= 0) return;
+    const raw = g.slice(0, i).trim(), mean = g.slice(i + 1).trim();
+    if (!mean || /…|\.\.\./.test(raw)) return;
+    const pm = raw.match(/\((v|n|adj|adv)\)/i);
+    const text = raw.replace(/\(.*?\)/g, '').replace(/\bsth\b/g, 'something').replace(/\bsb\b/g, 'somebody').replace(/\s+/g, ' ').trim();
+    const k = text.toLowerCase(); if (!text || seen.has(k) || POV_VOCAB_SKIP.has(k)) return; seen.add(k);
+    out.push({ id: 'pv_' + k.replace(/[^a-z0-9]+/g, '_').slice(0, 40), text, ipa: '', pos: pm ? POS[pm[1].toLowerCase()] : (text.includes(' ') ? 'phrase' : ''), meaning: mean, example: sg.text });
+  })));
+  return out;
+}
+const povSeriesKey = l => l.series || l.id;
+const povVocabId = key => 'gs_pov_' + key;
+async function povMakeVocab(key) {
+  const ls = povLessons().filter(l => povSeriesKey(l) === key); if (!ls.length) return;
+  const fid = povVocabId(key), prev = (S.data.wordsets || {})[fid];
+  const base = key === 'jensen_hearing' ? 'Nvidia hearing' : (ls[0].title || 'Bài POV').replace(/\s*·.*$/, '');
+  const cur = prev ? clone(prev) : { name: '🎬 ' + base + ' – từ mới & chunks', order: Math.max(0, ...Object.values(S.data.wordsets || {}).map(v => (v && v.order) || 0)) + 1, items: [], createdAt: new Date().toISOString(), src: 'pov', series: key };
+  cur.items = cur.items || []; const have = new Set(cur.items.map(x => String(x.text).toLowerCase()));
+  const add = povVocabItems(ls).filter(x => !have.has(x.text.toLowerCase()));
+  if (!add.length && prev) { toast('Folder “' + cur.name + '” đã có đủ ' + cur.items.length + ' từ.'); return; }
+  cur.items = cur.items.concat(add); cur.updatedAt = new Date().toISOString();
+  await saveDoc('wordsets', fid, cur);
+  toast('Đã thêm ' + add.length + ' từ vào folder “' + cur.name + '”. Đang tra phiên âm…');
+  const ipa = {};
+  for (let i = 0; i < add.length; i += 6) await Promise.all(add.slice(i, i + 6).map(async it => { try { const v = await autoIpa(it.text); if (v) ipa[it.id] = v; } catch (e) { } }));
+  const now = clone((S.data.wordsets || {})[fid]); if (!now) return; let n = 0;
+  (now.items || []).forEach(it => { if (!it.ipa && ipa[it.id]) { it.ipa = ipa[it.id]; n++; } });
+  if (n) { now.updatedAt = new Date().toISOString(); await saveDoc('wordsets', fid, now); }
+  toast('Xong: folder “' + now.name + '” có ' + (now.items || []).length + ' từ, đã điền phiên âm ' + n + '/' + add.length + ' từ mới. Học sinh chọn folder này trong game Cún con học từ.');
+}
+const povPct = sd => sd.mine ? Math.round(sd.said / sd.mine * 100) : 0;
 function povTotals(ls) {
   let est = 0, vid = 0, done = 0; ls.forEach(l => { const m = povMinutes(l); est += m.est; vid += m.video; done += povStore(l.id).time || 0; });
   return '<div class="pov-tot"><b>' + ls.length + ' bài</b><span>⏱ tổng ~' + est + ' phút học</span><span>🎬 ' + povMinTxt(vid) + ' video gốc</span>' + (done >= 60 ? '<span class="ok">✔ đã luyện ' + povMinTxt(done) + '</span>' : '') + '</div>';
@@ -4247,6 +4288,7 @@ document.addEventListener('click', async e => {
     case 'gsWAdd': gsWordModal(id, null); break;
     case 'ipaFill': fillMissingIpa(id); break;
     case 'povNew': povEditModal(); break;
+    case 'povVocab': await povMakeVocab(id); break;
     case 'povEdit': povEditModal(id); break;
     case 'povPlay': openPov(id, { onClose: () => render() }); break;
     case 'povSeed': { const docs = povJensenStale(); for (const [pid, d] of docs) await saveDoc('wordsets', pid, d); toast('Đã thêm/cập nhật ' + docs.length + ' phần của Jensen Huang – Senate Hearing.'); break; }

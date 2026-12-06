@@ -526,6 +526,17 @@ span.sch-c.busy{cursor:default}
 .pov-modes{display:flex;gap:4px;background:#1d2027;border-radius:99px;padding:3px}
 .pov-modes button{background:none;border:0;color:#cfd2da;font:inherit;font-size:13px;padding:5px 11px;border-radius:99px;cursor:pointer;white-space:nowrap}
 .pov-modes button.on{background:#f2f2f4;color:#15171d;font-weight:700}
+.pov-min{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pov-min span,.pov-tot span{font-size:12.5px;background:var(--soft,#f3efe6);border-radius:99px;padding:3px 9px}.pov-min .ok,.pov-tot .ok{background:#e3f5ec;color:#1f7a4d}
+.pov-tot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
+.pov-ov .vw{cursor:help;border-radius:3px;transition:background .12s}.pov-ov .vw:hover{background:rgba(255,211,107,.35)}
+.pv-tip{position:fixed;z-index:90;background:#fff;color:#1f2933;border-radius:12px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.45);font-size:14px;line-height:1.45;box-sizing:border-box}
+.pv-tw{display:flex;align-items:center;gap:8px;font-size:16px}.pv-tw .spk{margin-left:auto;background:#eef1f4;color:#1f2933}
+.pv-ipa{color:#6b7785;font-size:14px}.pv-tg{margin-top:6px;background:#fff6df;border-radius:8px;padding:5px 8px;font-size:13.5px}
+.pv-tm{margin-top:6px}.pv-tvi{font-weight:700;color:#0f5e8c}.pv-tp{font-size:13px;color:#52606d}
+.pv-tsb{margin-top:8px;background:none;border:1px solid #d9dee5;border-radius:99px;padding:3px 10px;font:inherit;font-size:12.5px;cursor:pointer;color:#1f2933}.pv-ts{margin-top:6px;font-size:13.5px;color:#334155;background:#f5f7fa;border-radius:8px;padding:6px 8px}
+.pv-script .pw.miss{color:#c0362c;background:#fde8e6;text-decoration:underline wavy #e0574f;text-underline-offset:3px;cursor:pointer}
+.pv-me.pvchk{box-shadow:0 0 0 3px #e2b356}
+.pv-verdict{margin-top:8px;padding:8px 10px;border-radius:8px;font-size:14px;line-height:1.5}.pv-verdict.y{background:#fdf3d7;color:#7a5200}.pv-verdict.r{background:#fde8e6;color:#8f2a22}.pv-verdict .pv-heard{margin-top:4px}
 .pov-subt{position:absolute;left:50%;transform:translateX(-50%);bottom:12%;max-width:82%;background:rgba(8,8,12,.78);color:#fff;padding:7px 14px;border-radius:10px;font-size:16px;line-height:1.4;text-align:center}
 .pov-clip{position:absolute;right:10px;top:10px;width:34%;min-width:200px;z-index:3;background:#000;border-radius:10px;overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 .pov-clipf{position:relative;aspect-ratio:16/9}.pov-clipf iframe,.pov-clipf>div{position:absolute;inset:0;width:100%;height:100%;border:0}
@@ -2212,7 +2223,45 @@ function povStore(lid) { try { const v = JSON.parse(lsGet('pov_' + lid) || '{}')
 function povStats(L, lid) {
   const st = povStore(lid), segs = (L.segs || []).filter(x => x && x.text), mine = segs.filter(x => x.who === 'witness');
   const said = mine.filter(x => st.sh[x.id] != null);
-  return { n: segs.length, mine: mine.length, said: said.length, sayAvg: said.length ? Math.round(said.reduce((a, x) => a + st.sh[x.id], 0) / said.length) : 0, done: said.length };
+  return { n: segs.length, mine: mine.length, said: said.length, sayAvg: said.length ? Math.round(said.reduce((a, x) => a + st.sh[x.id], 0) / said.length) : 0, done: said.length, time: st.time || 0 };
+}
+/* thời lượng: ước tính phút học + độ dài đoạn video */
+function povMinutes(L) {
+  const segs = (L.segs || []).filter(x => x && x.text); if (!segs.length) return { est: 0, video: 0 };
+  let sec = 0;
+  segs.forEach(x => { const w = x.text.split(/\s+/).length, d = x.e > x.t ? x.e - x.t : w / 2.6; sec += d + 1.5; if (x.who === 'witness') sec += w / 2 + 10; });
+  const t0 = Math.min.apply(null, segs.map(x => x.t || 0)), t1 = Math.max.apply(null, segs.map(x => x.e || x.t || 0));
+  return { est: Math.max(1, Math.round(sec / 60)), video: Math.max(0, t1 - t0) };
+}
+const povMinTxt = sec => { const m = Math.round(sec / 60); return m < 1 ? '<1 phút' : m + ' phút'; };
+/* tra nghĩa khi rê chuột / chạm vào từ */
+const POV_VI_LS = 'pov_vi_v1';
+let povVi = (() => { try { return JSON.parse(localStorage.getItem(POV_VI_LS) || '{}'); } catch (e) { return {}; } })();
+const povViPend = {};
+function povTranslate(q) {
+  const k = String(q).toLowerCase().trim(); if (!k) return Promise.resolve(null);
+  if (povVi[k]) return Promise.resolve(povVi[k]);
+  if (povViPend[k]) return povViPend[k];
+  return (povViPend[k] = (async () => {
+    let res = null;
+    try {
+      const r = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t&dt=bd&q=' + encodeURIComponent(q));
+      if (r.ok) { const j = await r.json(); res = { main: (j[0] || []).map(x => x && x[0]).filter(Boolean).join(''), pos: (j[1] || []).map(x => [x[0], (x[1] || []).slice(0, 4)]).slice(0, 3) }; }
+    } catch (e) { }
+    if (!res || !res.main) {
+      try { const r = await fetch('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(q) + '&langpair=en|vi'); const j = await r.json(); const t = j && j.responseData && j.responseData.translatedText; if (t) res = { main: t, pos: [] }; } catch (e) { }
+    }
+    delete povViPend[k];
+    if (res && res.main) { povVi[k] = res; try { const ks = Object.keys(povVi); if (ks.length > 900) ks.slice(0, 300).forEach(x => delete povVi[x]); localStorage.setItem(POV_VI_LS, JSON.stringify(povVi)); } catch (e) { } }
+    return res;
+  })());
+}
+const POV_POS = { noun: 'danh từ', verb: 'động từ', adjective: 'tính từ', adverb: 'trạng từ', pronoun: 'đại từ', preposition: 'giới từ', conjunction: 'liên từ', interjection: 'thán từ', 'auxiliary verb': 'trợ động từ', article: 'mạo từ', abbreviation: 'viết tắt', prefix: 'tiền tố', suffix: 'hậu tố' };
+const povWrap = text => String(text).split(/([A-Za-z](?:[A-Za-z'’-]*[A-Za-z])?)/).map((x, i) => i % 2 ? '<span class="vw" data-w="' + esc(x) + '">' + esc(x) + '</span>' : esc(x)).join('');
+function povGlossMap(segs) {
+  const m = [];
+  segs.forEach(x => String(x.gloss || '').split('·').forEach(g => { const i = g.indexOf(':'); if (i > 0) { const ph = g.slice(0, i).replace(/\(.*?\)/g, '').trim(), mean = g.slice(i + 1).trim(); if (ph && mean) m.push({ ph: g.slice(0, i).trim(), n: povNorm(ph).map(povStem), mean, sid: x.id }); } }));
+  return m;
 }
 /* so khớp lời nói với kịch bản (dễ tính: đọc chậm, phát âm gần đúng vẫn được) */
 const POV_NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
@@ -2276,7 +2325,7 @@ function openPov(lid, opts) {
     if (!on || !s) { $who.hidden = true; $sub.hidden = true; return; }
     const seat = povSeatFor(s), el = seat < 0 ? ov.querySelector('.me') : ov.querySelector('.sn[data-seat="' + seat + '"]');
     if (el) el.classList.add('talk'); $who.textContent = '🎙 ' + nameOf(s) + (s.who === 'witness' ? ' (POV)' : '') + ' đang nói'; $who.hidden = false;
-    if (s.who !== 'witness' && subs && mode === 'role') { $sub.textContent = s.text; $sub.hidden = false; } else $sub.hidden = true;
+    if (s.who !== 'witness' && subs && mode === 'role') { $sub.innerHTML = povWrap(s.text); $sub.dataset.seg = s.id; $sub.hidden = false; } else $sub.hidden = true;
   };
   /* ---- micro ---- */
   function stopListen() { recWant = false; clearInterval(meTimer); meTimer = null; if (rec) { try { rec.onend = null; rec.abort(); } catch (e) { } rec = null; } const m = ov.querySelector('.pv-mic'); if (m) m.classList.remove('on'); }
@@ -2291,7 +2340,7 @@ function openPov(lid, opts) {
         for (let k = 0; k < e.results.length; k++) { const r = e.results[k]; if (!r || !r[0]) continue; let best = r[0].transcript; for (let a = 1; a < r.length; a++) if (r[a] && r[a].transcript) best += ' ' + r[a].transcript; if (r.isFinal) fin += ' ' + best; else tmp += ' ' + best; }
         me.heard = (fin + ' ' + tmp).trim(); me.fin = me.fin || !!fin; me.at = Date.now();
         me.score = povMatch(me.seg.text, me.heard, me.hits); paintMe();
-        if (me.score >= 85) passMe();
+        if (me.score >= 85 && !me.checked) passMe();
       };
       rec.onerror = e => { if (e && (e.error === 'not-allowed' || e.error === 'service-not-allowed')) { micDenied = true; recWant = false; paintMe(); } };
       rec.onend = () => { if (recWant && me) setTimeout(() => { if (recWant && me && rec) try { rec.start(); } catch (e) { } }, 250); };
@@ -2299,8 +2348,9 @@ function openPov(lid, opts) {
     } catch (e) { }
     meTimer = setInterval(() => {
       if (!me || me.passed) return; const idle = Date.now() - (me.at || me.t0);
-      if (me.score >= 60 && me.heard && idle > 1800) passMe();
-      else if (me.heard && idle > 3500 && !me.nudged) { me.nudged = true; paintMe('Chưa khớp lắm, em đọc lại to và rõ hơn nhé. Không cần nhanh.'); }
+      if (me.checked) return;
+      if (me.heard && idle > 1900) checkMe();
+      else if (!me.heard && Date.now() - me.t0 > 10000 && !me.nudged) { me.nudged = true; paintMe('Máy chưa nghe thấy gì. Em đọc to hơn, hoặc bấm “🎤 Nói lại”.'); }
     }, 300);
   }
   /* ---- phát mẫu: clip gốc hoặc máy đọc ---- */
@@ -2338,18 +2388,35 @@ function openPov(lid, opts) {
   }
   /* ---- lượt của em ---- */
   function meHTML(s, extra) {
-    const ws = povWords(s.text);
-    const script = ws.map((w, k) => w.w ? '<span class="pw' + (me && me.hits[k] ? ' hit' : '') + '">' + esc(hideMine && !(me && me.hits[k]) ? povHintOf(w.w) : w.w) + (w.tail ? esc(w.tail) : '') + '</span>' : '').join(' ');
-    const noMic = !SRec || micDenied;
-    return '<div class="pv-me' + (me && me.passed ? ' ok' : '') + '"><div class="pv-me-h"><span>🙋 Lượt của em <b>· ' + esc(witness) + '</b></span><span class="pv-mic' + (rec && recWant ? ' on' : '') + '">' + (noMic ? '🔇 Không dùng micro' : me && me.passed ? '✅ ' + me.score + '%' : '🎤 Bật micro…') + '</span></div>' +
-      '<div class="pv-script">' + script + '</div>' + (s.gloss ? '<div class="pv-gl">📌 ' + esc(s.gloss) + '</div>' : '') +
-      (noMic ? '<div class="pv-heard warn">' + (micDenied ? 'Em chưa cho phép dùng micro. Bấm biểu tượng 🔒 cạnh địa chỉ trang → cho phép Micro, rồi bấm “Nói lại”.' : 'Trình duyệt này chưa nghe được giọng nói. Mở bằng Chrome (máy tính/Android) hoặc Safari (iPhone). Tạm thời em đọc to rồi bấm “Đã đọc”.') + '</div>'
-        : '<div class="pv-heard">' + (extra ? '<b>' + esc(extra) + '</b><br>' : '') + (me && me.heard ? 'Máy nghe được: <i>' + esc(me.heard) + '</i>' : 'Đọc to câu trên. Từ nào máy nghe đúng sẽ chuyển xanh.') + '</div>') +
-      '<div class="row pv-me-b"><button class="btn" data-pv="model">🔊 Nghe mẫu</button><button class="btn" data-pv="slowm">🐢</button><button class="btn" data-pv="again">🎤 Nói lại</button><button class="btn" data-pv="hide">' + (hideMine ? '👁 Hiện kịch bản' : '🙈 Ẩn kịch bản') + '</button><span class="grow"></span>' + (noMic ? '<button class="btn pri" data-pv="selfok">✓ Đã đọc</button>' : '') + '<button class="btn ghost" data-pv="skipme">Bỏ qua ⏭</button></div></div>';
+    const ws = povWords(s.text), done = me && (me.passed || me.checked);
+    const script = ws.map((w, k) => {
+      if (!w.w) return '';
+      const hit = me && me.hits[k], show = !hideMine || hit || done, clean = w.w.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, '');
+      return '<span class="pw' + (hit ? ' hit' : done && me && me.checked ? ' miss' : '') + (show && clean ? ' vw' : '') + '"' + (show && clean ? ' data-w="' + esc(clean) + '"' : '') + '>' + esc(show ? w.w : povHintOf(w.w)) + (w.tail ? esc(w.tail) : '') + '</span>';
+    }).join(' ');
+    const noMic = !SRec || micDenied, sc = me ? me.score : 0;
+    let mid;
+    if (noMic) mid = '<div class="pv-heard warn">' + (micDenied ? 'Em chưa cho phép dùng micro. Bấm biểu tượng 🔒 cạnh địa chỉ trang → cho phép Micro, rồi bấm “Nói lại”.' : 'Trình duyệt này chưa nghe được giọng nói. Mở bằng Chrome (máy tính/Android) hoặc Safari (iPhone). Tạm thời em đọc to rồi bấm “Đã đọc”.') + '</div>';
+    else if (me && me.checked) mid = '<div class="pv-verdict ' + (sc >= 60 ? 'y' : 'r') + '"><b>' + sc + '%</b> · ' + (sc >= 60 ? 'Gần đúng rồi!' : 'Chưa khớp lắm.') + ' Các từ <span class="pw miss">màu đỏ</span> máy chưa nghe rõ, bấm vào từ đó để nghe cách đọc rồi <b>thử lại</b>.' + (me.heard ? '<div class="pv-heard">Máy nghe được: <i>' + esc(me.heard) + '</i></div>' : '') + '</div>';
+    else mid = '<div class="pv-heard">' + (extra ? '<b>' + esc(extra) + '</b><br>' : '') + (me && me.heard ? 'Máy nghe được: <i>' + esc(me.heard) + '</i>' : 'Đọc to câu trên. Từ nào máy nghe đúng sẽ chuyển xanh. Rê chuột hoặc chạm vào từ để xem nghĩa.') + '</div>';
+    const btns = me && me.checked
+      ? '<button class="btn' + (sc < 60 ? ' pri' : '') + '" data-pv="again">🔁 Thử lại</button><button class="btn" data-pv="model">🔊 Nghe mẫu</button><button class="btn" data-pv="slowm">🐢</button><span class="grow"></span>' + (sc >= 60 ? '<button class="btn pri" data-pv="menext">Tiếp tục →</button>' : '<button class="btn ghost" data-pv="menext">Bỏ qua ⏭</button>')
+      : '<button class="btn" data-pv="model">🔊 Nghe mẫu</button><button class="btn" data-pv="slowm">🐢</button><button class="btn" data-pv="again">🎤 Nói lại</button><button class="btn" data-pv="hide">' + (hideMine ? '👁 Hiện kịch bản' : '🙈 Ẩn kịch bản') + '</button><span class="grow"></span>' + (noMic ? '<button class="btn pri" data-pv="selfok">✓ Đã đọc</button>' : '') + '<button class="btn ghost" data-pv="skipme">Bỏ qua ⏭</button>';
+    return '<div class="pv-me' + (me && me.passed ? ' ok' : me && me.checked ? ' pvchk' : '') + '" data-seg="' + esc(s.id) + '"><div class="pv-me-h"><span>🙋 Lượt của em <b>· ' + esc(witness) + '</b>' + (me && me.tries > 1 ? ' <span class="small" style="opacity:.6">· lần ' + me.tries + '</span>' : '') + '</span><span class="pv-mic' + (rec && recWant ? ' on' : '') + '">' + (noMic ? '🔇 Không dùng micro' : me && me.passed ? '✅ ' + sc + '%' : me && me.checked ? '⏸ Đã dừng nghe' : '🎤 Bật micro…') + '</span></div>' +
+      '<div class="pv-script">' + script + '</div>' + (s.gloss ? '<div class="pv-gl">📌 ' + esc(s.gloss) + '</div>' : '') + mid +
+      '<div class="row pv-me-b">' + btns + '</div></div>';
   }
-  function paintMe(extra) { const box = $p.querySelector('.pv-turn'); if (box && me) box.innerHTML = meHTML(me.seg, extra); }
+  function checkMe() {
+    if (!me || me.passed || me.checked) return;
+    me.checked = true; stopListen();
+    const id0 = me.seg.id; st.sh[id0] = Math.max(st.sh[id0] || 0, me.score); save();
+    povSfx('chase_jump'); paintMe();
+    setTimeout(() => { const c = $p.querySelector('.pv-turn'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 60);
+  }
+  function advanceMe() { if (!me) return; const cb = me.onPass, sc = me.score; stopListen(); me = null; const ell = ov.querySelector('.me'); if (ell) ell.classList.remove('ready'); cb && cb(sc); }
+  function paintMe(extra) { const box = $p.querySelector('.pv-turn'); if (box && me) { if (tipEl && box.contains(tipEl)) hideTip(); box.innerHTML = meHTML(me.seg, extra); } }
   function beginMe(s, onPass) {
-    stopListen(); me = { seg: s, hits: {}, heard: '', score: 0, t0: Date.now(), onPass };
+    stopListen(); me = { seg: s, hits: {}, heard: '', score: 0, t0: Date.now(), onPass, tries: 1 };
     talk(s, false); const ell = ov.querySelector('.me'); if (ell) ell.classList.add('ready');
     paintMe(); startListen();
     setTimeout(() => { const c = $p.querySelector('.pv-turn'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 60);
@@ -2360,6 +2427,47 @@ function openPov(lid, opts) {
     povSfx(sc == null || sc >= 85 ? 'chase_collect' : 'chase_jump'); paintMe(); const cb = me.onPass; const ell = ov.querySelector('.me'); if (ell) ell.classList.remove('ready');
     setTimeout(() => { if (me && me.seg === s) { me = null; cb && cb(sc); } }, 900);
   }
+  /* ---- nghĩa của từ (rê chuột / chạm) ---- */
+  const gmap = povGlossMap(segs), $tip = document.createElement('div'); $tip.className = 'pv-tip'; $tip.hidden = true; ov.appendChild($tip);
+  let tipEl = null, tipShowT = 0, tipHideT = 0;
+  function hideTip() { clearTimeout(tipShowT); tipEl = null; $tip.hidden = true; }
+  function placeTip(el) {
+    const r = el.getBoundingClientRect(), W = window.innerWidth, tw = Math.min(300, W - 16);
+    $tip.style.width = tw + 'px'; $tip.hidden = false;
+    const h = $tip.offsetHeight, x = Math.max(8, Math.min(W - tw - 8, r.left + r.width / 2 - tw / 2));
+    const y = r.top - h - 8 >= 8 ? r.top - h - 8 : r.bottom + 8;
+    $tip.style.left = x + 'px'; $tip.style.top = y + 'px';
+  }
+  function showTip(el) {
+    const w = el.dataset.w; if (!w) return; tipEl = el; clearTimeout(tipHideT);
+    const segEl = el.closest('[data-seg]'), sid = segEl && segEl.dataset.seg, seg = segs.find(x => x.id === sid);
+    const st0 = povStem(povNorm(w)[0] || w.toLowerCase());
+    const gl = gmap.filter(g => g.n.includes(st0) && (g.sid === sid || st0.length >= 4)).sort((a, b) => (b.sid === sid) - (a.sid === sid)).slice(0, 2);
+    $tip.innerHTML = '<div class="pv-tw"><b>' + esc(w) + '</b> <span class="pv-ipa"></span><button class="spk" data-pv="tipsay" data-w="' + esc(w) + '" title="Nghe từ này">' + ICON.sound + '</button></div>' +
+      gl.map(g => '<div class="pv-tg">📌 <b>' + esc(g.ph) + '</b>: ' + esc(g.mean) + '</div>').join('') +
+      '<div class="pv-tm"><span class="muted">Đang tra nghĩa…</span></div>' + (seg ? '<button class="pv-tsb" data-pv="tipsent" data-seg="' + esc(seg.id) + '">🇻🇳 Dịch cả câu</button><div class="pv-ts" hidden></div>' : '');
+    placeTip(el);
+    povTranslate(w).then(r => {
+      if (tipEl !== el) return; const box = $tip.querySelector('.pv-tm');
+      box.innerHTML = r ? '<div class="pv-tvi">' + esc(r.main) + '</div>' + (r.pos || []).map(([p, ts]) => '<div class="pv-tp"><i>' + esc(POV_POS[p] || p) + '</i>: ' + esc(ts.join(', ')) + '</div>').join('') : '<span class="muted">Không tra được nghĩa (kiểm tra mạng).</span>';
+      placeTip(el);
+    });
+    try { ipaWord(w).then(v => { if (tipEl === el && v) { $tip.querySelector('.pv-ipa').textContent = '/' + v.replace(/^\/|\/$/g, '') + '/'; } }); } catch (e) { }
+  }
+  function tipSentence(b) {
+    const seg = segs.find(x => x.id === b.dataset.seg), box = $tip.querySelector('.pv-ts'); if (!seg || !box) return;
+    b.disabled = true; box.hidden = false; box.innerHTML = '<span class="muted">Đang dịch…</span>';
+    povTranslate(seg.text).then(r => { box.innerHTML = r ? esc(r.main) : '<span class="muted">Không dịch được.</span>'; if (tipEl) placeTip(tipEl); });
+  }
+  const hoverable = window.matchMedia && window.matchMedia('(hover: hover)').matches;
+  ov.addEventListener('mouseover', e => {
+    if (!hoverable) return;
+    const v = e.target.closest && e.target.closest('.vw');
+    if (v) { clearTimeout(tipHideT); if (v !== tipEl) { clearTimeout(tipShowT); tipShowT = setTimeout(() => showTip(v), 160); } return; }
+    if (e.target.closest && e.target.closest('.pv-tip')) { clearTimeout(tipHideT); return; }
+    clearTimeout(tipShowT); if (tipEl) { clearTimeout(tipHideT); tipHideT = setTimeout(hideTip, 280); }
+  });
+  ov.addEventListener('scroll', () => { if (tipEl) hideTip(); }, true);
   /* ---- vẽ ---- */
   function drawModes() {
     const ms = (hasMine ? [['role', '🎭 Nhập vai']] : []).concat([['shadow', '🗣 Shadowing']]);
@@ -2379,7 +2487,7 @@ function openPov(lid, opts) {
   }
   const bubble = (s, k, cur) => {
     const mine = s.who === 'witness', r = st.sh[s.id], hid = !mine && !subs && cur;
-    return '<div class="pv-b ' + (mine ? 'mine' : 'oth') + (cur ? ' cur' : '') + '"><div class="pv-bi">' + icoOf(s) + '</div><div class="pv-bb"><div class="pv-bn">' + esc(nameOf(s)) + (mine && r != null ? ' <span class="pv-bs ' + (r >= 85 ? 'g' : r >= 60 ? 'y' : 'r') + '">' + r + '%</span>' : '') + '</div><div class="pv-bt">' + (hid ? '<i>🎧 Nghe… (phụ đề đang tắt)</i>' : esc(s.text)) + '</div></div><button class="spk pv-bp" data-pv="say" data-k="' + k + '" title="Nghe lại">' + ICON.sound + '</button></div>';
+    return '<div class="pv-b ' + (mine ? 'mine' : 'oth') + (cur ? ' cur' : '') + '" data-seg="' + esc(s.id) + '"><div class="pv-bi">' + icoOf(s) + '</div><div class="pv-bb"><div class="pv-bn">' + esc(nameOf(s)) + (mine && r != null ? ' <span class="pv-bs ' + (r >= 85 ? 'g' : r >= 60 ? 'y' : 'r') + '">' + r + '%</span>' : '') + '</div><div class="pv-bt">' + (hid ? '<i>🎧 Nghe… (phụ đề đang tắt)</i>' : povWrap(s.text)) + '</div></div><button class="spk pv-bp" data-pv="say" data-k="' + k + '" title="Nghe lại">' + ICON.sound + '</button></div>';
   };
   function intro() {
     const sd = povStats(L, lid), info = {
@@ -2393,10 +2501,10 @@ function openPov(lid, opts) {
         '<label><input type="checkbox" data-pv="hidechk"' + (hideMine ? ' checked' : '') + '> Ẩn kịch bản của em (chỉ hiện chữ cái đầu)</label></div>') +
       (!SRec ? '<div class="pv-heard warn" style="margin-top:10px">⚠️ Trình duyệt này chưa nghe được giọng nói. Mở bằng Chrome (máy tính/Android) hoặc Safari (iPhone) để được chấm điểm.</div>' : '') +
       '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn pri" data-pv="start">' + (cont ? '▶ Tiếp tục' : '▶ Bắt đầu') + '</button>' + (cont ? '<button class="btn" data-pv="restart">Làm lại từ đầu</button>' : '') + '</div>' +
-      '<div class="small" style="opacity:.7;margin-top:10px">' + segs.length + ' lượt lời · ' + sd.mine + ' câu của em' + (sd.said ? ' · đã nói ' + sd.said + ' câu, TB ' + sd.sayAvg + '%' : '') + ' · 🎧 nên đeo tai nghe để micro không bắt tiếng loa' + '</div></div>';
+      '<div class="small" style="opacity:.7;margin-top:10px">⏱ khoảng ' + povMinutes(L).est + ' phút · 🎬 ' + povMinTxt(povMinutes(L).video) + ' video gốc' + (sd.time >= 60 ? ' · đã luyện ' + povMinTxt(sd.time) : '') + ' · ' + segs.length + ' lượt lời · ' + sd.mine + ' câu của em' + (sd.said ? ' · đã nói ' + sd.said + ' câu, TB ' + sd.sayAvg + '%' : '') + ' · 🎧 nên đeo tai nghe để micro không bắt tiếng loa' + '</div></div>';
   }
   function draw() {
-    drawModes(); dots(); ov.classList.toggle('run', phase === 'run');
+    hideTip(); drawModes(); dots(); ov.classList.toggle('run', phase === 'run');
     if (phase === 'intro') return intro();
     if (phase === 'done') {
       const sd = povStats(L, lid);
@@ -2439,15 +2547,18 @@ function openPov(lid, opts) {
   }
   const startRun = () => { hush(); stopListen(); me = null; phase = 'run'; paused = false; if (mode === 'role') runRole(); else runShadow(); };
   const setMode = m => { hush(); stopListen(); me = null; mode = m; st.mode = m; save(); phase = 'intro'; paused = false; draw(); };
-  const close = () => { hush(); stopListen(); me = null; try { if (ytPlayer && ytPlayer.destroy) ytPlayer.destroy(); } catch (e) { } ov.remove(); document.body.style.overflow = prevOv; opts.onClose && opts.onClose(); };
+  const close = () => { clearInterval(timeT); hideTip(); hush(); stopListen(); me = null; try { if (ytPlayer && ytPlayer.destroy) ytPlayer.destroy(); } catch (e) { } ov.remove(); document.body.style.overflow = prevOv; opts.onClose && opts.onClose(); };
   ov.addEventListener('change', e => {
     const a = e.target.dataset && e.target.dataset.pv; if (!a) return;
-    if (a === 'subs') { subs = e.target.checked; st.subs = subs; save(); if (phase === 'run' && mode === 'role') { const s = segs[ri]; if (s && s.who !== 'witness') { $sub.hidden = !subs || $who.hidden; $sub.textContent = s.text; } const lg = $p.querySelector('.pv-b.cur .pv-bt'); if (lg && s) lg.innerHTML = subs ? esc(s.text) : '<i>🎧 Nghe… (phụ đề đang tắt)</i>'; } }
+    if (a === 'subs') { subs = e.target.checked; st.subs = subs; save(); if (phase === 'run' && mode === 'role') { const s = segs[ri]; if (s && s.who !== 'witness') { $sub.hidden = !subs || $who.hidden; $sub.innerHTML = povWrap(s.text); $sub.dataset.seg = s.id; } const lg = $p.querySelector('.pv-b.cur .pv-bt'); if (lg && s) lg.innerHTML = subs ? povWrap(s.text) : '<i>🎧 Nghe… (phụ đề đang tắt)</i>'; } }
     else if (a === 'shall') { shAll = e.target.checked; st.shAll = shAll; si = 0; save(); dots(); }
     else if (a === 'hidechk') { hideMine = e.target.checked; st.hide = hideMine; save(); }
   });
   ov.addEventListener('click', e => {
-    const b = e.target.closest('[data-pv]'); if (!b) { if (e.target.classList.contains('pov-yt')) e.target.remove(); return; }
+    const vw = !e.target.closest('[data-pv]') && e.target.closest('.vw');
+    if (vw) { if (vw.classList.contains('miss')) { stopListen(); povSay(vw.dataset.w, 'witness', 0.75, () => { }); } if (tipEl === vw && !hoverable) hideTip(); else showTip(vw); return; }
+    if (!e.target.closest('.pv-tip')) hideTip();
+    const b = e.target.closest('[data-pv]'); if (!b) return;
     const a = b.dataset.pv; if (b.tagName === 'INPUT') return;
     if (a === 'close') close();
     else if (a === 'mode') setMode(b.dataset.m);
@@ -2455,10 +2566,13 @@ function openPov(lid, opts) {
     else if (a === 'start') startRun();
     else if (a === 'restart') { if (mode === 'role') { ri = 0; segs.forEach(x => { if (x.who === 'witness') delete st.sh[x.id]; }); } else si = 0; save(); startRun(); }
     else if (a === 'pause') { paused = !paused; if (paused) { hush(); stopListen(); me = null; draw(); } else runRole(); }
-    else if (a === 'replay') { if (mode === 'role') { const s = segs[ri]; if (s.who === 'witness') playModel(s); else { hush(); paused = false; runRole(); } } else { stopListen(); const s = segs[shList()[si]]; playModel(s).then(ok => { if (ok && me && !me.passed) startListen(); }); } }
-    else if (a === 'say') { const s = segs[+b.dataset.k]; if (s) { stopListen(); playModel(s).then(() => { if (me && !me.passed) startListen(); }); } }
-    else if (a === 'model' || a === 'slowm') { if (!me && mode === 'shadow') { runShadow(); return; } const s = me ? me.seg : segs[mode === 'role' ? ri : shList()[si]]; stopListen(); playModel(s, a === 'slowm' ? 0.7 : undefined).then(() => { if (me && !me.passed) startListen(); }); }
-    else if (a === 'again') { if (me) { me.hits = {}; me.heard = ''; me.score = 0; me.nudged = false; me.t0 = Date.now(); me.at = 0; micDenied = false; paintMe(); startListen(); } }
+    else if (a === 'replay') { if (mode === 'role') { const s = segs[ri]; if (s.who === 'witness') playModel(s); else { hush(); paused = false; runRole(); } } else { stopListen(); const s = segs[shList()[si]]; playModel(s).then(ok => { if (ok && me && !me.passed && !me.checked) startListen(); }); } }
+    else if (a === 'say') { const s = segs[+b.dataset.k]; if (s) { stopListen(); playModel(s).then(() => { if (me && !me.passed && !me.checked) startListen(); }); } }
+    else if (a === 'model' || a === 'slowm') { if (!me && mode === 'shadow') { runShadow(); return; } const s = me ? me.seg : segs[mode === 'role' ? ri : shList()[si]]; stopListen(); playModel(s, a === 'slowm' ? 0.7 : undefined).then(() => { if (me && !me.passed && !me.checked) startListen(); }); }
+    else if (a === 'again') { if (me) { hideTip(); me.hits = {}; me.heard = ''; me.score = 0; me.nudged = false; me.checked = false; me.passed = false; me.tries = (me.tries || 1) + 1; me.t0 = Date.now(); me.at = 0; micDenied = false; paintMe(); startListen(); } }
+    else if (a === 'menext') advanceMe();
+    else if (a === 'tipsay') { stopListen(); povSay(b.dataset.w, 'witness', 0.75, () => { if (me && !me.passed && !me.checked) startListen(); }); }
+    else if (a === 'tipsent') tipSentence(b);
     else if (a === 'hide') { hideMine = !hideMine; st.hide = hideMine; save(); paintMe(); }
     else if (a === 'selfok') passMe(true);
     else if (a === 'skipme') { if (me) { const cb = me.onPass; stopListen(); me = null; cb && cb(null); } }
@@ -2467,6 +2581,7 @@ function openPov(lid, opts) {
     else if (a === 'shprev') { si = Math.max(0, si - 1); hush(); runShadow(); }
     else if (a === 'jump') { const k = +b.dataset.k; hush(); stopListen(); me = null; paused = false; phase = 'run'; if (mode === 'shadow') { si = k; runShadow(); } else { ri = k; runRole(); } }
   });
+  const timeT = setInterval(() => { if (!document.body.contains(ov)) return clearInterval(timeT); if (phase === 'run' && !paused && document.visibilityState === 'visible') { st.time = (st.time || 0) + 5; save(); } }, 5000);
   draw();
   ov._dbg = { get ri() { return ri; }, get si() { return si; }, get mode() { return mode; }, get phase() { return phase; }, get me() { return me; } };
   return ov;
@@ -2558,20 +2673,25 @@ function povCard(l, teacher) {
   return '<div class="card pov-card"><div class="pov-thumb" data-act="povPlay" data-id="' + l.id + '">' + povSceneSVG(l.scene) + '<span class="pov-play">▶</span>' + (l.cat ? '<span class="pov-badge">' + esc(l.cat) + '</span>' : '') + '</div>' +
     '<div class="pov-cb"><div class="pov-ct">' + esc(l.title || 'Bài không tên') + '</div>' + (l.sub ? '<div class="small muted">' + esc(l.sub) + '</div>' : '') +
     '<div class="small" style="margin-top:6px">' + sd.n + ' lượt lời · ' + sd.mine + ' câu đọc' + (l.who && l.who.witness ? ' · em vào vai <b>' + esc(l.who.witness) + '</b>' : '') + (sd.said ? ' · đã nói ' + sd.said + ', TB ' + sd.sayAvg + '%' : '') + '</div>' +
+    '<div class="pov-min"><span>⏱ ~' + povMinutes(l).est + ' phút học</span><span>🎬 ' + povMinTxt(povMinutes(l).video) + ' video</span>' + (sd.time >= 60 ? '<span class="ok">✔ đã luyện ' + povMinTxt(sd.time) + '</span>' : '') + '</div>' +
     (teacher ? '<div class="small muted">👀 ' + esc(vis) + '</div>' : '') +
     '<div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap"><button class="btn sm pri" data-act="povPlay" data-id="' + l.id + '">' + (teacher ? '▶ Xem thử' : sd.done ? '▶ Tiếp tục' : '🎭 Vào vai') + '</button>' +
     (teacher ? '<button class="btn sm" data-act="povEdit" data-id="' + l.id + '">' + ICON.edit + 'Sửa</button>' + (l.url ? '<a class="btn sm ghost" href="' + esc(l.url) + '" target="_blank" rel="noopener">YouTube ↗</a>' : '') : '') + '</div></div></div>';
+}
+function povTotals(ls) {
+  let est = 0, vid = 0, done = 0; ls.forEach(l => { const m = povMinutes(l); est += m.est; vid += m.video; done += povStore(l.id).time || 0; });
+  return '<div class="pov-tot"><b>' + ls.length + ' bài</b><span>⏱ tổng ~' + est + ' phút học</span><span>🎬 ' + povMinTxt(vid) + ' video gốc</span>' + (done >= 60 ? '<span class="ok">✔ đã luyện ' + povMinTxt(done) + '</span>' : '') + '</div>';
 }
 function vPov() {
   const ls = povLessons(), hasJ = !!(S.data.wordsets || {}).pov_jensen_hearing, stale = povJensenStale().length;
   return '<div class="head"><div><h1>🎬 Shadowing POV</h1><div class="sub">Học sinh vào vai nhân vật trong video chọn lọc (VD: Jensen Huang ở ghế nhân chứng) và nhìn cảnh hoạt hình từ góc nhìn đó. Các vai khác nói bằng giọng thật trong clip gốc hoặc máy đọc; đến lượt mình, học sinh đọc to kịch bản và được chấm. Có thêm chế độ Shadowing: nghe câu mẫu rồi nói lại.</div></div><div class="row" style="gap:8px">' +
     (!stale ? '' : hasJ ? '<button class="btn" data-act="povSeed">➕ Thêm các phần tiếp theo của Jensen hearing (' + stale + ')</button>' : '<button class="btn" data-act="povSeed">🔥 Thêm bài mẫu: Jensen Huang – Senate Hearing</button>') + '<button class="btn pri" data-act="povNew">' + ICON.plus + 'Bài mới</button></div></div>' +
-    (ls.length ? '<div class="pov-grid">' + ls.map(l => povCard(l, true)).join('') + '</div>' : '<div class="card pad muted">Chưa có bài nào. Bấm “Thêm bài mẫu” để có ngay bài Jensen Huang, hoặc “Bài mới” rồi dán transcript.</div>');
+    (ls.length ? povTotals(ls) + '<div class="pov-grid">' + ls.map(l => povCard(l, true)).join('') + '</div>' : '<div class="card pad muted">Chưa có bài nào. Bấm “Thêm bài mẫu” để có ngay bài Jensen Huang, hoặc “Bài mới” rồi dán transcript.</div>');
 }
 const studentPov = s => povLessons().filter(l => povVisible(l, s && s.id) && (l.segs || []).length);
 function povTab(s) {
   const ls = studentPov(s); if (!ls.length) return '<div class="card pad muted">Chưa có bài nào.</div>';
-  return '<div class="small muted" style="margin:12px 2px">🎭 Em vào vai nhân vật trong video và trò chuyện với các nhân vật khác: họ nói (giọng thật trong clip gốc), em đọc to lời của mình. Có thêm 🗣 Shadowing. Nên đeo tai nghe.</div><div class="pov-grid">' + ls.map(l => povCard(l, false)).join('') + '</div>';
+  return povTotals(ls) + '<div class="small muted" style="margin:12px 2px">🎭 Em vào vai nhân vật trong video và trò chuyện với các nhân vật khác: họ nói (giọng thật trong clip gốc), em đọc to lời của mình. Có thêm 🗣 Shadowing. Nên đeo tai nghe.</div><div class="pov-grid">' + ls.map(l => povCard(l, false)).join('') + '</div>';
 }
 /* ---------- mẫu lộ trình ---------- */
 function ieltsTemplate() {

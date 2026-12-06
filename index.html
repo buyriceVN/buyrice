@@ -540,6 +540,12 @@ span.sch-c.busy{cursor:default}
 .pov-pct{position:absolute;right:10px;top:10px;background:#d92d20;color:#fff;font-size:13px;font-weight:800;padding:3px 10px;border-radius:99px;box-shadow:0 2px 8px rgba(0,0,0,.35);letter-spacing:.2px}
 .pov-pct.full,.pov-pct2.full{background:#1f9d55}
 .pov-pct2{background:#d92d20;color:#fff;font-size:12.5px;font-weight:800;padding:3px 10px;border-radius:99px;white-space:nowrap}
+.pov-folder{background:var(--card,#fffdf8);border:1px solid var(--line);border-radius:16px;margin-bottom:16px;overflow:hidden}
+.pov-folder.open{padding-bottom:16px}.pov-folder .pov-grid{padding:0 16px}
+.pov-fh{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;padding:14px 16px;font:inherit;color:inherit;cursor:pointer;text-align:left;flex-wrap:wrap}
+.pov-fh:hover{background:rgba(0,0,0,.03)}.pov-fi{font-size:22px}.pov-fn{font-weight:800;font-size:16.5px;flex:1 1 0;min-width:0}.pov-fm{font-size:13px;color:var(--muted);order:9;flex-basis:100%;padding-left:34px;margin-top:-6px}.pov-fh .grow{display:none}
+.pov-pct3{background:#d92d20;color:#fff;font-size:13px;font-weight:800;padding:3px 10px;border-radius:99px}.pov-pct3.full{background:#1f9d55}
+.pov-car{transition:transform .15s;color:var(--muted)}.pov-folder:not(.open) .pov-car{transform:rotate(-90deg)}
 .pov-subt{position:absolute;left:50%;transform:translateX(-50%);bottom:12%;max-width:82%;background:rgba(8,8,12,.78);color:#fff;padding:7px 14px;border-radius:10px;font-size:16px;line-height:1.4;text-align:center}
 .pov-clip{position:absolute;right:10px;top:10px;width:34%;min-width:200px;z-index:3;background:#000;border-radius:10px;overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 .pov-clipf{position:relative;aspect-ratio:16/9}.pov-clipf iframe,.pov-clipf>div{position:absolute;inset:0;width:100%;height:100%;border:0}
@@ -2619,6 +2625,7 @@ function povEditModal(id) {
   const m = openModal(mHead(id ? 'Sửa bài Shadowing POV' : 'Bài Shadowing POV mới') + '<form id="pvf" autocomplete="off"><div class="mb">' +
     '<div class="grid2"><label class="f"><span>Tên bài</span><input class="inp" name="title" required value="' + esc(ed.title) + '" placeholder="VD: Jensen Huang – Full Senate Hearing"></label>' +
     '<label class="f"><span>Chủ đề</span><input class="inp" name="cat" list="pvcats" value="' + esc(ed.cat || '') + '"><datalist id="pvcats"><option>🔥 Hot trend</option><option>🎤 Phỏng vấn</option><option>📰 Tin tức</option><option>🎓 Bài nói / TED</option><option>🎬 Phim</option></datalist></label></div>' +
+    '<label class="f"><span>Folder (gom các bài cùng chủ đề, để trống nếu không cần)</span><input class="inp" name="folder" list="pvfolders" value="' + esc(povFolderOf(ed)) + '" placeholder="VD: Nvidia · Jensen Huang Senate Hearing"><datalist id="pvfolders">' + [...new Set(povLessons().map(povFolderOf).filter(Boolean))].map(f => '<option>' + esc(f) + '</option>').join('') + '</datalist></label>' +
     '<label class="f"><span>Link YouTube (để học sinh xem đoạn gốc)</span><input class="inp" name="url" value="' + esc(ed.url || '') + '" placeholder="https://www.youtube.com/watch?v=…"></label>' +
     '<div class="grid2"><label class="f"><span>Khung cảnh POV</span><select class="inp" name="scene">' + Object.entries(POV_SCENES).map(([k, v]) => '<option value="' + k + '"' + (ed.scene === k ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></label>' +
     '<label class="f"><span>Học sinh vào vai (nhân chứng / người nói)</span><input class="inp" name="witness" value="' + esc(ed.who.witness || '') + '" placeholder="VD: Jensen Huang"></label></div>' +
@@ -2662,7 +2669,7 @@ function povEditModal(id) {
   });
   m.querySelector('#pvf').onsubmit = async e => {
     e.preventDefault(); const fd = new FormData(e.target);
-    ed.title = String(fd.get('title') || '').trim(); ed.cat = String(fd.get('cat') || '').trim(); ed.url = String(fd.get('url') || '').trim(); ed.vid = ytId(ed.url); ed.scene = fd.get('scene') || 'senate'; ed.sub = String(fd.get('sub') || '').trim();
+    ed.title = String(fd.get('title') || '').trim(); ed.folder = String(fd.get('folder') || '').trim(); ed.cat = String(fd.get('cat') || '').trim(); ed.url = String(fd.get('url') || '').trim(); ed.vid = ytId(ed.url); ed.scene = fd.get('scene') || 'senate'; ed.sub = String(fd.get('sub') || '').trim();
     ed.who.witness = String(fd.get('witness') || '').trim(); ed.who.chair = ed.who.chair || 'Chairman';
     ed.segs.forEach(x => { if (x.e != null && !(x.e > x.t)) delete x.e; if (x.name !== undefined && !String(x.name).trim()) delete x.name; });
     ed.segs = ed.segs.map(x => Object.assign(x, { text: String(x.text || '').replace(/\s+/g, ' ').trim(), gloss: String(x.gloss || '').trim() })).filter(x => x.text);
@@ -2719,6 +2726,26 @@ async function povMakeVocab(key) {
   toast('Xong: folder “' + now.name + '” có ' + (now.items || []).length + ' từ, đã điền phiên âm ' + n + '/' + add.length + ' từ mới. Học sinh chọn folder này trong game Cún con học từ.');
 }
 const povPct = sd => sd.mine ? Math.round(sd.said / sd.mine * 100) : 0;
+/* folder: gom các bài cùng chủ đề (VD: Nvidia) */
+const POV_DEF_FOLDER = { jensen_hearing: 'Nvidia · Jensen Huang Senate Hearing' };
+const povFolderOf = l => String(l.folder != null ? l.folder : (POV_DEF_FOLDER[l.series] || '')).trim();
+const povFoldClosed = () => { try { return JSON.parse(localStorage.getItem('pov_fold') || '{}'); } catch (e) { return {}; } };
+function povGrouped(ls, teacher) {
+  const groups = [], byName = {};
+  ls.forEach(l => { const f = povFolderOf(l); if (!f) { groups.push({ one: l }); return; } if (!byName[f]) { byName[f] = { name: f, ls: [] }; groups.push(byName[f]); } byName[f].ls.push(l); });
+  const closed = povFoldClosed(); let loose = [];
+  const out = [], flush = () => { if (loose.length) { out.push('<div class="pov-grid">' + loose.map(l => povCard(l, teacher)).join('') + '</div>'); loose = []; } };
+  groups.forEach(g => {
+    if (g.one) { loose.push(g.one); return; }
+    flush();
+    let est = 0, said = 0, mine = 0, time = 0; g.ls.forEach(l => { const sd = povStats(l, l.id); est += povMinutes(l).est; said += sd.said; mine += sd.mine; time += sd.time; });
+    const pc = mine ? Math.round(said / mine * 100) : 0, open = !closed[g.name];
+    out.push('<div class="pov-folder' + (open ? ' open' : '') + '"><button class="pov-fh" data-act="povFold" data-id="' + esc(g.name) + '"><span class="pov-fi">' + (open ? '📂' : '📁') + '</span><span class="pov-fn">' + esc(g.name) + '</span><span class="pov-fm">' + g.ls.length + ' bài · ~' + est + ' phút học' + (time >= 60 ? ' · đã luyện ' + povMinTxt(time) : '') + '</span><span class="grow"></span><span class="pov-pct3' + (pc >= 100 ? ' full' : '') + '">' + (pc >= 100 ? '✓ ' : '') + pc + '%</span><span class="pov-car">▾</span></button>' +
+      (open ? '<div class="pov-grid">' + g.ls.map(l => povCard(l, teacher)).join('') + '</div>' : '') + '</div>');
+  });
+  flush();
+  return out.join('');
+}
 function povTotals(ls) {
   let est = 0, vid = 0, done = 0; ls.forEach(l => { const m = povMinutes(l); est += m.est; vid += m.video; done += povStore(l.id).time || 0; });
   return '<div class="pov-tot"><b>' + ls.length + ' bài</b><span>⏱ tổng ~' + est + ' phút học</span><span>🎬 ' + povMinTxt(vid) + ' video gốc</span>' + (done >= 60 ? '<span class="ok">✔ đã luyện ' + povMinTxt(done) + '</span>' : '') + '</div>';
@@ -2727,12 +2754,12 @@ function vPov() {
   const ls = povLessons(), hasJ = !!(S.data.wordsets || {}).pov_jensen_hearing, stale = povJensenStale().length;
   return '<div class="head"><div><h1>🎬 Shadowing POV</h1><div class="sub">Học sinh vào vai nhân vật trong video chọn lọc (VD: Jensen Huang ở ghế nhân chứng) và nhìn cảnh hoạt hình từ góc nhìn đó. Các vai khác nói bằng giọng thật trong clip gốc hoặc máy đọc; đến lượt mình, học sinh đọc to kịch bản và được chấm. Có thêm chế độ Shadowing: nghe câu mẫu rồi nói lại.</div></div><div class="row" style="gap:8px">' +
     (!stale ? '' : hasJ ? '<button class="btn" data-act="povSeed">➕ Thêm các phần tiếp theo của Jensen hearing (' + stale + ')</button>' : '<button class="btn" data-act="povSeed">🔥 Thêm bài mẫu: Jensen Huang – Senate Hearing</button>') + '<button class="btn pri" data-act="povNew">' + ICON.plus + 'Bài mới</button></div></div>' +
-    (ls.length ? povTotals(ls) + '<div class="pov-grid">' + ls.map(l => povCard(l, true)).join('') + '</div>' : '<div class="card pad muted">Chưa có bài nào. Bấm “Thêm bài mẫu” để có ngay bài Jensen Huang, hoặc “Bài mới” rồi dán transcript.</div>');
+    (ls.length ? povTotals(ls) + povGrouped(ls, true) : '<div class="card pad muted">Chưa có bài nào. Bấm “Thêm bài mẫu” để có ngay bài Jensen Huang, hoặc “Bài mới” rồi dán transcript.</div>');
 }
 const studentPov = s => povLessons().filter(l => povVisible(l, s && s.id) && (l.segs || []).length);
 function povTab(s) {
   const ls = studentPov(s); if (!ls.length) return '<div class="card pad muted">Chưa có bài nào.</div>';
-  return povTotals(ls) + '<div class="small muted" style="margin:12px 2px">🎭 Em vào vai nhân vật trong video và trò chuyện với các nhân vật khác: họ nói (giọng thật trong clip gốc), em đọc to lời của mình. Có thêm 🗣 Shadowing. Nên đeo tai nghe.</div><div class="pov-grid">' + ls.map(l => povCard(l, false)).join('') + '</div>';
+  return povTotals(ls) + '<div class="small muted" style="margin:12px 2px">🎭 Em vào vai nhân vật trong video và trò chuyện với các nhân vật khác: họ nói (giọng thật trong clip gốc), em đọc to lời của mình. Có thêm 🗣 Shadowing. Nên đeo tai nghe.</div>' + povGrouped(ls, false);
 }
 /* ---------- mẫu lộ trình ---------- */
 function ieltsTemplate() {
@@ -4288,6 +4315,7 @@ document.addEventListener('click', async e => {
     case 'gsWAdd': gsWordModal(id, null); break;
     case 'ipaFill': fillMissingIpa(id); break;
     case 'povNew': povEditModal(); break;
+    case 'povFold': { const c = povFoldClosed(); if (c[id]) delete c[id]; else c[id] = 1; try { localStorage.setItem('pov_fold', JSON.stringify(c)); } catch (e) { } render(); break; }
     case 'povVocab': await povMakeVocab(id); break;
     case 'povEdit': povEditModal(id); break;
     case 'povPlay': openPov(id, { onClose: () => render() }); break;

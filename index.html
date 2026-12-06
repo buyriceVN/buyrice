@@ -501,17 +501,6 @@ span.sch-c.busy{cursor:default}
 .pov-cat{display:inline-block;background:#e8473b;color:#fff;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px}
 .pov-sub{opacity:.75;font-size:14px}.pov-how{margin:8px 0 0;padding-left:20px;line-height:1.8;font-size:14px;opacity:.9}
 .pov-big{font-size:54px;font-weight:800;margin:6px 0}
-.pov-ctrl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
-.pov-hint{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.5px;background:#20232b;border:1px dashed #4a505e;border-radius:10px;padding:8px 12px;margin-bottom:8px;font-size:14.5px;line-height:1.7;color:#ffd77a}
-.pov-in{width:100%;box-sizing:border-box;background:#1f222a;color:#fff;border:1.5px solid #3a3f4b;border-radius:12px;padding:12px 14px;font:inherit;font-size:17px;line-height:1.5;resize:vertical}
-.pov-in:focus{outline:none;border-color:#ffb46b;box-shadow:0 0 0 3px rgba(255,180,107,.18)}
-.pov-res{background:#fff;color:#1f2933;border-radius:14px;padding:14px}
-.pov-res .diff{border:0;padding:4px 0 8px}
-.pov-score{min-width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:#fff;background:#e0574f}.pov-score.g{background:#2f9e6a}.pov-score.y{background:#d39b2a}
-.pov-key{display:flex;gap:8px;align-items:flex-start;background:#f5f2ea;border-radius:10px;padding:10px 12px;font-size:16px;line-height:1.5}
-.pov-gloss{margin-top:8px;font-size:14px;color:#3b4a5a}
-.pov-yt{position:fixed;inset:0;z-index:75;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:16px}
-.pov-ytbox{width:100%;max-width:860px}.pov-ytf{position:relative;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden}.pov-ytf iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .pov-svg .sn .bub{opacity:0;transition:opacity .2s}
 .pov-svg .sn.talk .bub{opacity:1}
 .pov-svg .sn.talk{filter:drop-shadow(0 0 10px rgba(255,214,107,.95))}
@@ -583,7 +572,7 @@ span.sch-c.busy{cursor:default}
   .pvs-row{grid-template-columns:22px 1fr 34px;grid-template-areas:"i t d" ". w ." ". n ." ". x ." ". g ."}
 }
 @media (max-width:640px){
-  .pov-stage{max-height:36vh}.pov-who{font-size:12px;left:8px;top:8px}.pov-in{font-size:16px}
+  .pov-stage{max-height:36vh}.pov-who{font-size:12px;left:8px;top:8px}
 }
 </style>
 </head>
@@ -2105,7 +2094,7 @@ function ieltsTab(s, preview) {
     '<div class="ck-back">' + (it.meaning ? '<div class="ck-mean">' + esc(it.meaning) + '</div>' : '') + (it.example ? '<div class="ck-ex">“' + esc(it.example) + '”</div>' : '') + (it.note ? '<div class="ck-note">💡 ' + esc(it.note) + '</div>' : '') + '</div><div class="ck-hint">' + (lis ? 'chạm để xem chunk' : 'chạm để xem nghĩa') + '</div></div>').join('') + '</div>').join('');
   return seg + hero + how + (items.length ? cards : '<div class="card pad muted">Giáo viên đang soạn bộ chunk này, em quay lại sau nhé.</div>');
 }
-/* ============ 🎬 Shadowing POV: nhập vai – shadowing – chép chính tả qua video chọn lọc, nhìn từ góc nhìn nhân vật ============
+/* ============ 🎬 Shadowing POV: nhập vai – shadowing qua video chọn lọc, nhìn từ góc nhìn nhân vật ============
    Bài học lưu trong docs col 'wordsets' với kind 'pov' (để học sinh nhận qua student_bundle sẵn có, không cần sửa SQL).
    Bài: { kind:'pov', title, cat, url, vid, scene:'senate'|'stage', who:{witness,chair}, visibleTo:[], segs:[{id,t,who,text,gloss}] } */
 const POV_SCENES = { senate: 'Phiên điều trần Thượng viện (nhìn từ ghế nhân chứng)', stage: 'Sân khấu / hội trường (nhìn từ bục nói)' };
@@ -2217,13 +2206,13 @@ function povSay(text, who, rate, done) {
 
 /* ---------- trình phát Shadowing POV (lớp phủ toàn màn hình, không bị render() vẽ lại) ----------
    3 chế độ: 🎭 nhập vai hội thoại (máy/clip gốc nói các vai khác, em đọc lời của nhân vật POV),
-   🗣 shadowing (nghe mẫu từng câu rồi nói lại), ✍️ chép chính tả. */
+   🗣 shadowing (nghe mẫu từng câu rồi nói lại) */
 const povHintOf = t => String(t).split(/\s+/).map(w => w.replace(/[A-Za-z0-9]/g, (c, k, s) => /[A-Za-z0-9]/.test(s.slice(0, k)) ? '_' : c)).join(' ');
 function povStore(lid) { try { const v = JSON.parse(lsGet('pov_' + lid) || '{}'); v.res = v.res || {}; v.sh = v.sh || {}; return v; } catch (e) { return { res: {}, sh: {} }; } }
 function povStats(L, lid) {
   const st = povStore(lid), segs = (L.segs || []).filter(x => x && x.text), mine = segs.filter(x => x.who === 'witness');
-  const said = mine.filter(x => st.sh[x.id] != null), wrote = segs.filter(x => st.res[x.id] != null);
-  return { n: segs.length, mine: mine.length, said: said.length, sayAvg: said.length ? Math.round(said.reduce((a, x) => a + st.sh[x.id], 0) / said.length) : 0, wrote: wrote.length, done: said.length + wrote.length };
+  const said = mine.filter(x => st.sh[x.id] != null);
+  return { n: segs.length, mine: mine.length, said: said.length, sayAvg: said.length ? Math.round(said.reduce((a, x) => a + st.sh[x.id], 0) / said.length) : 0, done: said.length };
 }
 /* so khớp lời nói với kịch bản (dễ tính: đọc chậm, phát âm gần đúng vẫn được) */
 const POV_NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
@@ -2262,7 +2251,7 @@ function openPov(lid, opts) {
   const st = povStore(lid), save = () => lsSet('pov_' + lid, JSON.stringify(st));
   const who = L.who || {}, witness = who.witness || 'Nhân chứng', SRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   const hasMine = segs.some(x => x.who === 'witness');
-  let mode = st.mode && (st.mode !== 'role' || hasMine) ? st.mode : (hasMine ? 'role' : 'shadow');
+  let mode = (st.mode === 'shadow' || (st.mode === 'role' && hasMine)) ? st.mode : (hasMine ? 'role' : 'shadow');
   let voiceSrc = L.vid ? (st.voice || 'clip') : 'tts', subs = st.subs !== false, hideMine = !!st.hide, shAll = !!st.shAll;
   let phase = 'intro', paused = false, tok = 0, ytPlayer = null, ytReady = null, clipPinned = false;
   // vai trò hội thoại
@@ -2270,8 +2259,6 @@ function openPov(lid, opts) {
   // shadowing
   const shList = () => segs.map((s, k) => k).filter(k => shAll || segs[k].who === 'witness' || !hasMine);
   let si = st.si || 0;
-  // chính tả
-  let di = Math.min(st.i || 0, segs.length - 1), dmode = 'seg', hint = false, last = null, plays = 0, draft = '';
   // micro
   let rec = null, recWant = false, micDenied = false, me = null, meTimer = null;
 
@@ -2375,22 +2362,19 @@ function openPov(lid, opts) {
   }
   /* ---- vẽ ---- */
   function drawModes() {
-    const ms = (hasMine ? [['role', '🎭 Nhập vai']] : []).concat([['shadow', '🗣 Shadowing'], ['dict', '✍️ Chép chính tả']]);
+    const ms = (hasMine ? [['role', '🎭 Nhập vai']] : []).concat([['shadow', '🗣 Shadowing']]);
     ov.querySelector('.pov-modes').innerHTML = ms.map(([k, l]) => '<button class="' + (mode === k ? 'on' : '') + '" data-pv="mode" data-m="' + k + '">' + l + '</button>').join('');
   }
   function dots() {
     const prog = ov.querySelector('.pov-prog'), $d = ov.querySelector('.pov-dots');
-    if (mode === 'dict') {
-      prog.textContent = phase === 'done' ? 'Hoàn thành' : phase === 'intro' ? '' : 'Câu ' + (di + 1) + '/' + segs.length;
-      $d.innerHTML = segs.map((s, k) => { const r = st.res[s.id]; return '<button data-pv="jump" data-k="' + k + '" title="Câu ' + (k + 1) + (r != null ? ' · ' + r + '%' : '') + '" class="' + (k === di && phase === 'run' ? 'cur ' : '') + (r == null ? '' : r >= 90 ? 'g' : r >= 60 ? 'y' : 'r') + '"></button>'; }).join('');
-    } else if (mode === 'shadow') {
+    if (mode === 'shadow') {
       const ls = shList(); prog.textContent = phase === 'run' ? 'Câu ' + (si + 1) + '/' + ls.length : '';
       $d.innerHTML = ls.map((k, q) => { const s = segs[k], r = st.sh[s.id]; return '<button data-pv="jump" data-k="' + q + '" class="' + (q === si && phase === 'run' ? 'cur ' : '') + (r == null ? '' : r >= 85 ? 'g' : r >= 60 ? 'y' : 'r') + '"></button>'; }).join('');
     } else {
       prog.textContent = phase === 'run' ? 'Lượt ' + (ri + 1) + '/' + segs.length : '';
       $d.innerHTML = segs.map((s, k) => { const r = st.sh[s.id], mine = s.who === 'witness'; return '<button data-pv="jump" data-k="' + k + '" title="' + esc(nameOf(s)) + '" class="' + (mine ? 'mine ' : 'oth ') + (k === ri && phase === 'run' ? 'cur ' : '') + (!mine || r == null ? (k < ri ? 'past' : '') : r >= 85 ? 'g' : r >= 60 ? 'y' : 'r') + '"></button>'; }).join('');
     }
-    const s = mode === 'dict' ? segs[di] : mode === 'shadow' ? segs[shList()[si]] : segs[ri];
+    const s = mode === 'shadow' ? segs[shList()[si]] : segs[ri];
     ov.querySelector('.pov-cap').innerHTML = phase === 'run' && s ? '<span>' + (L.vid ? '📺 ' : '') + fmtTs(s.t) + '</span>' : '';
   }
   const bubble = (s, k, cur) => {
@@ -2400,25 +2384,23 @@ function openPov(lid, opts) {
   function intro() {
     const sd = povStats(L, lid), info = {
       role: 'Em vào vai <b>' + esc(witness) + '</b>, ngồi ở ghế nhân chứng. Chủ tịch và các thượng nghị sĩ nói bằng ' + (L.vid ? '<b>giọng thật trong clip gốc</b> (hoặc máy đọc)' : 'máy đọc') + '. Đến lượt em thì kịch bản hiện ra, em <b>đọc to</b> để trả lời; từ nào máy nghe đúng sẽ chuyển xanh và cuộc hội thoại đi tiếp.',
-      shadow: 'Nghe <b>câu mẫu</b> của ' + esc(witness) + ' ' + (L.vid ? 'trong clip gốc' : '') + ' rồi <b>nói lại ngay</b>, bắt chước nhịp và ngữ điệu. Máy chấm theo số từ nghe được.',
-      dict: 'Nghe từng câu rồi <b>gõ lại</b>. Bấm Enter để kiểm tra, Ctrl + Space để nghe lại.'
+      shadow: 'Nghe <b>câu mẫu</b> của ' + esc(witness) + ' ' + (L.vid ? 'trong clip gốc' : '') + ' rồi <b>nói lại ngay</b>, bắt chước nhịp và ngữ điệu. Máy chấm theo số từ nghe được.'
     }[mode];
-    const cont = mode === 'role' ? ri > 0 : mode === 'shadow' ? si > 0 : di > 0;
+    const cont = mode === 'role' ? ri > 0 : si > 0;
     $p.innerHTML = '<div class="pov-intro"><div class="pov-cat">' + esc(L.cat || '') + '</div><h2>' + esc(L.title || '') + '</h2>' + (L.sub ? '<p class="pov-sub">' + esc(L.sub) + '</p>' : '') + '<p>' + info + '</p>' +
-      (mode !== 'dict' ? '<div class="pov-opts">' + (L.vid ? '<label>Giọng các nhân vật: <span class="seg sm"><button type="button" data-pv="voice" data-v="clip" class="' + (voiceSrc === 'clip' ? 'on' : '') + '">📺 Clip gốc</button><button type="button" data-pv="voice" data-v="tts" class="' + (voiceSrc === 'tts' ? 'on' : '') + '">🤖 Máy đọc</button></span></label>' : '') +
+      ('<div class="pov-opts">' + (L.vid ? '<label>Giọng các nhân vật: <span class="seg sm"><button type="button" data-pv="voice" data-v="clip" class="' + (voiceSrc === 'clip' ? 'on' : '') + '">📺 Clip gốc</button><button type="button" data-pv="voice" data-v="tts" class="' + (voiceSrc === 'tts' ? 'on' : '') + '">🤖 Máy đọc</button></span></label>' : '') +
         (mode === 'role' ? '<label><input type="checkbox" data-pv="subs"' + (subs ? ' checked' : '') + '> Hiện phụ đề lời các nhân vật</label>' : '<label><input type="checkbox" data-pv="shall"' + (shAll ? ' checked' : '') + '> Luyện cả lời của các nhân vật khác</label>') +
-        '<label><input type="checkbox" data-pv="hidechk"' + (hideMine ? ' checked' : '') + '> Ẩn kịch bản của em (chỉ hiện chữ cái đầu)</label></div>' : '') +
-      (mode !== 'dict' && !SRec ? '<div class="pv-heard warn" style="margin-top:10px">⚠️ Trình duyệt này chưa nghe được giọng nói. Mở bằng Chrome (máy tính/Android) hoặc Safari (iPhone) để được chấm điểm.</div>' : '') +
+        '<label><input type="checkbox" data-pv="hidechk"' + (hideMine ? ' checked' : '') + '> Ẩn kịch bản của em (chỉ hiện chữ cái đầu)</label></div>') +
+      (!SRec ? '<div class="pv-heard warn" style="margin-top:10px">⚠️ Trình duyệt này chưa nghe được giọng nói. Mở bằng Chrome (máy tính/Android) hoặc Safari (iPhone) để được chấm điểm.</div>' : '') +
       '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn pri" data-pv="start">' + (cont ? '▶ Tiếp tục' : '▶ Bắt đầu') + '</button>' + (cont ? '<button class="btn" data-pv="restart">Làm lại từ đầu</button>' : '') + '</div>' +
-      '<div class="small" style="opacity:.7;margin-top:10px">' + segs.length + ' lượt lời · ' + sd.mine + ' câu của em' + (sd.said ? ' · đã nói ' + sd.said + ' câu, TB ' + sd.sayAvg + '%' : '') + (sd.wrote ? ' · đã chép ' + sd.wrote + ' câu' : '') + (mode !== 'dict' ? ' · 🎧 nên đeo tai nghe để micro không bắt tiếng loa' : '') + '</div></div>';
+      '<div class="small" style="opacity:.7;margin-top:10px">' + segs.length + ' lượt lời · ' + sd.mine + ' câu của em' + (sd.said ? ' · đã nói ' + sd.said + ' câu, TB ' + sd.sayAvg + '%' : '') + ' · 🎧 nên đeo tai nghe để micro không bắt tiếng loa' + '</div></div>';
   }
   function draw() {
     drawModes(); dots(); ov.classList.toggle('run', phase === 'run');
     if (phase === 'intro') return intro();
-    if (mode === 'dict') return drawDict();
     if (phase === 'done') {
       const sd = povStats(L, lid);
-      $p.innerHTML = '<div class="pov-intro"><h2>🎉 Xong ' + (mode === 'role' ? 'phiên điều trần' : 'bài shadowing') + '!</h2><div class="pov-big">' + sd.sayAvg + '%</div><p>Em đã nói ' + sd.said + '/' + sd.mine + ' câu của ' + esc(witness) + '. ' + (sd.sayAvg >= 85 ? 'Phát âm rất rõ!' : 'Chọn các chấm vàng/đỏ phía trên để luyện lại.') + '</p><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri" data-pv="restart">🔁 Làm lại từ đầu</button>' + (hasMine && mode === 'role' ? '<button class="btn" data-pv="mode" data-m="shadow">🗣 Sang Shadowing</button>' : '') + '<button class="btn" data-pv="mode" data-m="dict">✍️ Chép chính tả</button><button class="btn" data-pv="close">Đóng</button></div></div>';
+      $p.innerHTML = '<div class="pov-intro"><h2>🎉 Xong ' + (mode === 'role' ? 'phiên điều trần' : 'bài shadowing') + '!</h2><div class="pov-big">' + sd.sayAvg + '%</div><p>Em đã nói ' + sd.said + '/' + sd.mine + ' câu của ' + esc(witness) + '. ' + (sd.sayAvg >= 85 ? 'Phát âm rất rõ!' : 'Chọn các chấm vàng/đỏ phía trên để luyện lại.') + '</p><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri" data-pv="restart">🔁 Làm lại từ đầu</button>' + (hasMine && mode === 'role' ? '<button class="btn" data-pv="mode" data-m="shadow">🗣 Sang Shadowing</button>' : '') + '<button class="btn" data-pv="close">Đóng</button></div></div>';
       return;
     }
     if (mode === 'role') {
@@ -2455,44 +2437,9 @@ function openPov(lid, opts) {
     const my = tok + 1;
     playModel(s).then(ok => { if (ok && tok === my && mode === 'shadow') go(); });
   }
-  const startRun = () => { hush(); stopListen(); me = null; phase = 'run'; paused = false; if (mode === 'role') runRole(); else if (mode === 'shadow') runShadow(); else { dGo(di, true); } };
-  /* ---- chính tả (giữ như cũ) ---- */
-  function drawDict() {
-    const s = segs[di];
-    if (phase === 'done') {
-      const n = segs.length, w = segs.filter(x => st.res[x.id] != null).length, avg = Math.round(segs.reduce((a, x) => a + (st.res[x.id] || 0), 0) / n);
-      $p.innerHTML = '<div class="pov-intro"><h2>🎉 Xong bài chép!</h2><div class="pov-big">' + avg + '%</div><p>Em đã chép ' + w + '/' + n + ' câu.</p><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri" data-pv="restart">🔁 Làm lại từ đầu</button>' + (segs.some(x => (st.res[x.id] || 0) < 90) ? '<button class="btn" data-pv="weak">Luyện lại câu dưới 90%</button>' : '') + '<button class="btn" data-pv="close">Đóng</button></div></div>';
-      return;
-    }
-    const ctrl = '<div class="pov-ctrl"><button class="btn pri" data-pv="dplay">▶ Nghe</button><button class="btn" data-pv="dslow">🐢 Chậm</button><button class="btn" data-pv="hint">💡 Gợi ý</button>' + (L.vid && !s.noclip ? '<button class="btn" data-pv="yt">📺 Bản gốc ' + fmtTs(s.t) + '</button>' : '') + '<span class="grow"></span><span class="small" style="opacity:.6">' + icoOf(s) + ' ' + esc(nameOf(s)) + ' · ' + s.text.split(/\s+/).length + ' từ</span></div>';
-    if (dmode === 'seg') {
-      $p.innerHTML = ctrl + (hint ? '<div class="pov-hint">' + esc(povHintOf(s.text)) + '</div>' : '') +
-        '<textarea id="pvIn" class="pov-in" rows="3" placeholder="Nghe và gõ lại câu em nghe được…" spellcheck="false" autocomplete="off" autocapitalize="off">' + esc(draft) + '</textarea>' +
-        '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn pri" data-pv="check">Kiểm tra</button><button class="btn ghost" data-pv="reveal">👀 Xem đáp án</button><span class="grow"></span>' + (di > 0 ? '<button class="btn ghost" data-pv="prev">← Câu trước</button>' : '') + '<button class="btn ghost" data-pv="skip">Bỏ qua →</button></div>';
-      const ta = $p.querySelector('#pvIn'); ta.oninput = () => { draft = ta.value; }; setTimeout(() => ta.focus(), 30);
-      return;
-    }
-    const r = last, sc = r.score == null ? 0 : r.score;
-    $p.innerHTML = ctrl + '<div class="pov-res"><div class="row" style="gap:12px;align-items:center;margin-bottom:10px"><div class="pov-score ' + (sc >= 90 ? 'g' : sc >= 60 ? 'y' : 'r') + '">' + (r.revealed ? '👀' : sc + '%') + '</div><div class="grow"><b>' + (r.revealed ? 'Đáp án' : sc === 100 ? 'Chính xác tuyệt đối!' : sc >= 90 ? 'Rất tốt!' : sc >= 60 ? 'Gần đúng rồi' : 'Nghe lại nhé') + '</b><div class="small muted">' + (r.revealed ? 'Câu này tính 0 điểm, em có thể làm lại.' : r.ok + '/' + r.total + ' từ đúng' + (plays > 1 ? ' · nghe ' + plays + ' lần' : '')) + '</div></div></div>' +
-      (r.revealed ? '' : diffHTML(r)) + '<div class="pov-key"><button class="spk" data-pv="dplay" title="Nghe">' + ICON.sound + '</button><span>' + esc(s.text) + '</span></div>' + (s.gloss ? '<div class="pov-gloss">📌 ' + esc(s.gloss) + '</div>' : '') + '</div>' +
-      '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" data-pv="retry">🔁 Làm lại câu này</button><span class="grow"></span><button class="btn pri" data-pv="next" id="pvNext">' + (di < segs.length - 1 ? 'Câu tiếp →' : 'Xem kết quả') + '</button></div>';
-    setTimeout(() => { const b = $p.querySelector('#pvNext'); if (b) b.focus(); }, 30);
-  }
-  const dPlay = rate => { const s = segs[di], my = ++tok; plays++; talk(s, true); povSay(s.text, s.who, rate, () => { if (my === tok) talk(s, false); }); const ta = ov.querySelector('#pvIn'); if (ta) ta.focus(); };
-  const dGo = (k, auto) => { hush(); di = Math.max(0, Math.min(segs.length - 1, k)); st.i = di; save(); phase = 'run'; dmode = 'seg'; hint = false; draft = ''; plays = 0; last = null; draw(); if (auto) setTimeout(() => dPlay(), 350); };
-  const check = () => {
-    const ans = draft.trim(); if (!ans) { toast('Em gõ câu nghe được trước đã nhé.'); return; }
-    const r = diffWords(segs[di].text, ans); last = r; const id0 = segs[di].id;
-    st.res[id0] = Math.max(st.res[id0] || 0, r.score || 0); save(); dmode = 'checked'; draw();
-  };
-  const yt = () => {
-    hush(); const s = segs[di];
-    const box = document.createElement('div'); box.className = 'pov-yt';
-    box.innerHTML = '<div class="pov-ytbox"><div class="pov-ytf"><iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(L.vid) + '?start=' + Math.max(0, Math.floor(s.t || 0)) + (s.e ? '&end=' + Math.ceil(s.e) : '') + '&autoplay=1&rel=0&modestbranding=1&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="Video gốc"></iframe></div><div class="row" style="margin-top:8px;gap:8px"><span class="small grow" style="opacity:.75">Đoạn ' + fmtTs(s.t) + (s.e ? '–' + fmtTs(s.e) : '') + ' trong video gốc.</span><button class="btn" data-pv="ytclose">Đóng video</button></div></div>';
-    ov.appendChild(box);
-  };
+  const startRun = () => { hush(); stopListen(); me = null; phase = 'run'; paused = false; if (mode === 'role') runRole(); else runShadow(); };
   const setMode = m => { hush(); stopListen(); me = null; mode = m; st.mode = m; save(); phase = 'intro'; paused = false; draw(); };
-  const close = () => { hush(); stopListen(); me = null; try { if (ytPlayer && ytPlayer.destroy) ytPlayer.destroy(); } catch (e) { } ov.remove(); document.body.style.overflow = prevOv; document.removeEventListener('keydown', onKey, true); opts.onClose && opts.onClose(); };
+  const close = () => { hush(); stopListen(); me = null; try { if (ytPlayer && ytPlayer.destroy) ytPlayer.destroy(); } catch (e) { } ov.remove(); document.body.style.overflow = prevOv; opts.onClose && opts.onClose(); };
   ov.addEventListener('change', e => {
     const a = e.target.dataset && e.target.dataset.pv; if (!a) return;
     if (a === 'subs') { subs = e.target.checked; st.subs = subs; save(); if (phase === 'run' && mode === 'role') { const s = segs[ri]; if (s && s.who !== 'witness') { $sub.hidden = !subs || $who.hidden; $sub.textContent = s.text; } const lg = $p.querySelector('.pv-b.cur .pv-bt'); if (lg && s) lg.innerHTML = subs ? esc(s.text) : '<i>🎧 Nghe… (phụ đề đang tắt)</i>'; } }
@@ -2506,7 +2453,7 @@ function openPov(lid, opts) {
     else if (a === 'mode') setMode(b.dataset.m);
     else if (a === 'voice') { voiceSrc = b.dataset.v; st.voice = voiceSrc; save(); if (phase === 'intro') draw(); else { const bt = $p.querySelector('[data-pv=voice]'); if (bt) { bt.dataset.v = voiceSrc === 'clip' ? 'tts' : 'clip'; bt.textContent = mode === 'shadow' ? (voiceSrc === 'clip' ? '📺 Mẫu: clip gốc' : '🤖 Mẫu: máy đọc') : (voiceSrc === 'clip' ? '📺 Đang dùng clip gốc' : '🤖 Đang dùng máy đọc'); } } }
     else if (a === 'start') startRun();
-    else if (a === 'restart') { if (mode === 'dict') { st.res = {}; di = 0; } else if (mode === 'role') { ri = 0; segs.forEach(x => { if (x.who === 'witness') delete st.sh[x.id]; }); } else si = 0; save(); startRun(); }
+    else if (a === 'restart') { if (mode === 'role') { ri = 0; segs.forEach(x => { if (x.who === 'witness') delete st.sh[x.id]; }); } else si = 0; save(); startRun(); }
     else if (a === 'pause') { paused = !paused; if (paused) { hush(); stopListen(); me = null; draw(); } else runRole(); }
     else if (a === 'replay') { if (mode === 'role') { const s = segs[ri]; if (s.who === 'witness') playModel(s); else { hush(); paused = false; runRole(); } } else { stopListen(); const s = segs[shList()[si]]; playModel(s).then(ok => { if (ok && me && !me.passed) startListen(); }); } }
     else if (a === 'say') { const s = segs[+b.dataset.k]; if (s) { stopListen(); playModel(s).then(() => { if (me && !me.passed) startListen(); }); } }
@@ -2518,31 +2465,10 @@ function openPov(lid, opts) {
     else if (a === 'pin') { clipPinned = !clipPinned; if (clipPinned) { $clip.hidden = false; ensureYT().then(p => { try { p.seekTo(segs[ri].t || 0, true); } catch (e) { } }).catch(() => toast('Không tải được video.')); } else $clip.hidden = true; }
     else if (a === 'clipx') { clipPinned = false; hush(); if (phase === 'run' && mode === 'role' && segs[ri].who !== 'witness') { paused = true; draw(); } }
     else if (a === 'shprev') { si = Math.max(0, si - 1); hush(); runShadow(); }
-    else if (a === 'jump') { const k = +b.dataset.k; hush(); stopListen(); me = null; paused = false; phase = 'run'; if (mode === 'dict') dGo(k, true); else if (mode === 'shadow') { si = k; runShadow(); } else { ri = k; runRole(); } }
-    // chính tả
-    else if (a === 'weak') { const k = segs.findIndex(x => (st.res[x.id] || 0) < 90); dGo(k < 0 ? 0 : k, true); }
-    else if (a === 'dplay') dPlay();
-    else if (a === 'dslow') dPlay(0.68);
-    else if (a === 'hint') { hint = !hint; draw(); }
-    else if (a === 'yt') yt();
-    else if (a === 'ytclose') { const y = ov.querySelector('.pov-yt'); if (y) y.remove(); }
-    else if (a === 'check') check();
-    else if (a === 'reveal') { last = { revealed: true, score: 0, ops: [], total: 0, ok: 0 }; if (st.res[segs[di].id] == null) { st.res[segs[di].id] = 0; save(); } dmode = 'checked'; draw(); }
-    else if (a === 'retry') { dmode = 'seg'; draft = ''; hint = false; draw(); setTimeout(() => dPlay(), 250); }
-    else if (a === 'skip') dGo(di + 1 < segs.length ? di + 1 : di, true);
-    else if (a === 'prev') dGo(di - 1, true);
-    else if (a === 'next') { if (di < segs.length - 1) dGo(di + 1, true); else { hush(); phase = 'done'; st.i = 0; save(); draw(); } }
+    else if (a === 'jump') { const k = +b.dataset.k; hush(); stopListen(); me = null; paused = false; phase = 'run'; if (mode === 'shadow') { si = k; runShadow(); } else { ri = k; runRole(); } }
   });
-  function onKey(e) {
-    if (!document.body.contains(ov)) return;
-    if (e.key === 'Escape') { const y = ov.querySelector('.pov-yt'); if (y) { y.remove(); e.preventDefault(); e.stopPropagation(); } return; }
-    if (mode !== 'dict') return;
-    if ((e.ctrlKey || e.metaKey) && (e.code === 'Space' || e.key === ' ')) { e.preventDefault(); if (phase === 'run') dPlay(); return; }
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && dmode === 'seg' && e.target && e.target.id === 'pvIn') { e.preventDefault(); check(); }
-  }
-  document.addEventListener('keydown', onKey, true);
   draw();
-  ov._dbg = { get ri() { return ri; }, get si() { return si; }, get mode() { return mode; }, get phase() { return phase; }, get me() { return me; }, setDraft: v => { draft = v; const ta = ov.querySelector('#pvIn'); if (ta) ta.value = v; } };
+  ov._dbg = { get ri() { return ri; }, get si() { return si; }, get mode() { return mode; }, get phase() { return phase; }, get me() { return me; } };
   return ov;
 }
 
@@ -2638,14 +2564,14 @@ function povCard(l, teacher) {
 }
 function vPov() {
   const ls = povLessons(), hasJ = !!(S.data.wordsets || {}).pov_jensen_hearing, stale = povJensenStale().length;
-  return '<div class="head"><div><h1>🎬 Shadowing POV</h1><div class="sub">Học sinh vào vai nhân vật trong video chọn lọc (VD: Jensen Huang ở ghế nhân chứng) và nhìn cảnh hoạt hình từ góc nhìn đó. Các vai khác nói bằng giọng thật trong clip gốc hoặc máy đọc; đến lượt mình, học sinh đọc to kịch bản và được chấm. Có thêm chế độ Shadowing và Chép chính tả.</div></div><div class="row" style="gap:8px">' +
+  return '<div class="head"><div><h1>🎬 Shadowing POV</h1><div class="sub">Học sinh vào vai nhân vật trong video chọn lọc (VD: Jensen Huang ở ghế nhân chứng) và nhìn cảnh hoạt hình từ góc nhìn đó. Các vai khác nói bằng giọng thật trong clip gốc hoặc máy đọc; đến lượt mình, học sinh đọc to kịch bản và được chấm. Có thêm chế độ Shadowing: nghe câu mẫu rồi nói lại.</div></div><div class="row" style="gap:8px">' +
     (!stale ? '' : hasJ ? '<button class="btn" data-act="povSeed">➕ Thêm các phần tiếp theo của Jensen hearing (' + stale + ')</button>' : '<button class="btn" data-act="povSeed">🔥 Thêm bài mẫu: Jensen Huang – Senate Hearing</button>') + '<button class="btn pri" data-act="povNew">' + ICON.plus + 'Bài mới</button></div></div>' +
     (ls.length ? '<div class="pov-grid">' + ls.map(l => povCard(l, true)).join('') + '</div>' : '<div class="card pad muted">Chưa có bài nào. Bấm “Thêm bài mẫu” để có ngay bài Jensen Huang, hoặc “Bài mới” rồi dán transcript.</div>');
 }
 const studentPov = s => povLessons().filter(l => povVisible(l, s && s.id) && (l.segs || []).length);
 function povTab(s) {
   const ls = studentPov(s); if (!ls.length) return '<div class="card pad muted">Chưa có bài nào.</div>';
-  return '<div class="small muted" style="margin:12px 2px">🎭 Em vào vai nhân vật trong video và trò chuyện với các nhân vật khác: họ nói (giọng thật trong clip gốc), em đọc to lời của mình. Có thêm 🗣 Shadowing và ✍️ Chép chính tả. Nên đeo tai nghe.</div><div class="pov-grid">' + ls.map(l => povCard(l, false)).join('') + '</div>';
+  return '<div class="small muted" style="margin:12px 2px">🎭 Em vào vai nhân vật trong video và trò chuyện với các nhân vật khác: họ nói (giọng thật trong clip gốc), em đọc to lời của mình. Có thêm 🗣 Shadowing. Nên đeo tai nghe.</div><div class="pov-grid">' + ls.map(l => povCard(l, false)).join('') + '</div>';
 }
 /* ---------- mẫu lộ trình ---------- */
 function ieltsTemplate() {

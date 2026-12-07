@@ -551,6 +551,15 @@ span.sch-c.busy{cursor:default}
 .pv-star{background:none;border:0;color:#cfd2da;font-size:19px;cursor:pointer;padding:0 4px;line-height:1;flex:none}.pv-star:hover,.pv-star.on{color:#f5b301}.pv-tw .pv-star{margin-left:auto;color:#b8bec8}.pv-tw .pv-star+.spk{margin-left:0}
 .pv-lt{margin-top:8px;font-size:16px;line-height:1.5;opacity:.9}
 .pv-who{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.pv-who button{background:#262a33;color:#e8eaf0;border:1px solid #3a3f4b;border-radius:99px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer}.pv-who button span{opacity:.6;font-size:12px}.pv-who button.on{background:#f2f2f4;color:#15171d;border-color:#f2f2f4;font-weight:700}
+.pv-ban{display:flex;align-items:center;gap:12px;width:100%;background:var(--card,#fffdf8);border:1px solid var(--line);border-left:4px solid #d92d20;border-radius:14px;padding:12px 14px;margin:0 0 14px;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.pv-ban:hover{box-shadow:0 2px 10px rgba(0,0,0,.06)}.pv-bi2{font-size:26px}.pv-ban .pv-bt2{display:block}.pv-bbar{display:block;height:6px;background:#f1e4e2;border-radius:99px;margin:5px 0 4px;overflow:hidden;max-width:420px}.pv-bbar i{display:block;height:100%;background:#d92d20;border-radius:99px}.pv-redt{color:#d92d20}
+.pv-prog{padding:14px 16px;margin:12px 0 6px}.pv-ph{margin-bottom:10px;font-size:15.5px}
+.pv-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}.pv-tile{background:var(--soft,#f6f2ea);border-radius:12px;padding:10px 12px}.pv-tv{font-size:24px;font-weight:800;line-height:1.1}.pv-tv small{font-size:13px;opacity:.6;font-weight:600}.pv-tv.red{color:#d92d20}.pv-tv.g{color:#1f7a4d}.pv-tv.y{color:#a06b00}.pv-tv.r{color:#c0362c}.pv-tl{font-size:12.5px;color:var(--muted);margin-top:2px}
+.pv-rows{display:flex;flex-direction:column}.pv-prow{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(60px,1fr) 52px 58px 64px;gap:10px;align-items:center;background:none;border:0;border-top:1px solid var(--line);padding:8px 4px;font:inherit;color:inherit;text-align:left;cursor:pointer;font-size:13.5px}
+.pv-prow:hover{background:rgba(0,0,0,.025)}.pv-prow.head{cursor:default;border-top:0;font-size:12px;color:var(--muted);padding-top:0}.pv-prow.head:hover{background:none}.pv-prow.head .pv-perf{background:none;color:var(--muted);font-weight:400;padding:0}
+.pv-pn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pv-bar{height:8px;background:#f1e4e2;border-radius:99px;overflow:hidden}.pv-prow.head .pv-bar{background:none}.pv-bar i{display:block;height:100%;background:#d92d20;border-radius:99px}.pv-bar i.full{background:#1f9d55}
+.pv-pp{font-weight:800;color:#d92d20;text-align:right}.pv-pp.full{color:#1f9d55}.pv-prow .pv-perf{text-align:center}.pv-pt{font-size:12px;color:var(--muted);text-align:right}
+@media (max-width:640px){.pv-tiles{grid-template-columns:repeat(2,1fr)}.pv-prow{grid-template-columns:minmax(0,1fr) 44px 48px;}.pv-prow .pv-bar,.pv-prow .pv-pt{display:none}}
 .pov-subt{position:absolute;left:50%;transform:translateX(-50%);bottom:12%;max-width:82%;background:rgba(8,8,12,.78);color:#fff;padding:7px 14px;border-radius:10px;font-size:16px;line-height:1.4;text-align:center}
 .pov-clip{position:absolute;right:10px;top:10px;width:34%;min-width:200px;z-index:3;background:#000;border-radius:10px;overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 .pov-clipf{position:relative;aspect-ratio:16/9}.pov-clipf iframe,.pov-clipf>div{position:absolute;inset:0;width:100%;height:100%;border:0}
@@ -2235,13 +2244,32 @@ function povSay(text, who, rate, done) {
    🗣 shadowing (nghe mẫu từng câu rồi nói lại) */
 const povHintOf = t => String(t).split(/\s+/).map(w => w.replace(/[A-Za-z0-9]/g, (c, k, s) => /[A-Za-z0-9]/.test(s.slice(0, k)) ? '_' : c)).join(' ');
 function povStore(lid) { try { const v = JSON.parse(lsGet('pov_' + lid) || '{}'); v.res = v.res || {}; v.sh = v.sh || {}; v.att = v.att || {}; v.saved = v.saved || {}; return v; } catch (e) { return { res: {}, sh: {}, att: {}, saved: {} }; } }
-function povStats(L, lid) {
+function povSrvFor(lid, sid) {
+  if (S.role === 'student') return (S.povSrv || {})[lid] || null;
+  if (sid) return Object.values(S.data.povp || {}).find(x => x && x.studentId === sid && x.lessonId === lid) || null;
+  return null;
+}
+let povSrvBusy = false;
+function povLoadSrv() {
+  if (S.role !== 'student' || !S.studentCode || S.mode !== 'cloud' || S.povSrv || povSrvBusy) return;
+  povSrvBusy = true;
+  sb.rpc('student_pov_list', { p_code: S.studentCode }).then(r => { S.povSrv = (r && !r.error && r.data) || {}; povSrvBusy = false; render(); }, () => { S.povSrv = {}; povSrvBusy = false; });
+}
+function povStats(L, lid, sid) {
   const st = povStore(lid), segs = (L.segs || []).filter(x => x && x.text), mine = segs.filter(x => x.who === 'witness');
   const said = mine.filter(x => st.sh[x.id] != null);
   const tried = segs.filter(x => (st.att[x.id] || []).length), lineP = x => { const a = st.att[x.id]; return a.reduce((p, q) => p + q, 0) / a.length; };
   const tries = tried.reduce((p, x) => p + st.att[x.id].length, 0);
-  return { n: segs.length, mine: mine.length, said: said.length, sayAvg: said.length ? Math.round(said.reduce((a, x) => a + st.sh[x.id], 0) / said.length) : 0, done: said.length, time: st.time || 0,
+  let r = { n: segs.length, mine: mine.length, said: said.length, sayAvg: said.length ? Math.round(said.reduce((a, x) => a + st.sh[x.id], 0) / said.length) : 0, done: said.length, time: st.time || 0,
     perf: tried.length ? Math.round(tried.reduce((p, x) => p + lineP(x), 0) / tried.length) : null, tries, tried: tried.length };
+  if (S.role !== 'student' && sid) r = Object.assign(r, { said: 0, sayAvg: 0, done: 0, time: 0, perf: null, tries: 0, tried: 0 });
+  const sv = povSrvFor(lid, sid);
+  if (sv) {
+    r.said = Math.max(r.said, Math.min(r.mine, +sv.said || 0)); r.done = r.said; r.time = Math.max(r.time, +sv.time || 0);
+    if (sv.perf != null && (+sv.tries || 0) > r.tries) { r.perf = Math.round(+sv.perf); r.tries = +sv.tries || 0; r.tried = Math.max(r.tried, 1); }
+    if (!r.sayAvg && sv.best) r.sayAvg = Math.round(+sv.best);
+  }
+  return r;
 }
 /* thời lượng: ước tính phút học + độ dài đoạn video */
 function povMinutes(L) {
@@ -2742,7 +2770,7 @@ function povStudentRows(l) {
   return '<div class="pov-stu">' + ps.map(x => { const n = ((S.data.students || {})[x.studentId] || {}).name || '?', pc = x.mine ? Math.round((x.said || 0) / x.mine * 100) : 0; return '<div class="pov-sturow"><b>' + esc(n) + '</b><span class="pv-perf ' + povGradeCls(x.perf) + '">' + (x.perf != null ? x.perf + '/100' : '–') + '</span><span class="muted">' + pc + '% · ' + (x.tries || 0) + ' lần đọc · ' + povMinTxt(x.time || 0) + '</span></div>'; }).join('') + '</div>';
 }
 function povCard(l, teacher, sid) {
-  const sd = povStats(l, l.id), vis = !l.visibleTo || !l.visibleTo.length ? 'Tất cả học sinh' : l.visibleTo.map(id => ((S.data.students || {})[id] || {}).name).filter(Boolean).join(', ') || 'Chưa chọn học sinh';
+  const sd = povStats(l, l.id, sid), vis = !l.visibleTo || !l.visibleTo.length ? 'Tất cả học sinh' : l.visibleTo.map(id => ((S.data.students || {})[id] || {}).name).filter(Boolean).join(', ') || 'Chưa chọn học sinh';
   return '<div class="card pov-card"><div class="pov-thumb" data-act="povPlay" data-id="' + l.id + '"' + (sid ? ' data-s="' + esc(sid) + '"' : '') + '>' + povSceneSVG(l.scene) + '<span class="pov-play">▶</span>' + (l.cat ? '<span class="pov-badge">' + esc(l.cat) + '</span>' : '') + '<span class="pov-pct' + (povPct(sd) >= 100 ? ' full' : '') + '" title="Đã học ' + sd.said + '/' + sd.mine + ' câu">' + (povPct(sd) >= 100 ? '✓ ' : '') + povPct(sd) + '%</span></div>' +
     '<div class="pov-cb"><div class="pov-ct">' + esc(l.title || 'Bài không tên') + '</div>' + (l.sub ? '<div class="small muted">' + esc(l.sub) + '</div>' : '') +
     '<div class="small" style="margin-top:6px">' + sd.n + ' lượt lời · ' + sd.mine + ' câu đọc' + (l.who && l.who.witness ? ' · em vào vai <b>' + esc(l.who.witness) + '</b>' : '') + '</div>' + (!teacher && sd.perf != null ? '<div class="pv-perf ' + povGradeCls(sd.perf) + '" style="margin-top:6px">⭐ Điểm TB ' + sd.perf + '/100 · ' + povGrade(sd.perf) + '</div>' : '') +
@@ -2826,7 +2854,7 @@ function povGrouped(ls, teacher, sid) {
   groups.forEach(g => {
     if (g.one) { loose.push(g.one); return; }
     flush();
-    let est = 0, said = 0, mine = 0, time = 0, pf = 0, pn = 0; g.ls.forEach(l => { const sd = povStats(l, l.id); est += povMinutes(l).est; said += sd.said; mine += sd.mine; time += sd.time; if (sd.perf != null) { pf += sd.perf * sd.tried; pn += sd.tried; } });
+    let est = 0, said = 0, mine = 0, time = 0, pf = 0, pn = 0; g.ls.forEach(l => { const sd = povStats(l, l.id, sid); est += povMinutes(l).est; said += sd.said; mine += sd.mine; time += sd.time; if (sd.perf != null) { pf += sd.perf * sd.tried; pn += sd.tried; } });
     const perf = pn ? Math.round(pf / pn) : null;
     const pc = mine ? Math.round(said / mine * 100) : 0, open = !closed[g.name];
     out.push('<div class="pov-folder' + (open ? ' open' : '') + '"><button class="pov-fh" data-act="povFold" data-id="' + esc(g.name) + '"><span class="pov-fi">' + (open ? '📂' : '📁') + '</span><span class="pov-fn">' + esc(g.name) + '</span><span class="pov-fm">' + g.ls.length + ' bài · ~' + est + ' phút học' + (time >= 60 ? ' · đã luyện ' + povMinTxt(time) : '') + (!teacher && perf != null ? ' · <b class="pv-perf ' + povGradeCls(perf) + '">Điểm TB ' + perf + '</b>' : '') + '</span><span class="grow"></span><span class="pov-pct3' + (pc >= 100 ? ' full' : '') + '">' + (pc >= 100 ? '✓ ' : '') + pc + '%</span><span class="pov-car">▾</span></button>' +
@@ -2834,6 +2862,28 @@ function povGrouped(ls, teacher, sid) {
   });
   flush();
   return out.join('');
+}
+function povProgress(ls, sid) {
+  let said = 0, mine = 0, pf = 0, pn = 0, time = 0, done = 0, started = 0;
+  const rows = ls.map(l => {
+    const sd = povStats(l, l.id, sid), pc = povPct(sd);
+    said += sd.said; mine += sd.mine; time += sd.time; if (pc >= 100) done++; if (sd.said || sd.tries) started++;
+    if (sd.perf != null) { pf += sd.perf * Math.max(1, sd.tried); pn += Math.max(1, sd.tried); }
+    const nm = String(l.title || '').replace(/^[^·]*·\s*/, '') || l.title || 'Bài';
+    return '<button class="pv-prow" data-act="povPlay" data-id="' + l.id + '"' + (sid ? ' data-s="' + esc(sid) + '"' : '') + '><span class="pv-pn">' + esc(nm) + '</span><span class="pv-bar"><i class="' + (pc >= 100 ? 'full' : '') + '" style="width:' + pc + '%"></i></span><span class="pv-pp' + (pc >= 100 ? ' full' : '') + '">' + pc + '%</span><span class="pv-perf ' + povGradeCls(sd.perf) + '">' + (sd.perf != null ? sd.perf + 'đ' : '–') + '</span><span class="pv-pt">' + (sd.time >= 60 ? povMinTxt(sd.time) : '') + '</span></button>';
+  });
+  const pc = mine ? Math.round(said / mine * 100) : 0, perf = pn ? Math.round(pf / pn) : null;
+  return { pc, perf, done, started, time, n: ls.length, html: '<div class="pv-prog card"><div class="pv-ph"><b>📈 Tiến độ Shadowing của em</b></div>' +
+    '<div class="pv-tiles"><div class="pv-tile"><div class="pv-tv red">' + pc + '%</div><div class="pv-tl">đã học (' + said + '/' + mine + ' câu)</div></div>' +
+    '<div class="pv-tile"><div class="pv-tv ' + povGradeCls(perf) + '">' + (perf != null ? perf + '<small>/100</small>' : '–') + '</div><div class="pv-tl">điểm TB' + (perf != null ? ' · ' + povGrade(perf) : ' (chưa có)') + '</div></div>' +
+    '<div class="pv-tile"><div class="pv-tv">' + done + '<small>/' + ls.length + '</small></div><div class="pv-tl">bài đã xong</div></div>' +
+    '<div class="pv-tile"><div class="pv-tv">' + Math.round(time / 60) + '<small> phút</small></div><div class="pv-tl">đã luyện</div></div></div>' +
+    '<div class="pv-rows"><div class="pv-prow head"><span class="pv-pn">Bài</span><span class="pv-bar"></span><span class="pv-pp">Đã học</span><span class="pv-perf">Điểm</span><span class="pv-pt">Thời gian</span></div>' + rows.join('') + '</div></div>' };
+}
+function povBanner(s) {
+  const ls = studentPov(s); if (!ls.length) return ''; povLoadSrv();
+  const P = povProgress(ls, S.role === 'student' ? null : s && s.id);
+  return '<button class="pv-ban" data-act="ptab" data-v="pov"><span class="pv-bi2">🎭</span><span class="grow"><b class="pv-bt2">Shadowing POV</b><span class="pv-bbar"><i style="width:' + P.pc + '%"></i></span><span class="small">' + (P.started ? 'Đã học <b class="pv-redt">' + P.pc + '%</b> · ' + (P.perf != null ? 'Điểm TB <b>' + P.perf + '</b> (' + povGrade(P.perf) + ') · ' : '') + P.done + '/' + P.n + ' bài xong' + (P.time >= 60 ? ' · ' + povMinTxt(P.time) + ' luyện' : '') : 'Chưa bắt đầu · ' + P.n + ' bài đang chờ em') + '</span></span><span class="btn sm pri">' + (P.started ? 'Luyện tiếp →' : 'Bắt đầu →') + '</span></button>';
 }
 function povTotals(ls) {
   let est = 0, vid = 0, done = 0; ls.forEach(l => { const m = povMinutes(l); est += m.est; vid += m.video; done += povStore(l.id).time || 0; });
@@ -2848,7 +2898,8 @@ function vPov() {
 const studentPov = s => povLessons().filter(l => povVisible(l, s && s.id) && (l.segs || []).length);
 function povTab(s) {
   const ls = studentPov(s); if (!ls.length) return '<div class="card pad muted">Chưa có bài nào.</div>';
-  return povTotals(ls) + '<div class="small muted" style="margin:12px 2px">🎭 Em vào vai nhân vật trong video và trò chuyện với các nhân vật khác: họ nói (giọng thật trong clip gốc), em đọc to lời của mình. Có thêm 🗣 Shadowing. Nên đeo tai nghe.</div>' + povGrouped(ls, false, s && s.id);
+  povLoadSrv();
+  return povProgress(ls, S.role === 'student' ? null : s && s.id).html + '<div class="small muted" style="margin:12px 2px">🎭 Em vào vai nhân vật trong video và trò chuyện với các nhân vật khác: họ nói (giọng thật trong clip gốc), em đọc to lời của mình. Có thêm 🗣 Shadowing. Nên đeo tai nghe.</div>' + povGrouped(ls, false, s && s.id);
 }
 /* ---------- mẫu lộ trình ---------- */
 function ieltsTemplate() {
@@ -3843,7 +3894,7 @@ function renderPortal(previewSid) {
       (done.length ? '<h3 style="margin-bottom:10px">Đã nộp</h3><div class="card">' + done.map(t => pTaskRow(t)).join('') + '</div>' : '');
   }
   return '<div class="portal">' + pv + '<div class="phead">' + avatar(s, 52) + '<div class="grow"><h1>Chào ' + esc(s.name) + '!</h1><div class="muted">' + esc(s.goal || s.level || '') + '</div></div>' + (!previewSid ? '<button class="btn sm" data-act="logoutCode" title="Thoát / đổi mã">Thoát</button>' : '') + ring(cv.pct).replace('width="120" height="120"', 'width="86" height="86"').replace('class="ring"', 'class="ring" style="width:86px;height:86px"').replace('font-size:28px', '') + '</div>' +
-    (S.pTab !== 'sched' && S.pTab !== 'game' ? schedBanner(s, !!previewSid) : '') + (S.pTab !== 'lesson' && S.pTab !== 'game' ? lessonTodayBanner(s) : '') + (S.pTab !== 'weekly' && S.pTab !== 'game' ? weeklyHero() : '') +
+    (S.pTab !== 'sched' && S.pTab !== 'game' ? schedBanner(s, !!previewSid) : '') + (S.pTab !== 'lesson' && S.pTab !== 'game' ? lessonTodayBanner(s) : '') + (S.pTab !== 'weekly' && S.pTab !== 'game' ? weeklyHero() : '') + (S.pTab !== 'pov' && S.pTab !== 'game' ? povBanner(s) : '') +
     '<div class="tabs">' + [['tasks', 'Bài tập', todo.length], ['sched', '📅 Lịch học']].concat(studentChunkSkills(s).length ? [['ielts', '🍂 IELTS']] : []).concat(studentPov(s).length ? [['pov', '🎭 Shadowing']] : []).concat([['lesson', 'Bài giảng'], ['weekly', 'Từ của tuần'], ['game', 'Trò chơi'], ['notes', 'Ghi chú'], ['roadmap', 'Lộ trình'], ['learned', 'Đã học']]).map(([k, l, c]) => '<button class="tab ' + (S.pTab === k ? 'on' : '') + '" data-act="ptab" data-v="' + k + '">' + l + (c ? '<span class="cnt">' + c + '</span>' : '') + '</button>').join('') + '</div>' + body +
     (!previewSid ? '<p class="small muted" style="margin-top:30px;text-align:center"><button class="btn ghost sm" data-act="logoutCode">Đổi mã học sinh</button></p>' : '') + '</div>';
 }

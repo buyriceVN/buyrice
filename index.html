@@ -550,6 +550,7 @@ span.sch-c.busy{cursor:default}
 .pov-stu{margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:4px 8px;max-height:150px;overflow:auto}.pov-sturow{display:flex;gap:8px;align-items:center;font-size:13px;padding:4px 0;flex-wrap:wrap}.pov-sturow+.pov-sturow{border-top:1px dashed var(--line)}
 .pv-star{background:none;border:0;color:#cfd2da;font-size:19px;cursor:pointer;padding:0 4px;line-height:1;flex:none}.pv-star:hover,.pv-star.on{color:#f5b301}.pv-tw .pv-star{margin-left:auto;color:#b8bec8}.pv-tw .pv-star+.spk{margin-left:0}
 .pv-lt{margin-top:8px;font-size:16px;line-height:1.5;opacity:.9}
+.pv-who{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.pv-who button{background:#262a33;color:#e8eaf0;border:1px solid #3a3f4b;border-radius:99px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer}.pv-who button span{opacity:.6;font-size:12px}.pv-who button.on{background:#f2f2f4;color:#15171d;border-color:#f2f2f4;font-weight:700}
 .pov-subt{position:absolute;left:50%;transform:translateX(-50%);bottom:12%;max-width:82%;background:rgba(8,8,12,.78);color:#fff;padding:7px 14px;border-radius:10px;font-size:16px;line-height:1.4;text-align:center}
 .pov-clip{position:absolute;right:10px;top:10px;width:34%;min-width:200px;z-index:3;background:#000;border-radius:10px;overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 .pov-clipf{position:relative;aspect-ratio:16/9}.pov-clipf iframe,.pov-clipf>div{position:absolute;inset:0;width:100%;height:100%;border:0}
@@ -2237,7 +2238,7 @@ function povStore(lid) { try { const v = JSON.parse(lsGet('pov_' + lid) || '{}')
 function povStats(L, lid) {
   const st = povStore(lid), segs = (L.segs || []).filter(x => x && x.text), mine = segs.filter(x => x.who === 'witness');
   const said = mine.filter(x => st.sh[x.id] != null);
-  const tried = mine.filter(x => (st.att[x.id] || []).length), lineP = x => { const a = st.att[x.id]; return a.reduce((p, q) => p + q, 0) / a.length; };
+  const tried = segs.filter(x => (st.att[x.id] || []).length), lineP = x => { const a = st.att[x.id]; return a.reduce((p, q) => p + q, 0) / a.length; };
   const tries = tried.reduce((p, x) => p + st.att[x.id].length, 0);
   return { n: segs.length, mine: mine.length, said: said.length, sayAvg: said.length ? Math.round(said.reduce((a, x) => a + st.sh[x.id], 0) / said.length) : 0, done: said.length, time: st.time || 0,
     perf: tried.length ? Math.round(tried.reduce((p, x) => p + lineP(x), 0) / tried.length) : null, tries, tried: tried.length };
@@ -2318,12 +2319,13 @@ function openPov(lid, opts) {
   const who = L.who || {}, witness = who.witness || 'Nhân chứng', SRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   const hasMine = segs.some(x => x.who === 'witness');
   let mode = (st.mode === 'shadow' || (st.mode === 'role' && hasMine)) ? st.mode : (hasMine ? 'role' : 'shadow');
-  let voiceSrc = L.vid ? (st.voice || 'clip') : 'tts', subs = st.subs !== false, hideMine = !!st.hide, shAll = !!st.shAll;
+  let voiceSrc = L.vid ? (st.voice || 'clip') : 'tts', subs = st.subs !== false, hideMine = !!st.hide; let shWho = st.shWho || 'all';
   let phase = 'intro', paused = false, tok = 0, ytPlayer = null, ytReady = null, clipPinned = false;
   // vai trò hội thoại
   let ri = Math.min(st.ri || 0, segs.length - 1);
   // shadowing
-  const shList = () => segs.map((s, k) => k).filter(k => shAll || segs[k].who === 'witness' || !hasMine);
+  const hasClip = x => !!(L.vid && !x.noclip && x.e > x.t), spkName = x => x.who === 'witness' ? witness : nameOf(x);
+  const shList = () => segs.map((x, k) => k).filter(k => (!L.vid || hasClip(segs[k])) && (shWho === 'all' || spkName(segs[k]) === shWho));
   let si = st.si || 0;
   // micro
   let rec = null, recWant = false, micDenied = false, me = null, meTimer = null;
@@ -2382,7 +2384,7 @@ function openPov(lid, opts) {
     })).catch(e => { ytReady = null; throw e; });
     return ytReady;
   }
-  const canClip = s => voiceSrc === 'clip' && L.vid && !s.noclip && s.e > s.t;
+  const canClip = s => (mode === 'shadow' || voiceSrc === 'clip') && hasClip(s);
   function playModel(s, rate) {
     const my = ++tok; talk(s, true);
     const fin = () => { if (my === tok) { talk(s, false); if (!clipPinned) $clip.hidden = true; } };
@@ -2421,7 +2423,7 @@ function openPov(lid, opts) {
     const btns = me && me.checked
       ? '<button class="btn' + (sc < 60 ? ' pri' : '') + '" data-pv="again">🔁 Thử lại</button><button class="btn" data-pv="model">🔊 Nghe mẫu</button><button class="btn" data-pv="slowm">🐢</button><span class="grow"></span>' + (sc >= 60 ? '<button class="btn pri" data-pv="menext">Tiếp tục →</button>' : '<button class="btn ghost" data-pv="menext">Bỏ qua ⏭</button>')
       : '<button class="btn" data-pv="model">🔊 Nghe mẫu</button><button class="btn" data-pv="slowm">🐢</button><button class="btn" data-pv="again">🎤 Nói lại</button><button class="btn" data-pv="hide">' + (hideMine ? '👁 Hiện kịch bản' : '🙈 Ẩn kịch bản') + '</button>' + (sidN ? '<button class="btn" data-pv="star" data-seg="' + esc(s.id) + '">' + (st.saved[s.id] ? '★ Đã lưu' : '☆ Lưu câu') + '</button>' : '') + '<span class="grow"></span>' + (noMic ? '<button class="btn pri" data-pv="selfok">✓ Đã đọc</button>' : '') + '<button class="btn ghost" data-pv="skipme">Bỏ qua ⏭</button>';
-    return '<div class="pv-me' + (me && me.passed ? ' ok' : me && me.checked ? ' pvchk' : '') + '" data-seg="' + esc(s.id) + '"><div class="pv-me-h"><span>🙋 Lượt của em <b>· ' + esc(witness) + '</b>' + (me && me.tries > 1 ? ' <span class="small" style="opacity:.6">· lần ' + me.tries + '</span>' : '') + '</span><span class="pv-mic' + (rec && recWant ? ' on' : '') + '">' + (noMic ? '🔇 Không dùng micro' : me && me.passed ? '✅ ' + sc + '%' : me && me.checked ? '⏸ Đã dừng nghe' : '🎤 Bật micro…') + '</span></div>' +
+    return '<div class="pv-me' + (me && me.passed ? ' ok' : me && me.checked ? ' pvchk' : '') + '" data-seg="' + esc(s.id) + '"><div class="pv-me-h"><span>' + (mode === 'shadow' ? icoOf(s) + ' Em nói theo <b>' + esc(spkName(s)) + '</b>' : '🙋 Lượt của em <b>· ' + esc(witness) + '</b>') + (me && me.tries > 1 ? ' <span class="small" style="opacity:.6">· lần ' + me.tries + '</span>' : '') + '</span><span class="pv-mic' + (rec && recWant ? ' on' : '') + '">' + (noMic ? '🔇 Không dùng micro' : me && me.passed ? '✅ ' + sc + '%' : me && me.checked ? '⏸ Đã dừng nghe' : '🎤 Bật micro…') + '</span></div>' +
       '<div class="pv-script">' + script + '</div>' + (s.gloss ? '<div class="pv-gl">📌 ' + esc(s.gloss) + '</div>' : '') + mid +
       '<div class="row pv-me-b">' + btns + '</div></div>';
   }
@@ -2515,7 +2517,7 @@ function openPov(lid, opts) {
     const prog = ov.querySelector('.pov-prog'), $d = ov.querySelector('.pov-dots');
     if (mode === 'shadow') {
       const ls = shList(); prog.textContent = phase === 'run' ? 'Câu ' + (si + 1) + '/' + ls.length : '';
-      $d.innerHTML = ls.map((k, q) => { const s = segs[k], r = st.sh[s.id]; return '<button data-pv="jump" data-k="' + q + '" class="' + (q === si && phase === 'run' ? 'cur ' : '') + (r == null ? '' : r >= 85 ? 'g' : r >= 60 ? 'y' : 'r') + '"></button>'; }).join('');
+      $d.innerHTML = ls.map((k, q) => { const s = segs[k], r = st.sh[s.id]; return '<button data-pv="jump" data-k="' + q + '" title="' + esc(spkName(s)) + '" class="' + (s.who === 'witness' ? 'mine ' : '') + (q === si && phase === 'run' ? 'cur ' : '') + (r == null ? '' : r >= 85 ? 'g' : r >= 60 ? 'y' : 'r') + '"></button>'; }).join('');
     } else {
       prog.textContent = phase === 'run' ? 'Lượt ' + (ri + 1) + '/' + segs.length : '';
       $d.innerHTML = segs.map((s, k) => { const r = st.sh[s.id], mine = s.who === 'witness'; return '<button data-pv="jump" data-k="' + k + '" title="' + esc(nameOf(s)) + '" class="' + (mine ? 'mine ' : 'oth ') + (k === ri && phase === 'run' ? 'cur ' : '') + (!mine || r == null ? (k < ri ? 'past' : '') : r >= 85 ? 'g' : r >= 60 ? 'y' : 'r') + '"></button>'; }).join('');
@@ -2527,16 +2529,21 @@ function openPov(lid, opts) {
     const mine = s.who === 'witness', r = st.sh[s.id], hid = !mine && !subs && cur;
     return '<div class="pv-b ' + (mine ? 'mine' : 'oth') + (cur ? ' cur' : '') + '" data-seg="' + esc(s.id) + '"><div class="pv-bi">' + icoOf(s) + '</div><div class="pv-bb"><div class="pv-bn">' + esc(nameOf(s)) + (mine && r != null ? ' <span class="pv-bs ' + (r >= 85 ? 'g' : r >= 60 ? 'y' : 'r') + '">' + r + '%</span>' : '') + '</div><div class="pv-bt">' + (hid ? '<i>🎧 Nghe… (phụ đề đang tắt)</i>' : povWrap(s.text)) + '</div></div>' + (sidN && !hid ? '<button class="pv-star' + (st.saved[s.id] ? ' on' : '') + '" data-pv="star" data-seg="' + esc(s.id) + '" title="Lưu câu này vào Ghi chú">' + (st.saved[s.id] ? '★' : '☆') + '</button>' : '') + '<button class="spk pv-bp" data-pv="say" data-k="' + k + '" title="Nghe lại">' + ICON.sound + '</button></div>';
   };
+  function povWhoChips() {
+    const cnt = {}; segs.forEach(x => { if (!L.vid || hasClip(x)) { const n = spkName(x); cnt[n] = (cnt[n] || 0) + 1; } });
+    const all = Object.values(cnt).reduce((a, b) => a + b, 0);
+    return '<div class="pv-who"><span class="small" style="opacity:.8">Nói theo giọng:</span>' + [['all', '👥 Tất cả mọi người', all]].concat(Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([n, c]) => [n, (n === witness ? '🙋 ' : n === (who.chair || 'Chairman') ? '👨‍⚖️ ' : '🧑‍💼 ') + n, c])).map(([k, l, c]) => '<button type="button" class="' + (shWho === k ? 'on' : '') + '" data-pv="shwho" data-w="' + esc(k) + '">' + esc(l) + ' <span>' + c + '</span></button>').join('') + '</div>';
+  }
   function intro() {
     const sd = povStats(L, lid), info = {
       role: 'Em vào vai <b>' + esc(witness) + '</b>, ngồi ở ghế nhân chứng. Chủ tịch và các thượng nghị sĩ nói bằng ' + (L.vid ? '<b>giọng thật trong clip gốc</b> (hoặc máy đọc)' : 'máy đọc') + '. Đến lượt em thì kịch bản hiện ra, em <b>đọc to</b> để trả lời; từ nào máy nghe đúng sẽ chuyển xanh và cuộc hội thoại đi tiếp.',
-      shadow: 'Nghe <b>câu mẫu</b> của ' + esc(witness) + ' ' + (L.vid ? 'trong clip gốc' : '') + ' rồi <b>nói lại ngay</b>, bắt chước nhịp và ngữ điệu. Máy chấm theo số từ nghe được.'
+      shadow: 'Nghe từng câu bằng <b>giọng thật trong video</b> của mọi người trong phiên (Chủ tịch, các thượng nghị sĩ, ' + esc(witness) + ') rồi <b>nói lại ngay</b>, bắt chước nhịp và ngữ điệu. Chọn luyện tất cả hoặc chỉ giọng một người. Máy chấm theo số từ nghe được.'
     }[mode];
     const cont = mode === 'role' ? ri > 0 : si > 0;
     $p.innerHTML = '<div class="pov-intro"><div class="pov-cat">' + esc(L.cat || '') + '</div><h2>' + esc(L.title || '') + '</h2>' + (L.sub ? '<p class="pov-sub">' + esc(L.sub) + '</p>' : '') + '<p>' + info + '</p>' +
-      ('<div class="pov-opts">' + (L.vid ? '<label>Giọng các nhân vật: <span class="seg sm"><button type="button" data-pv="voice" data-v="clip" class="' + (voiceSrc === 'clip' ? 'on' : '') + '">📺 Clip gốc</button><button type="button" data-pv="voice" data-v="tts" class="' + (voiceSrc === 'tts' ? 'on' : '') + '">🤖 Máy đọc</button></span></label>' : '') +
-        (mode === 'role' ? '<label><input type="checkbox" data-pv="lfchk"' + (lf ? ' checked' : '') + '> Nghe ' + esc(witness) + ' trả lời hết (giọng thật) rồi em mới nói theo</label><label><input type="checkbox" data-pv="subs"' + (subs ? ' checked' : '') + '> Hiện phụ đề lời các nhân vật</label>' : '<label><input type="checkbox" data-pv="shall"' + (shAll ? ' checked' : '') + '> Luyện cả lời của các nhân vật khác</label>') +
-        '<label><input type="checkbox" data-pv="hidechk"' + (hideMine ? ' checked' : '') + '> Ẩn kịch bản của em (chỉ hiện chữ cái đầu)</label></div>') +
+      ('<div class="pov-opts">' + (L.vid && mode === 'role' ? '<label>Giọng các nhân vật: <span class="seg sm"><button type="button" data-pv="voice" data-v="clip" class="' + (voiceSrc === 'clip' ? 'on' : '') + '">📺 Clip gốc</button><button type="button" data-pv="voice" data-v="tts" class="' + (voiceSrc === 'tts' ? 'on' : '') + '">🤖 Máy đọc</button></span></label>' : '') +
+        (mode === 'role' ? '<label><input type="checkbox" data-pv="lfchk"' + (lf ? ' checked' : '') + '> Nghe ' + esc(witness) + ' trả lời hết (giọng thật) rồi em mới nói theo</label><label><input type="checkbox" data-pv="subs"' + (subs ? ' checked' : '') + '> Hiện phụ đề lời các nhân vật</label>' : povWhoChips()) +
+        '<label><input type="checkbox" data-pv="hidechk"' + (hideMine ? ' checked' : '') + '> Ẩn kịch bản (chỉ hiện chữ cái đầu, nói theo trí nhớ)</label></div>') +
       (!SRec ? '<div class="pv-heard warn" style="margin-top:10px">⚠️ Trình duyệt này chưa nghe được giọng nói. Mở bằng Chrome (máy tính/Android) hoặc Safari (iPhone) để được chấm điểm.</div>' : '') +
       '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn pri" data-pv="start">' + (cont ? '▶ Tiếp tục' : '▶ Bắt đầu') + '</button>' + (cont ? '<button class="btn" data-pv="restart">Làm lại từ đầu</button>' : '') + '</div>' +
       '<div class="small" style="opacity:.7;margin-top:10px">⏱ khoảng ' + povMinutes(L).est + ' phút · 🎬 ' + povMinTxt(povMinutes(L).video) + ' video gốc' + (sd.time >= 60 ? ' · đã luyện ' + povMinTxt(sd.time) : '') + ' · ' + segs.length + ' lượt lời · ' + sd.mine + ' câu của em' + (sd.perf != null ? ' · <b class="pv-perf ' + povGradeCls(sd.perf) + '">Điểm TB ' + sd.perf + '/100 · ' + povGrade(sd.perf) + '</b> (' + sd.tries + ' lần đọc)' : '') + ' · 🎧 nên đeo tai nghe để micro không bắt tiếng loa' + '</div></div>';
@@ -2558,8 +2565,8 @@ function openPov(lid, opts) {
     }
     // shadow
     const s = segs[shList()[si]];
-    $p.innerHTML = '<div class="pv-ctl"><button class="btn sm" data-pv="replay">🔁 Nghe lại mẫu</button><button class="btn sm" data-pv="slowm">🐢 Chậm</button>' + (L.vid ? '<button class="btn sm ghost" data-pv="voice" data-v="' + (voiceSrc === 'clip' ? 'tts' : 'clip') + '">' + (voiceSrc === 'clip' ? '📺 Mẫu: clip gốc' : '🤖 Mẫu: máy đọc') + '</button>' : '') + '<span class="grow"></span>' + (si > 0 ? '<button class="btn sm ghost" data-pv="shprev">← Câu trước</button>' : '') + '</div>' +
-      (s.who !== 'witness' ? '<div class="small" style="opacity:.75;margin-bottom:6px">' + icoOf(s) + ' Lời của ' + esc(nameOf(s)) + '</div>' : '') + '<div class="pv-turn"></div>';
+    $p.innerHTML = '<div class="pv-ctl"><button class="btn sm" data-pv="replay">🔁 Nghe lại mẫu</button><button class="btn sm" data-pv="slowm">🐢 Chậm</button>' + (L.vid ? '<span class="small" style="opacity:.75">📺 Giọng thật trong video · ' + fmtTs(s.t) + '</span>' : '') + '<span class="grow"></span>' + (si > 0 ? '<button class="btn sm ghost" data-pv="shprev">← Câu trước</button>' : '') + '</div>' +
+      '<div class="pv-turn"></div>';
   }
   /* ---- chạy hội thoại ---- */
   function runRole() {
@@ -2591,7 +2598,8 @@ function openPov(lid, opts) {
   }
   function runShadow(noModel) {
     if (phase !== 'run' || mode !== 'shadow') return;
-    const ls = shList(); if (si >= ls.length) { phase = 'done'; st.si = 0; save(); draw(); return; }
+    const ls = shList(); if (!ls.length) { toast('Không có câu nào có giọng thật cho lựa chọn này.'); phase = 'intro'; draw(); return; }
+    if (si >= ls.length) { phase = 'done'; st.si = 0; save(); draw(); return; }
     st.si = si; save(); draw(); const s = segs[ls[si]];
     me = null; stopListen();
     const go = () => beginMe(s, () => { si++; runShadow(); });
@@ -2607,7 +2615,6 @@ function openPov(lid, opts) {
     const a = e.target.dataset && e.target.dataset.pv; if (!a) return;
     if (a === 'subs') { subs = e.target.checked; st.subs = subs; save(); if (phase === 'run' && mode === 'role') { const s = segs[ri]; if (s && s.who !== 'witness') { $sub.hidden = !subs || $who.hidden; $sub.innerHTML = povWrap(s.text); $sub.dataset.seg = s.id; } const lg = $p.querySelector('.pv-b.cur .pv-bt'); if (lg && s) lg.innerHTML = subs ? povWrap(s.text) : '<i>🎧 Nghe… (phụ đề đang tắt)</i>'; } }
     else if (a === 'lfchk') { lf = e.target.checked; st.lf = lf; save(); heardRun.clear(); }
-    else if (a === 'shall') { shAll = e.target.checked; st.shAll = shAll; si = 0; save(); dots(); }
     else if (a === 'hidechk') { hideMine = e.target.checked; st.hide = hideMine; save(); }
   });
   ov.addEventListener('click', e => {
@@ -2618,6 +2625,7 @@ function openPov(lid, opts) {
     const a = b.dataset.pv; if (b.tagName === 'INPUT') return;
     if (a === 'close') close();
     else if (a === 'mode') setMode(b.dataset.m);
+    else if (a === 'shwho') { shWho = b.dataset.w; st.shWho = shWho; si = 0; st.si = 0; save(); draw(); }
     else if (a === 'voice') { voiceSrc = b.dataset.v; st.voice = voiceSrc; save(); if (phase === 'intro') draw(); else { const bt = $p.querySelector('[data-pv=voice]'); if (bt) { bt.dataset.v = voiceSrc === 'clip' ? 'tts' : 'clip'; bt.textContent = mode === 'shadow' ? (voiceSrc === 'clip' ? '📺 Mẫu: clip gốc' : '🤖 Mẫu: máy đọc') : (voiceSrc === 'clip' ? '📺 Đang dùng clip gốc' : '🤖 Đang dùng máy đọc'); } } }
     else if (a === 'start') startRun();
     else if (a === 'restart') { if (mode === 'role') { ri = 0; segs.forEach(x => { if (x.who === 'witness') delete st.sh[x.id]; }); } else si = 0; save(); startRun(); }

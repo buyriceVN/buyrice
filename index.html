@@ -313,6 +313,13 @@ body.rpgopen{overflow:hidden}
 .notes>*{min-width:0}
 .portal{overflow-x:hidden}
 .nlist{padding:12px;position:sticky;top:12px}
+.nfold{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.nfb{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel2,#f6f3ec);border-radius:10px;padding:7px 9px;font:inherit;font-size:13px;cursor:pointer;text-align:left;color:inherit;min-width:0}
+.nfb:hover{border-color:var(--skc,#b8b2a6)}.nfb.on{background:var(--skbg,var(--accent-soft));border-color:var(--skc,var(--accent));color:var(--skc,inherit);font-weight:700}
+.nfb .nfl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nfb .nfc{font-size:11.5px;background:rgba(0,0,0,.06);border-radius:99px;padding:0 7px;font-weight:700}
+.nfh{font-size:12px;font-weight:800;color:var(--skc,var(--muted));text-transform:uppercase;letter-spacing:.4px;padding:10px 8px 4px;border-top:1px dashed var(--line);margin-top:4px}.nfh:first-of-type{border-top:0;margin-top:0}.nfh span{font-weight:700;opacity:.6}
+.nfh.big{font-size:13.5px;padding:14px 2px 8px;border-top:0}
+
 .nitem{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 10px;border-radius:9px;cursor:pointer;font:inherit}
 .nitem:hover{background:var(--panel2)}
 .nitem.on{background:var(--accent-soft)}
@@ -921,22 +928,37 @@ function paintNoteStatus() {
 async function openNote(n) { await flushNote(); S.noteOpen = n ? n.id : null; S.noteDraft = n ? clone(n) : null; S.noteStatus = n && n.local ? 'local' : n ? 'saved' : ''; render(); }
 async function newNote(sid, by) {
   await flushNote();
-  const t = today(); const n = { id: uid('n'), studentId: sid, date: t, title: 'Buổi học ' + fmtDateShort(t), body: '', skill: '', by, createdAt: new Date().toISOString() };
+  const t = today(); const n = { id: uid('n'), studentId: sid, date: t, title: 'Buổi học ' + fmtDateShort(t), body: '', skill: SKILL_KEYS.includes(S.noteFolder) ? S.noteFolder : '', by, createdAt: new Date().toISOString() };
   S.noteOpen = n.id; S.noteDraft = n; S.noteStatus = 'dirty'; await flushNote(); render();
   const b = $('[data-k="n-body-' + n.id + '"]'); if (b) b.focus();
 }
+/* folder ghi chú theo kỹ năng */
+const NOTE_FOLDERS = SKILLS.map(x => ({ k: x.k, label: x.short, ico: { speaking: '🗣️', listening: '🎧', writing: '✍️', reading: '📖' }[x.k] || '📁' })).concat([{ k: 'none', label: 'Chưa gắn', ico: '🗂️' }]);
+const noteFolderKey = n => SKILL_KEYS.includes(n && n.skill) ? n.skill : 'none';
+function noteFolderBar(all, cur, sid) {
+  const cnt = { all: all.length }; NOTE_FOLDERS.forEach(f => cnt[f.k] = 0); all.forEach(n => cnt[noteFolderKey(n)]++);
+  return '<div class="nfold">' + [{ k: 'all', label: 'Tất cả', ico: '📚' }].concat(NOTE_FOLDERS).filter(f => f.k === 'all' || f.k !== 'none' || cnt.none).map(f =>
+    '<button class="nfb' + (cur === f.k ? ' on' : '') + '" style="' + (f.k === 'all' || f.k === 'none' ? '' : skVars(f.k)) + '" data-act="noteFolder" data-id="' + f.k + '" data-s="' + sid + '"><span class="nfi">' + (cur === f.k && f.k !== 'all' ? '📂' : f.ico) + '</span><span class="nfl">' + esc(f.label) + '</span><span class="nfc">' + cnt[f.k] + '</span></button>').join('') + '</div>';
+}
 function notesView(s, isPreview) {
-  const all = notesOf(s.id); const q = (S.noteQ || '').toLowerCase().trim();
-  const list = q ? all.filter(n => ((n.title || '') + ' ' + (n.body || '')).toLowerCase().includes(q)) : all;
+  const all0 = notesOf(s.id); const q = (S.noteQ || '').toLowerCase().trim();
   if (S.noteOpen && (!S.noteDraft || S.noteDraft.studentId !== s.id)) { S.noteOpen = null; S.noteDraft = null; }
-  if (!S.noteOpen && all.length) { S.noteDraft = clone(all[0]); S.noteOpen = all[0].id; S.noteStatus = all[0].local ? 'local' : 'saved'; }
+  const live = n => (n.id === S.noteOpen && S.noteDraft ? Object.assign({}, n, { skill: S.noteDraft.skill }) : n);
+  const all = all0.map(live), fold = S.noteFolder && (S.noteFolder === 'all' || NOTE_FOLDERS.some(f => f.k === S.noteFolder)) ? S.noteFolder : 'all';
+  const inF = n => fold === 'all' || noteFolderKey(n) === fold;
+  const list = all.filter(n => inF(n) && (!q || ((n.title || '') + ' ' + (n.body || '')).toLowerCase().includes(q)));
+  if (!S.noteOpen && list.length) { const f0 = all0.find(n => n.id === list[0].id); S.noteDraft = clone(f0); S.noteOpen = f0.id; S.noteStatus = f0.local ? 'local' : 'saved'; }
   const d = S.noteDraft; const hasLocal = all.some(n => n.local);
   let warn = '';
   if (S.mode === 'cloud' && !notesCloudOK()) warn = '<div class="banner warn">Chưa lưu được lên mạng, ghi chú đang tạm lưu <b>trên máy này</b>. Kiểm tra kết nối rồi bấm “Đưa lên mạng”.</div>' + (hasLocal ? '<div style="margin:-8px 0 14px"><button class="btn sm" data-act="syncNotes" data-id="' + s.id + '">Đưa lên mạng</button></div>' : '');
   else if (hasLocal && notesCloudOK() && S.mode === 'cloud') warn = '<div class="banner info" style="justify-content:space-between"><span>Có ghi chú đang lưu trên máy này.</span><button class="btn sm" data-act="syncNotes" data-id="' + s.id + '">Đưa lên mạng</button></div>';
-  const listHtml = '<div class="card nlist"><button class="btn pri" style="width:100%;justify-content:center;margin-bottom:10px" data-act="newNote" data-id="' + s.id + '">' + ICON.plus + 'Ghi chú mới</button>' +
-    '<input class="inp" data-k="n-search" data-nq placeholder="Tìm trong ghi chú…" value="' + esc(S.noteQ || '') + '" style="margin-bottom:8px">' +
-    (list.length ? list.map(n => '<button class="nitem ' + (n.id === S.noteOpen ? 'on' : '') + '" data-act="openNote" data-id="' + n.id + '" data-s="' + s.id + '"><div class="small muted">' + fmtDate(n.date) + (n.by === 'teacher' ? ' · Giáo viên ghi' : '') + (n.local ? ' · trên máy' : '') + (((n.id === S.noteOpen && d ? d.images : n.images) || []).length ? ' · ' + ((n.id === S.noteOpen && d ? d.images : n.images) || []).length + ' ảnh' : '') + '</div><div class="t">' + esc(n.id === S.noteOpen && d ? d.title || 'Không tiêu đề' : n.title || 'Không tiêu đề') + '</div><div class="sn">' + esc(((n.id === S.noteOpen && d ? d.body : n.body) || '').slice(0, 80) || '…') + '</div></button>').join('') : '<div class="small muted" style="padding:10px">' + (q ? 'Không tìm thấy.' : 'Chưa có ghi chú nào.') + '</div>') + '</div>';
+  const itemOf = n => '<button class="nitem ' + (n.id === S.noteOpen ? 'on' : '') + '" data-act="openNote" data-id="' + n.id + '" data-s="' + s.id + '"><div class="small muted">' + fmtDate(n.date) + (n.by === 'teacher' ? ' · Giáo viên ghi' : '') + (n.local ? ' · trên máy' : '') + (((n.id === S.noteOpen && d ? d.images : n.images) || []).length ? ' · ' + ((n.id === S.noteOpen && d ? d.images : n.images) || []).length + ' ảnh' : '') + '</div><div class="t">' + esc(n.id === S.noteOpen && d ? d.title || 'Không tiêu đề' : n.title || 'Không tiêu đề') + '</div><div class="sn">' + esc(((n.id === S.noteOpen && d ? d.body : n.body) || '').slice(0, 80) || '…') + '</div></button>';
+  const grouped = fold === 'all' && !q && NOTE_FOLDERS.filter(f => list.some(n => noteFolderKey(n) === f.k)).length > 1;
+  const items = !list.length ? '<div class="small muted" style="padding:10px">' + (q ? 'Không tìm thấy.' : fold === 'all' ? 'Chưa có ghi chú nào.' : 'Folder này chưa có ghi chú. Bấm “Ghi chú mới” để thêm vào đây.') + '</div>'
+    : grouped ? NOTE_FOLDERS.map(f => { const ns = list.filter(n => noteFolderKey(n) === f.k); return ns.length ? '<div class="nfh" style="' + (f.k === 'none' ? '' : skVars(f.k)) + '">' + f.ico + ' ' + esc(f.label) + ' <span>' + ns.length + '</span></div>' + ns.map(itemOf).join('') : ''; }).join('') : list.map(itemOf).join('');
+  const listHtml = '<div class="card nlist"><button class="btn pri" style="width:100%;justify-content:center;margin-bottom:10px" data-act="newNote" data-id="' + s.id + '">' + ICON.plus + 'Ghi chú mới' + (fold !== 'all' && fold !== 'none' ? ' · ' + esc(skillOf(fold).short) : '') + '</button>' +
+    noteFolderBar(all, fold, s.id) +
+    '<input class="inp" data-k="n-search" data-nq placeholder="Tìm trong ghi chú…" value="' + esc(S.noteQ || '') + '" style="margin-bottom:8px">' + items + '</div>';
   let ed;
   if (!d) ed = '<div class="card"><div class="empty"><h3>Sổ ghi chú trên lớp</h3><p>Ghi lại từ vựng, cấu trúc, lỗi sai và lời dặn của giáo viên trong mỗi buổi học.</p><button class="btn pri" style="margin-top:10px" data-act="newNote" data-id="' + s.id + '">' + ICON.plus + 'Tạo ghi chú đầu tiên</button></div></div>';
   else ed = '<div class="card neditor"><div class="row" style="justify-content:space-between"><div class="row"><input type="date" class="inp" data-nf="date" value="' + esc(d.date) + '" style="width:auto;padding:5px 9px"><div class="nsk">' +
@@ -951,7 +973,7 @@ function notesView(s, isPreview) {
 function tNotes(s) {
   const ns = notesOf(s.id, S.mode === 'cloud');
   return '<div class="row" style="margin-bottom:12px"><div class="grow muted">Ghi chú học sinh tự viết trên lớp. ' + (S.mode === 'cloud' ? 'Ghi chú em lưu trên máy riêng (khi chỉ có quyền xem) sẽ không hiện ở đây.' : '') + '</div><button class="btn" data-act="preview" data-id="' + s.id + '" data-v="notes">' + ICON.edit + 'Mở sổ ghi chú của em</button></div>' +
-    (ns.length ? ns.map(n => '<div class="card tnote"><div class="row" style="justify-content:space-between;margin-bottom:6px"><div class="row"><b>' + fmtDate(n.date) + '</b>' + (SKILL_KEYS.includes(n.skill) ? skChip(n.skill) : '') + (n.by === 'teacher' ? '<span class="tag">Giáo viên ghi</span>' : '') + '</div><span class="small muted">sửa lần cuối ' + fmtDate(n.updatedAt) + '</span></div><h3 style="margin-bottom:6px">' + esc(n.title || 'Không tiêu đề') + '</h3><div class="pre">' + esc(n.body || '') + '</div>' + imgThumbs(n.images, false, n.id) + '</div>').join('')
+    (ns.length ? NOTE_FOLDERS.map(f => { const g = ns.filter(n => noteFolderKey(n) === f.k); return g.length ? '<div class="nfh big" style="' + (f.k === 'none' ? '' : skVars(f.k)) + '">' + f.ico + ' ' + esc(f.label) + ' <span>' + g.length + '</span></div>' + g.map(n => '<div class="card tnote"><div class="row" style="justify-content:space-between;margin-bottom:6px"><div class="row"><b>' + fmtDate(n.date) + '</b>' + (SKILL_KEYS.includes(n.skill) ? skChip(n.skill) : '') + (n.by === 'teacher' ? '<span class="tag">Giáo viên ghi</span>' : '') + '</div><span class="small muted">sửa lần cuối ' + fmtDate(n.updatedAt) + '</span></div><h3 style="margin-bottom:6px">' + esc(n.title || 'Không tiêu đề') + '</h3><div class="pre">' + esc(n.body || '') + '</div>' + imgThumbs(n.images, false, n.id) + '</div>').join('') : ''; }).join('')
       : '<div class="card"><div class="empty"><h3>Chưa có ghi chú</h3><p>Khi học sinh ghi chú ở tab “Ghi chú” trên trang của em, nội dung sẽ hiện ở đây.</p></div></div>');
 }
 
@@ -4526,6 +4548,7 @@ document.addEventListener('click', async e => {
     /* portal */
     case 'ptab': await flushNote(); S.pTab = el.dataset.v; render(); break;
     case 'newNote': await newNote(id, S.previewSid ? 'teacher' : 'student'); break;
+    case 'noteFolder': { await flushNote(); S.noteFolder = id; if (S.noteDraft && id !== 'all' && noteFolderKey(S.noteDraft) !== id) { S.noteOpen = null; S.noteDraft = null; S.noteStatus = ''; } render(); break; }
     case 'openNote': { const n = notesOf(el.dataset.s).find(x => x.id === id); await openNote(n); break; }
     case 'delNote': {
       const d = S.noteDraft; if (!d || !(await confirmBox('Xoá ghi chú “' + (d.title || 'Không tiêu đề') + '”?'))) return;
@@ -4579,7 +4602,7 @@ document.addEventListener('change', async e => {
   if (el.matches && el.matches('[data-nimg]')) { addNoteImages(el.files); el.value = ''; return; }
   if (el.dataset && el.dataset.lf === 'date' && S.lessonId) { const l = editLesson(S.lessonId); if (l && el.value) { l.date = el.value; saveLesson(S.lessonId, true); } return; }
   if (el.dataset && el.dataset.nf && S.noteDraft && (el.dataset.nf === 'date' || el.dataset.nf === 'skill')) {
-    S.noteDraft[el.dataset.nf] = el.value; S.noteStatus = 'dirty'; await flushNote(); render(); return;
+    S.noteDraft[el.dataset.nf] = el.value; if (el.dataset.nf === 'skill' && S.noteFolder && S.noteFolder !== 'all') S.noteFolder = el.value; S.noteStatus = 'dirty'; await flushNote(); render(); return;
   }
   if (el.dataset && el.dataset.chg === 'modSkill') {
     const v = el.value; await saveModules(el.dataset.col, el.dataset.id, ms => { ms.find(x => x.id === el.dataset.m).skill = v; }); return;

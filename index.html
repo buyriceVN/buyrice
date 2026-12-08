@@ -318,6 +318,8 @@ body.rpgopen{overflow:hidden}
 .nfb:hover{border-color:var(--skc,#b8b2a6)}.nfb.on{background:var(--skbg,var(--accent-soft));border-color:var(--skc,var(--accent));color:var(--skc,inherit);font-weight:700}
 .nfb .nfl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nfb .nfc{font-size:11.5px;background:rgba(0,0,0,.06);border-radius:99px;padding:0 7px;font-weight:700}
 .nfh{font-size:12px;font-weight:800;color:var(--skc,var(--muted));text-transform:uppercase;letter-spacing:.4px;padding:10px 8px 4px;border-top:1px dashed var(--line);margin-top:4px}.nfh:first-of-type{border-top:0;margin-top:0}.nfh span{font-weight:700;opacity:.6}
+.nfold.wide{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.nfold.wide .nfb{flex:0 0 auto;padding:6px 11px}
+.lpick .chip.on{background:var(--skbg,var(--accent-soft));border-color:var(--skc,var(--accent));color:var(--skc,inherit)}
 .nfh.big{font-size:13.5px;padding:14px 2px 8px;border-top:0}
 
 .nitem{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 10px;border-radius:9px;cursor:pointer;font:inherit}
@@ -1248,11 +1250,31 @@ function buildBoard(id, editable) {
 }
 function boardSlot(id, editable) { return '<div class="bslot" data-board-slot="' + id + '" data-edit="' + (editable ? 1 : 0) + '"></div>'; }
 function lessonStudentsLabel(l) { const ids = l.studentIds || []; if (!ids.length) return 'Tất cả học sinh'; return ids.map(i => (S.data.students[i] || {}).name).filter(Boolean).join(', ') || 'Chưa chọn học sinh'; }
+/* folder bài giảng theo kỹ năng: dùng l.skill, chưa gắn thì tự đoán theo tên bài */
+function lessonGuessSkill(l) {
+  const t = ((l.title || '') + ' ' + String(l.text || '').slice(0, 160)).toLowerCase();
+  if (/listening|\bnghe\b|section \d|map label/.test(t)) return 'listening';
+  if (/writing|task ?[12]\b|\bviết\b|essay|bar chart|line graph|pie chart/.test(t)) return 'writing';
+  if (/reading|\bđọc\b|passage|true ?\/? ?false|matching heading/.test(t)) return 'reading';
+  if (/speaking|\bnói\b|part ?[123]\b|cue card|phản xạ|giao tiếp|pronunciation|phát âm/.test(t)) return 'speaking';
+  return 'none';
+}
+const lessonSkill = l => SKILL_KEYS.includes(l.skill) ? l.skill : l.skill === 'none' ? 'none' : lessonGuessSkill(l);
+function skillFolderBar(items, keyOf, cur, act, extra, wide) {
+  const cnt = { all: items.length }; NOTE_FOLDERS.forEach(f => cnt[f.k] = 0); items.forEach(x => cnt[keyOf(x)]++);
+  return '<div class="nfold' + (wide ? ' wide' : '') + '">' + [{ k: 'all', label: 'Tất cả', ico: '📚' }].concat(NOTE_FOLDERS).filter(f => f.k !== 'none' || cnt.none).map(f =>
+    '<button class="nfb' + (cur === f.k ? ' on' : '') + '" style="' + (f.k === 'all' || f.k === 'none' ? '' : skVars(f.k)) + '" data-act="' + act + '" data-id="' + f.k + '"' + (extra || '') + '><span class="nfi">' + (cur === f.k && f.k !== 'all' ? '📂' : f.ico) + '</span><span class="nfl">' + esc(f.label) + '</span><span class="nfc">' + cnt[f.k] + '</span></button>').join('') + '</div>';
+}
+const curFolder = v => v && (v === 'all' || NOTE_FOLDERS.some(f => f.k === v)) ? v : 'all';
 function vLessons() {
-  const ls = lessonList(); const td = ls.find(l => l.date === today());
+  const ls0 = lessonList(); const td = ls0.find(l => l.date === today());
+  const fold = curFolder(S.lFolder), ls = ls0.filter(l => fold === 'all' || lessonSkill(l) === fold);
+  const row = l => '<div class="list-item"><b style="min-width:92px">' + fmtDate(l.date) + '</b><div class="grow" style="min-width:0"><div style="font-weight:600">' + esc(l.title || 'Bài giảng') + (l.date === today() ? ' <span class="tag s3">Hôm nay</span>' : '') + ' ' + (lessonSkill(l) !== 'none' ? skChip(lessonSkill(l)) : '') + '</div><div class="small muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(lessonStudentsLabel(l)) + ' · ' + ((l.pages || []).length || 1) + ' trang bảng' + (l.text ? ' · ' + esc(l.text.slice(0, 80)) : '') + '</div></div><button class="btn sm" data-act="lOpen" data-id="' + l.id + '">Mở</button></div>';
+  const grouped = fold === 'all' && NOTE_FOLDERS.filter(f => ls.some(l => lessonSkill(l) === f.k)).length > 1;
+  const listHtml = !ls.length ? '<div class="card pad muted">Folder này chưa có bài giảng.</div>' : '<div class="card pad">' + (grouped ? NOTE_FOLDERS.map(f => { const g = ls.filter(l => lessonSkill(l) === f.k); return g.length ? '<div class="nfh" style="' + (f.k === 'none' ? '' : skVars(f.k)) + '">' + f.ico + ' ' + esc(f.label) + ' <span>' + g.length + '</span></div>' + g.map(row).join('') : ''; }).join('') : ls.map(row).join('')) + '</div>';
   return '<div class="head"><div><h1>Bài giảng</h1><div class="sub">Viết và vẽ trên bảng trắng trong lúc dạy qua Zoom. Học sinh mở trang của mình, vào tab “Bài giảng” là thấy bảng cập nhật sau vài giây, chép chữ và tải ảnh bảng về.</div></div>' +
     '<div class="row">' + (td ? '<button class="btn" data-act="lNew">' + ICON.plus + 'Bài mới</button><button class="btn pri" data-act="lOpen" data-id="' + td.id + '">' + ICON.board + 'Mở bài giảng hôm nay</button>' : '<button class="btn pri" data-act="lNew">' + ICON.board + 'Bắt đầu bài giảng hôm nay</button>') + '</div></div>' +
-    (ls.length ? '<div class="card pad">' + ls.map(l => '<div class="list-item"><b style="min-width:92px">' + fmtDate(l.date) + '</b><div class="grow" style="min-width:0"><div style="font-weight:600">' + esc(l.title || 'Bài giảng') + (l.date === today() ? ' <span class="tag s3">Hôm nay</span>' : '') + '</div><div class="small muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(lessonStudentsLabel(l)) + ' · ' + ((l.pages || []).length || 1) + ' trang bảng' + (l.text ? ' · ' + esc(l.text.slice(0, 80)) : '') + '</div></div><button class="btn sm" data-act="lOpen" data-id="' + l.id + '">Mở</button></div>').join('') + '</div>'
+    (ls0.length ? skillFolderBar(ls0, lessonSkill, fold, 'lFolder', '', true) + listHtml
       : '<div class="card"><div class="empty"><h3>Chưa có bài giảng nào</h3><p>Bấm “Bắt đầu bài giảng hôm nay” trước giờ học, chia sẻ màn hình tab này trên Zoom rồi viết lên bảng.</p></div></div>');
 }
 function vLesson(id) {
@@ -1262,6 +1284,7 @@ function vLesson(id) {
     '<input class="inp lttl" data-lf="title" data-k="l-title-' + id + '" value="' + esc(l.title || '') + '" placeholder="Tên bài giảng">' +
     '<input class="inp" type="date" data-lf="date" value="' + esc(l.date || today()) + '" style="width:auto">' +
     '<button class="ib del" title="Xoá bài giảng" data-act="lDel" data-id="' + id + '">' + ICON.trash + '</button></div>' +
+    '<div class="row lstu"><span class="small muted">Folder kỹ năng:</span>' + NOTE_FOLDERS.map(f => '<button class="chip ' + (lessonSkill(l) === f.k ? 'on' : '') + '" style="' + (f.k === 'none' ? '' : skVars(f.k)) + '" data-act="lSkill" data-id="' + id + '" data-v="' + f.k + '">' + f.ico + ' ' + esc(f.label) + '</button>').join('') + (!l.skill && lessonSkill(l) !== 'none' ? '<span class="small muted">(máy tự nhận theo tên bài)</span>' : '') + '</div>' +
     '<div class="row lstu"><span class="small muted">Học sinh xem được:</span><button class="chip ' + (!ids.length ? 'on' : '') + '" data-act="lStu" data-id="' + id + '" data-v="">Tất cả</button>' +
     studs.map(s => '<button class="chip ' + (ids.includes(s.id) ? 'on' : '') + '" data-act="lStu" data-id="' + id + '" data-v="' + s.id + '"><span class="dot" style="background:' + esc(s.color) + '"></span>' + esc(s.name) + '</button>').join('') + '</div>' +
     boardSlot(id, true) +
@@ -1274,13 +1297,13 @@ function lessonTodayBanner(s) {
   return '<div class="lban"><span class="live">●</span><div class="grow"><b>Bài giảng hôm nay</b> · ' + esc(l.title || '') + '</div><button class="btn sm pri" data-act="pLesson" data-id="' + l.id + '">' + ICON.board + 'Xem bảng</button></div>';
 }
 function lessonTab(s, isPreview) {
-  const ls = lessonsFor(s.id);
+  const lsAll = lessonsFor(s.id), fold = curFolder(S.plFolder), lsF = lsAll.filter(l => fold === 'all' || lessonSkill(l) === fold), ls = lsF.length ? lsF : lsAll;
   if (!ls.length) return '<div class="card"><div class="empty"><h3>Chưa có bài giảng</h3><p>Khi giáo viên viết bảng trong buổi học, bài giảng sẽ hiện ở đây để em xem và chép lại.</p></div></div>';
   if (!S.lessonOpen || !ls.some(l => l.id === S.lessonOpen)) S.lessonOpen = ls[0].id;
   const meta = ls.find(l => l.id === S.lessonOpen); const full = lessonData(meta.id);
   if (!full && S.role === 'student') fetchLesson(meta.id);
   const text = (full || meta).text || '';
-  return '<div class="row lpick">' + ls.slice(0, 12).map(l => '<button class="chip ' + (l.id === meta.id ? 'on' : '') + '" data-act="pLesson" data-id="' + l.id + '">' + (l.date === today() ? 'Hôm nay' : fmtDateShort(l.date)) + ' · ' + esc(l.title || 'Bài giảng') + '</button>').join('') + '</div>' +
+  return skillFolderBar(lsAll, lessonSkill, fold, 'plFolder', ' data-s="' + s.id + '"', true) + '<div class="row lpick">' + ls.slice(0, 30).map(l => '<button class="chip ' + (l.id === meta.id ? 'on' : '') + '" style="' + (lessonSkill(l) === 'none' ? '' : skVars(lessonSkill(l))) + '" data-act="pLesson" data-id="' + l.id + '">' + (l.date === today() ? 'Hôm nay' : fmtDateShort(l.date)) + ' · ' + esc(l.title || 'Bài giảng') + '</button>').join('') + '</div>' +
     '<h3 style="margin:6px 0 10px">' + esc(meta.title || 'Bài giảng') + ' <span class="small muted" style="font-weight:400">· ' + fmtDate(meta.date) + '</span></h3>' +
     (full ? boardSlot(meta.id, false) : '<div class="card"><div class="empty">Đang tải bảng…</div></div>') +
     '<div class="card pad" style="margin-top:16px"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3>Ghi chú của giáo viên</h3><div class="row">' + (text ? '<button class="btn sm" data-act="lCopy" data-id="' + meta.id + '">' + ICON.copy + 'Sao chép chữ</button>' : '') + '<button class="btn sm" data-act="lDl" data-id="' + meta.id + '">' + ICON.dl + 'Tải ảnh bảng</button>' + (!isPreview ? '<button class="btn sm pri" data-act="lToNote" data-id="' + meta.id + '">' + ICON.plus + 'Lưu bảng + chữ vào Ghi chú</button>' : '') + '</div></div>' +
@@ -1303,7 +1326,7 @@ async function lessonToNote(sid, id) {
   const l = lessonData(id) || (S.data.lessons || {})[id]; if (!l) return;
   await flushNote();
   const ex = notesOf(sid).find(n => n.lessonId === id);
-  const n = ex ? clone(ex) : { id: uid('n'), studentId: sid, date: l.date || today(), title: l.title || 'Bài giảng', body: '', skill: '', by: 'student', lessonId: id, createdAt: new Date().toISOString() };
+  const n = ex ? clone(ex) : { id: uid('n'), studentId: sid, date: l.date || today(), title: l.title || 'Bài giảng', body: '', skill: SKILL_KEYS.includes(lessonSkill(l)) ? lessonSkill(l) : '', by: 'student', lessonId: id, createdAt: new Date().toISOString() };
   delete n.local;
   const t = (l.text || '').trim();
   if (t && !(n.body || '').includes(t)) n.body = n.body ? n.body.replace(/\s+$/, '') + '\n\n— Cập nhật từ bài giảng —\n' + t : t;
@@ -4466,6 +4489,9 @@ document.addEventListener('click', async e => {
     case 'lNew': await newLesson(); break;
     case 'lOpen': go('lesson', { lessonId: id }); break;
     case 'lDel': { const l = S.data.lessons[id]; if (l && await confirmBox('Xoá bài giảng “' + (l.title || '') + '”? Học sinh sẽ không xem được nữa.')) { clearTimeout(lessonTimers[id]); lessonTimers[id] = null; delete lessonLocal[id]; delete boardCache[id + '|e']; delete boardCache[id + '|v']; await delDoc('lessons', id); go('lessons'); } break; }
+    case 'lSkill': { const l = editLesson(id); l.skill = el.dataset.v; saveLesson(id, true); render(); break; }
+    case 'lFolder': S.lFolder = id; render(); break;
+    case 'plFolder': { S.plFolder = id; const ls = lessonsFor(el.dataset.s).filter(l => id === 'all' || lessonSkill(l) === id); if (ls.length && !ls.some(l => l.id === S.lessonOpen)) { S.lessonOpen = ls[0].id; if (S.role === 'student') fetchLesson(ls[0].id); } render(); break; }
     case 'lStu': { const l = editLesson(id); const v = el.dataset.v; let ids = (l.studentIds || []).slice(); if (!v) ids = []; else ids = ids.includes(v) ? ids.filter(x => x !== v) : ids.concat(v); l.studentIds = ids; saveLesson(id, true); render(); break; }
     case 'pLesson': await flushNote(); S.pTab = 'lesson'; S.lessonOpen = id; render(); if (S.role === 'student') fetchLesson(id); break;
     case 'lCopy': { const l = lessonData(id) || S.data.lessons[id]; try { await navigator.clipboard.writeText((l && l.text) || ''); toast('Đã sao chép, em dán vào vở hoặc ứng dụng ghi chú nhé.'); } catch (e2) { toast('Không sao chép được, em bôi đen đoạn chữ rồi bấm Ctrl+C.'); } break; }

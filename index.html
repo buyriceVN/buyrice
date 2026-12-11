@@ -313,6 +313,13 @@ body.rpgopen{overflow:hidden}
 .notes>*{min-width:0}
 .portal{overflow-x:hidden}
 .nlist{padding:12px;position:sticky;top:12px}
+.tnp h2{font-size:18px}
+.tn{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-top:8px;background:#fffdf3}
+.tn.pin{border-color:#e7c35a;background:#fff8dc}.tn.done{opacity:.6}.tn.done .tn-b{text-decoration:line-through}
+.tn-h{display:flex;align-items:center;gap:6px}.tn-ck,.tn-pin,.tn-go{background:none;border:0;cursor:pointer;font-size:17px;padding:0 3px;line-height:1;color:inherit}
+.tn-st{font:inherit;font-size:12.5px;border:1px solid var(--line);border-radius:99px;padding:2px 8px;background:#fff;max-width:150px}
+.tn-b{width:100%;box-sizing:border-box;border:0;background:transparent;font:inherit;font-size:14.5px;line-height:1.5;resize:none;padding:4px 2px;min-height:44px;overflow:hidden}.tn-b:focus{outline:none}
+
 .nfold{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
 .nfb{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel2,#f6f3ec);border-radius:10px;padding:7px 9px;font:inherit;font-size:13px;cursor:pointer;text-align:left;color:inherit;min-width:0}
 .nfb:hover{border-color:var(--skc,#b8b2a6)}.nfb.on{background:var(--skbg,var(--accent-soft));border-color:var(--skc,var(--accent));color:var(--skc,inherit);font-weight:700}
@@ -708,7 +715,7 @@ const ICON = {
 };
 
 /* ============ state ============ */
-const COLS = ['students', 'tasks', 'sessions', 'subs', 'templates', 'notes', 'plans', 'weekly', 'lessons', 'wordsets', 'rpgsounds', 'sched', 'povp'];
+const COLS = ['students', 'tasks', 'sessions', 'subs', 'templates', 'notes', 'plans', 'weekly', 'lessons', 'wordsets', 'rpgsounds', 'sched', 'povp', 'tnotes'];
 const S = {
   mode: 'loading', role: null, db: null, user: null, assets: null, canWrite: true,
   data: { students: {}, tasks: {}, sessions: {}, subs: {}, templates: {}, notes: {}, plans: {}, weekly: {}, lessons: {}, wordsets: {}, rpgsounds: {}, sched: {} }, openPlans: {}, gsetOpen: null, wk: null, lessonId: null, lessonOpen: null, lessonFull: {},
@@ -2016,8 +2023,40 @@ function rpgTemplate() {
    Mỗi chunk: { id, text, meaning, ipa, example, group, note, sample? }. Học sinh có chương lộ trình mang field `chunks` thì thấy tab 🍂 IELTS. */
 const CHASE_VER = '4';
 const CHUNK_SKILLS = [['speaking', 'Speaking', '🗣️'], ['writing', 'Writing', '✍️'], ['listening', 'Listening', '🎧']];
+/* Speaking Part 2 chia 3 nhóm: người · nơi chốn · trải nghiệm */
+const CHUNK_P2_OLD = 'Part 2 · Describing People, Places & Experiences';
+const CHUNK_P2_SAMPLES = [
+  ['people', 'someone I really look up to', 'người tôi rất ngưỡng mộ', 'My grandmother is someone I really look up to.'],
+  ['people', 'down-to-earth', 'giản dị, khiêm tốn', 'Despite being famous, he is very down-to-earth.'],
+  ['people', 'have a great sense of humour', 'rất có khiếu hài hước', 'My best friend has a great sense of humour and always makes me laugh.'],
+  ['places', 'off the beaten track', 'nơi ít người biết, chưa bị du lịch hoá', 'We found a little café off the beaten track in the Old Quarter.'],
+  ['places', 'breathtaking scenery', 'phong cảnh ngoạn mục', 'Ha Giang is famous for its breathtaking scenery.'],
+  ['places', 'a hidden gem', 'viên ngọc ẩn, nơi tuyệt vời ít người biết', 'This bookshop is a hidden gem in the middle of Hanoi.'],
+  ['exp', 'a once-in-a-lifetime experience', 'một trải nghiệm có một không hai', 'Seeing the northern lights was a once-in-a-lifetime experience.'],
+  ['exp', 'what struck me the most was', 'điều làm tôi ấn tượng nhất là', 'What struck me the most was how friendly the locals were.'],
+  ['exp', 'I will never forget the moment when', 'tôi sẽ không bao giờ quên khoảnh khắc', 'I will never forget the moment when I first stepped on stage.'],
+];
+function chunkP2Kind(it) {
+  const t = ((it.text || '') + ' ' + (it.example || '') + ' ' + (it.meaning || '')).toLowerCase();
+  if (/\b(he|she|him|her|his|person|someone|somebody|friend|mother|father|mum|dad|grand\w*|teacher|character|personality|look up to|role model|kind-hearted|easy-going|down-to-earth|sense of humou?r)\b|người /.test(t)) return 'people';
+  if (/\b(place|city|town|village|located|scenery|view|lake|beach|mountain|street|caf[eé]|neighbou?rhood|atmosphere|landmark|museum|park|restaurant|off the beaten|hidden gem)\b|nơi|địa điểm|phong cảnh/.test(t)) return 'places';
+  return 'exp';
+}
+async function migrateChunkP2() {
+  const set = chunkSet('speaking'); if (!set || !(set.groups || []).includes(CHUNK_P2_OLD)) return;
+  const G = CHUNK_GROUPS.speaking, map = { people: G[1], places: G[2], exp: G[3] };
+  const cur = clone(set), gi = cur.groups.indexOf(CHUNK_P2_OLD);
+  cur.groups.splice(gi, 1, G[1], G[2], G[3]);
+  (cur.items || []).forEach(it => { if (it.group === CHUNK_P2_OLD) it.group = map[chunkP2Kind(it)]; });
+  const have = new Set((cur.items || []).map(it => String(it.text).toLowerCase()));
+  ['people', 'places', 'exp'].forEach(k => { if (!(cur.items || []).some(it => it.group === map[k])) CHUNK_P2_SAMPLES.filter(x => x[0] === k && !have.has(x[1].toLowerCase())).forEach(x => cur.items.push({ id: uid('c'), text: x[1], meaning: x[2], example: x[3], group: map[k], ipa: '', sample: true })); });
+  cur.updatedAt = new Date().toISOString();
+  await saveDoc('wordsets', chunkSetId('speaking'), cur);
+  toast('Đã chia Speaking Part 2 thành 3 nhóm: People · Places · Experiences.');
+  fillMissingIpa('wordsets');
+}
 const CHUNK_GROUPS = {
-  speaking: ['Part 1 · Everyday Topics', 'Part 2 · Describing People, Places & Experiences', 'Part 3 · Opinions & Discussion'],
+  speaking: ['Part 1 · Everyday Topics', 'Part 2 · People (Describe a person)', 'Part 2 · Places (Describe a place)', 'Part 2 · Experiences (Describe an experience)', 'Part 3 · Opinions & Discussion'],
   writing: ['Task 1 · Describing Trends & Data', 'Task 2 · Giving Opinions & Arguments', 'Task 2 · Causes, Effects & Solutions'],
   listening: ['Sections 1–2 · Everyday Situations', 'Section 3 · Academic Discussions', 'Section 4 · Lectures & Talks'],
 };
@@ -2025,10 +2064,9 @@ const CHUNK_SAMPLES = {
   speaking: [
     [0, "I'm a big fan of", 'tôi rất thích / mê', "I'm a big fan of street food, especially phở."],
     [0, 'in my spare time', 'lúc rảnh rỗi', 'In my spare time, I usually go for a walk around Hoan Kiem Lake.'],
-    [1, 'a once-in-a-lifetime experience', 'một trải nghiệm có một không hai', 'Seeing the northern lights was a once-in-a-lifetime experience.'],
-    [1, 'what struck me the most was', 'điều làm tôi ấn tượng nhất là', 'What struck me the most was how friendly the locals were.'],
-    [2, 'a double-edged sword', 'con dao hai lưỡi', 'Social media is a double-edged sword for teenagers.'],
-    [2, 'from my perspective', 'theo quan điểm của tôi', 'From my perspective, public transport should be free.'],
+    ...CHUNK_P2_SAMPLES.map(x => [x[0] === 'people' ? 1 : x[0] === 'places' ? 2 : 3, x[1], x[2], x[3]]),
+    [4, 'a double-edged sword', 'con dao hai lưỡi', 'Social media is a double-edged sword for teenagers.'],
+    [4, 'from my perspective', 'theo quan điểm của tôi', 'From my perspective, public transport should be free.'],
   ],
   writing: [
     [0, 'a steady increase in', 'sự tăng đều về', 'There was a steady increase in the number of tourists.'],
@@ -2099,6 +2137,7 @@ function chunkRow(sk, it, editable) {
 }
 function vChunks() {
   const sk = S.ckSkill || 'speaking', set = chunkSet(sk), [, name, ico] = chunkSkill(sk);
+  if (S.role === 'teacher' && !S._ckP2 && chunkSet('speaking') && (chunkSet('speaking').groups || []).includes(CHUNK_P2_OLD)) { S._ckP2 = true; setTimeout(migrateChunkP2, 0); }
   const head = '<div class="head"><div><h1>🍂 IELTS Chunks · Band 6+</h1><div class="sub">Bộ chunk cho lộ trình “Học IELTS qua bộ từ vựng dành cho band 6 trở lên” và game <b>Đi chợ cho mẹ</b>. Học sinh có lộ trình này sẽ thấy chunk trong tab 🍂 IELTS.</div></div></div>';
   if (!CHUNK_SKILLS.some(([k]) => chunkSet(k))) return head + '<div class="card pad"><p>Chưa có bộ chunk nào.</p><button class="btn pri" data-act="ckInit">Tạo 3 bộ chunk (Speaking, Writing, Listening)</button></div>';
   const seg = '<div class="seg" style="margin-bottom:14px">' + CHUNK_SKILLS.map(([k, n, i]) => '<button type="button" data-act="ckSkill" data-v="' + k + '" class="' + (k === sk ? 'on' : '') + '">' + i + ' ' + n + ' <span style="opacity:.6">' + (((chunkSet(k) || {}).items) || []).length + '</span></button>').join('') + '</div>';
@@ -3584,6 +3623,7 @@ function render() {
   });
   if (keep) { const el = root.querySelector('[data-k="' + CSS.escape(keep.k) + '"]'); if (el) { el.value = keep.v; el.focus(); try { el.setSelectionRange(keep.s, keep.e); } catch (e) { } } }
   $$('textarea[data-autosize]', root).forEach(autosize);
+  $$('textarea.tn-b', root).forEach(t => { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; });
   const nb = root.querySelector('.neditor textarea'); if (nb) { nb.style.height = 'auto'; nb.style.height = Math.max(nb.scrollHeight + 4, 360) + 'px'; }
   paintNoteStatus();
 }
@@ -3657,7 +3697,7 @@ function vOverview() {
   const now = new Date();
   let html = '<div class="head"><div><h1>Tổng quan</h1><div class="sub">' + WD[now.getDay()] + ', ' + fmtDate(t0) + '</div></div><div class="row"><button class="btn pri" data-act="addStudent">' + ICON.plus + 'Thêm học sinh</button></div></div>';
   if (!studs.length) {
-    return html + '<div class="card"><div class="empty"><h3>Bắt đầu với học sinh đầu tiên</h3><p>Thêm học sinh, thiết kế lộ trình riêng (hoặc dùng mẫu), rồi giao bài dictation và ghi lại từng buổi học.</p><div class="row" style="justify-content:center;margin-top:14px"><button class="btn pri" data-act="addStudent">' + ICON.plus + 'Thêm học sinh</button>' + (Object.keys(S.data.templates).length ? '' : '<button class="btn" data-act="seedTpl">Tạo mẫu lộ trình gợi ý</button>') + '</div></div></div>';
+    return html + '<div class="card"><div class="empty"><h3>Bắt đầu với học sinh đầu tiên</h3><p>Thêm học sinh, thiết kế lộ trình riêng (hoặc dùng mẫu), rồi giao bài dictation và ghi lại từng buổi học.</p><div class="row" style="justify-content:center;margin-top:14px"><button class="btn pri" data-act="addStudent">' + ICON.plus + 'Thêm học sinh</button>' + (Object.keys(S.data.templates).length ? '' : '<button class="btn" data-act="seedTpl">Tạo mẫu lộ trình gợi ý</button>') + '</div></div></div>' + '<div style="margin-top:16px">' + tnPanel() + '</div>';
   }
   html += '<div class="kpis">' +
     kpi(studs.length, 'Học sinh đang học') + kpi(pending.length, 'Bài chờ chấm', pending.length > 0) +
@@ -3669,8 +3709,32 @@ function vOverview() {
       '<div class="list-item">' + avatar(s, 30) + '<div class="grow" style="min-width:0"><div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(t.title) + '</div><div class="small muted">' + esc(s.name) + (t.due ? ' · hạn ' + fmtDateShort(t.due) : '') + '</div></div>' +
       (k === 'submitted' ? '<button class="btn sm teal" data-act="review" data-id="' + t.id + '">Chấm</button>' : k === 'overdue' ? '<span class="tag red">Quá hạn</span>' : '<span class="tag">Sắp đến hạn</span>') + '</div>').join('')
       : '<div class="empty" style="padding:24px 10px">Không có gì cần xử lý. Tuyệt!</div>') +
-    '</div></div></div>';
+    '</div><div style="margin-top:16px">' + tnPanel() + '</div></div></div>';
   return html;
+}
+/* ---- ghi chú của giáo viên (trang Tổng quan, chỉ giáo viên thấy) ---- */
+const tnList = () => Object.entries(S.data.tnotes || {}).filter(([, v]) => v).map(([id, v]) => Object.assign({ id }, v)).sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || (a.done ? 1 : 0) - (b.done ? 1 : 0) || String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+const tnTimers = {}; S.tnDraft = S.tnDraft || {};
+function tnSave(id, patch) { const cur = Object.assign({}, (S.data.tnotes || {})[id], patch, { updatedAt: new Date().toISOString() }); return saveDoc('tnotes', id, cur, true); }
+function tnPanel() {
+  const ls = tnList(), f = S.tnFilter || 'open', studs = activeStudents();
+  const shown = ls.filter(n => f === 'all' ? true : f === 'open' ? !n.done : f === 'done' ? n.done : n.sid === f);
+  const withNotes = studs.filter(st => ls.some(n => n.sid === st.id));
+  const chip = (k, l, c) => '<button class="chip ' + (f === k ? 'on' : '') + '" data-act="tnFilter" data-id="' + k + '">' + l + (c != null ? ' <span class="muted">' + c + '</span>' : '') + '</button>';
+  const note = n => {
+    const st = n.sid && (S.data.students || {})[n.sid], val = S.tnDraft[n.id] != null ? S.tnDraft[n.id] : (n.body || '');
+    return '<div class="tn' + (n.pin ? ' pin' : '') + (n.done ? ' done' : '') + '"><div class="tn-h">' +
+      '<button class="tn-ck" data-act="tnDone" data-id="' + n.id + '" title="' + (n.done ? 'Đánh dấu chưa xong' : 'Đánh dấu đã xong') + '">' + (n.done ? '☑' : '☐') + '</button>' +
+      '<select class="tn-st" data-tns="' + n.id + '" title="Gắn với học sinh"><option value="">Chung</option>' + studs.map(x => '<option value="' + x.id + '"' + (x.id === n.sid ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</select>' +
+      (st ? '<button class="tn-go" data-act="openStudent" data-id="' + n.sid + '" title="Mở trang học sinh">↗</button>' : '') +
+      '<span class="grow"></span><span class="small muted">' + fmtDateShort(String(n.updatedAt || n.createdAt || '').slice(0, 10)) + '</span>' +
+      '<button class="tn-pin" data-act="tnPin" data-id="' + n.id + '" title="' + (n.pin ? 'Bỏ ghim' : 'Ghim lên đầu') + '">' + (n.pin ? '📌' : '📍') + '</button>' +
+      '<button class="ib del" data-act="tnDel" data-id="' + n.id + '" title="Xoá ghi chú">' + ICON.trash + '</button></div>' +
+      '<textarea class="tn-b" data-tn="' + n.id + '" data-k="tn-' + n.id + '" rows="2" placeholder="Viết ghi chú: việc cần làm, điều cần nhớ về học sinh, ý tưởng bài giảng…">' + esc(val) + '</textarea></div>';
+  };
+  return '<div class="card pad tnp"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">📝 Ghi chú của giáo viên</h2><button class="btn sm pri" data-act="tnNew">' + ICON.plus + 'Ghi chú mới</button></div>' +
+    '<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">' + chip('open', 'Chưa xong', ls.filter(n => !n.done).length) + chip('done', 'Đã xong', ls.filter(n => n.done).length) + chip('all', 'Tất cả', ls.length) + withNotes.map(st => chip(st.id, esc(st.name), ls.filter(n => n.sid === st.id).length)).join('') + '</div>' +
+    (shown.length ? shown.map(note).join('') : '<div class="small muted" style="padding:10px 2px">' + (ls.length ? 'Không có ghi chú trong mục này.' : 'Chỉ mình bạn thấy phần này. Ghi lại việc cần làm, điều cần nhớ về từng học sinh, ý tưởng cho buổi sau…') + '</div>') + '</div>';
 }
 function kpi(n, l, warn) { return '<div class="card kpi ' + (warn ? 'warn' : '') + '"><div class="n">' + n + '</div><div class="l">' + l + '</div></div>'; }
 function sCard(s) {
@@ -4574,6 +4638,11 @@ document.addEventListener('click', async e => {
     /* portal */
     case 'ptab': await flushNote(); S.pTab = el.dataset.v; render(); break;
     case 'newNote': await newNote(id, S.previewSid ? 'teacher' : 'student'); break;
+    case 'tnNew': { const nid = uid('tn'), f = S.tnFilter; await saveDoc('tnotes', nid, { body: '', sid: f && f !== 'open' && f !== 'done' && f !== 'all' ? f : '', pin: false, done: false, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }); if (S.tnFilter === 'done') { S.tnFilter = 'open'; render(); } const ta = $('[data-tn="' + nid + '"]'); if (ta) ta.focus(); break; }
+    case 'tnDone': { const n = (S.data.tnotes || {})[id]; if (n) await tnSave(id, { done: !n.done, body: S.tnDraft[id] != null ? S.tnDraft[id] : n.body }); break; }
+    case 'tnPin': { const n = (S.data.tnotes || {})[id]; if (n) await tnSave(id, { pin: !n.pin, body: S.tnDraft[id] != null ? S.tnDraft[id] : n.body }); break; }
+    case 'tnDel': { const n = (S.data.tnotes || {})[id]; if (n && (!(S.tnDraft[id] != null ? S.tnDraft[id] : n.body || '').trim() || await confirmBox('Xoá ghi chú này?'))) { clearTimeout(tnTimers[id]); delete S.tnDraft[id]; await delDoc('tnotes', id); } break; }
+    case 'tnFilter': S.tnFilter = id; render(); break;
     case 'noteFolder': { await flushNote(); S.noteFolder = id; if (S.noteDraft && id !== 'all' && noteFolderKey(S.noteDraft) !== id) { S.noteOpen = null; S.noteDraft = null; S.noteStatus = ''; } render(); break; }
     case 'openNote': { const n = notesOf(el.dataset.s).find(x => x.id === id); await openNote(n); break; }
     case 'delNote': {
@@ -4627,6 +4696,7 @@ document.addEventListener('change', async e => {
   const el = e.target;
   if (el.matches && el.matches('[data-nimg]')) { addNoteImages(el.files); el.value = ''; return; }
   if (el.dataset && el.dataset.lf === 'date' && S.lessonId) { const l = editLesson(S.lessonId); if (l && el.value) { l.date = el.value; saveLesson(S.lessonId, true); } return; }
+  if (el.dataset && el.dataset.tns) { const id = el.dataset.tns, n = (S.data.tnotes || {})[id]; if (n) await tnSave(id, { sid: el.value, body: S.tnDraft[id] != null ? S.tnDraft[id] : n.body }); return; }
   if (el.dataset && el.dataset.nf && S.noteDraft && (el.dataset.nf === 'date' || el.dataset.nf === 'skill')) {
     S.noteDraft[el.dataset.nf] = el.value; if (el.dataset.nf === 'skill' && S.noteFolder && S.noteFolder !== 'all') S.noteFolder = el.value; S.noteStatus = 'dirty'; await flushNote(); render(); return;
   }
@@ -4681,6 +4751,7 @@ let draftT;
 document.addEventListener('input', e => {
   const el = e.target;
   if (el.dataset && el.dataset.lf && S.view === 'lesson' && S.lessonId && el.dataset.lf !== 'date') { const l = editLesson(S.lessonId); if (l) { l[el.dataset.lf] = el.value; saveLesson(S.lessonId); } if (el.hasAttribute('data-autosize')) autosize(el); return; }
+  if (el.dataset && el.dataset.tn) { const id = el.dataset.tn; S.tnDraft[id] = el.value; clearTimeout(tnTimers[id]); tnTimers[id] = setTimeout(async () => { const v = S.tnDraft[id]; if (v == null) return; await tnSave(id, { body: v }); if (S.tnDraft[id] === v) delete S.tnDraft[id]; }, 800); el.style.height = 'auto'; el.style.height = (el.scrollHeight + 2) + 'px'; return; }
   if (el.dataset && el.dataset.nf && S.noteDraft && (el.dataset.nf === 'title' || el.dataset.nf === 'body')) {
     S.noteDraft[el.dataset.nf] = el.value; scheduleNoteSave();
     const it = $('.nitem.on'); if (it) { if (el.dataset.nf === 'title') it.querySelector('.t').textContent = el.value || 'Không tiêu đề'; else it.querySelector('.sn').textContent = el.value.slice(0, 80) || '…'; }

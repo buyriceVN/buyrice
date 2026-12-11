@@ -473,7 +473,7 @@ html.chase-on,html.chase-on body{overflow:hidden}
     const showPlayUI = on => { ['.ch-top', '.ch-dog', '.ch-mic', '.ch-mirror', '[data-c=pause]'].forEach(s => { $(s).hidden = !on; }); if (!on) { $('.ch-prompt').hidden = true; $('.ch-heard').hidden = true; lastPrompt = ''; } };
 
     /* ----- màn hình ----- */
-    const skillName = { speaking: 'Speaking', writing: 'Writing', listening: 'Listening' }[skill] || skill;
+    const skillName = { speaking: 'Speaking', writing: 'Writing', listening: 'Listening', debate: 'Debate' }[skill] || skill;
     const INTRO = [
       { art: '🏠👩‍🍳🍂', h: 'Chiều thu Hà Nội', p: 'Mẹ gọi với ra từ bếp:', en: 'Sweetie, could you pop to the market and grab a few things for dinner?', list: true },
       { art: '🏃‍♂️💨 🐕', h: 'GÂU GÂU!', p: 'Em vừa ra khỏi ngõ thì một chú chó to tướng lao ra đuổi theo. Chạy mau!', en: 'Run! Don\'t look back!' },

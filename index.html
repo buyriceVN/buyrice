@@ -2050,8 +2050,8 @@ function rpgTemplate() {
 /* ============ 🍂 IELTS Chunks (band 6+) + game “Đi chợ cho mẹ” ============
    3 bộ chunk dùng chung, lưu trong docs col 'wordsets' (id ielts_speaking / ielts_writing / ielts_listening, kind 'ielts').
    Mỗi chunk: { id, text, meaning, ipa, example, group, note, sample? }. Học sinh có chương lộ trình mang field `chunks` thì thấy tab 🍂 IELTS. */
-const CHASE_VER = '4';
-const CHUNK_SKILLS = [['speaking', 'Speaking', '🗣️'], ['writing', 'Writing', '✍️'], ['listening', 'Listening', '🎧']];
+const CHASE_VER = '5';
+const CHUNK_SKILLS = [['speaking', 'Speaking', '🗣️'], ['writing', 'Writing', '✍️'], ['listening', 'Listening', '🎧'], ['debate', 'Debate', '⚖️']];
 /* Speaking Part 2 chia 3 nhóm: người · nơi chốn · trải nghiệm */
 const CHUNK_P2_OLD = 'Part 2 · Describing People, Places & Experiences';
 const CHUNK_P2_SAMPLES = [
@@ -2088,6 +2088,7 @@ const CHUNK_GROUPS = {
   speaking: ['Part 1 · Everyday Topics', 'Part 2 · People (Describe a person)', 'Part 2 · Places (Describe a place)', 'Part 2 · Experiences (Describe an experience)', 'Part 3 · Opinions & Discussion'],
   writing: ['Task 1 · Describing Trends & Data', 'Task 2 · Giving Opinions & Arguments', 'Task 2 · Causes, Effects & Solutions'],
   listening: ['Sections 1–2 · Everyday Situations', 'Section 3 · Academic Discussions', 'Section 4 · Lectures & Talks'],
+  debate: ['Opening · Stating your position', 'Rebuttal · Challenging the other side', 'Evidence & Examples', 'Conceding & Weighing up', 'Closing · Summing up'],
 };
 const CHUNK_SAMPLES = {
   speaking: [
@@ -2112,6 +2113,18 @@ const CHUNK_SAMPLES = {
     [1, 'carry out a survey', 'tiến hành khảo sát', 'We need to carry out a survey of local residents.'],
     [2, 'the main purpose of this study', 'mục đích chính của nghiên cứu này', 'The main purpose of this study is to measure air quality.'],
     [2, 'on the other hand', 'mặt khác', 'On the other hand, electric cars are still quite expensive.'],
+  ],
+  debate: [
+    [0, "I'd like to argue that", 'tôi muốn lập luận rằng', "I'd like to argue that homework should be banned in primary schools."],
+    [0, 'the motion before us today is', 'kiến nghị chúng ta tranh luận hôm nay là', 'The motion before us today is whether AI will do more harm than good.'],
+    [1, 'with all due respect, I beg to differ', 'xin phép được không đồng ý', 'With all due respect, I beg to differ on that point.'],
+    [1, "that argument doesn't hold water", 'lập luận đó không đứng vững', "That argument doesn't hold water because the data is outdated."],
+    [2, 'take, for instance,', 'lấy ví dụ như', 'Take, for instance, Singapore, where public transport is cheap and reliable.'],
+    [2, 'research has consistently shown that', 'nhiều nghiên cứu đã chỉ ra rằng', 'Research has consistently shown that sleep affects academic performance.'],
+    [3, 'while I take your point,', 'dù tôi hiểu ý bạn,', 'While I take your point, the costs are simply too high.'],
+    [3, 'on balance,', 'cân nhắc mọi mặt thì', 'On balance, the benefits clearly outweigh the drawbacks.'],
+    [4, 'to sum up,', 'tóm lại,', 'To sum up, banning cars from city centres would make our cities healthier.'],
+    [4, 'for all these reasons, I urge you to', 'vì tất cả những lý do trên, tôi kêu gọi các bạn', 'For all these reasons, I urge you to vote against the motion.'],
   ],
 };
 const chunkSetId = sk => 'ielts_' + sk;
@@ -2168,8 +2181,15 @@ async function ensureChunkSets() {
   fillMissingIpa('wordsets');
 }
 /* chương nào gắn bộ chunk: field `chunks`, hoặc nhận theo tên chương (phòng khi lộ trình được áp bằng bản app cũ, mất field) */
-const modChunk = m => m && (m.chunks || ((String(m.title || '').match(/^(Speaking|Writing|Listening) Chunks\b/i) || [])[1] || '').toLowerCase()) || '';
-const studentChunkSkills = s => CHUNK_SKILLS.map(x => x[0]).filter(sk => (s.modules || []).some(m => modChunk(m) === sk));
+const modChunk = m => m && (m.chunks || ((String(m.title || '').match(/^(Speaking|Writing|Listening|Debate) Chunks\b/i) || [])[1] || '').toLowerCase()) || '';
+/* Debate: hiện cho học sinh có chương Debate Chunks, hoặc đang học bộ chunk IELTS mà bộ Debate đã có chunk */
+const studentChunkSkills = s => {
+  const has = sk => (s.modules || []).some(m => modChunk(m) === sk);
+  const out = CHUNK_SKILLS.map(x => x[0]).filter(sk => sk !== 'debate' && has(sk));
+  const deb = chunkSet('debate');
+  if (has('debate') || (out.length && deb && (deb.items || []).some(x => x && x.text))) out.push('debate');
+  return out;
+};
 
 /* ---------- game ---------- */
 let chaseLoading = null;
@@ -2209,7 +2229,7 @@ function vChunks() {
   const sk = S.ckSkill || 'speaking', set = chunkSet(sk), [, name, ico] = chunkSkill(sk);
   if (S.role === 'teacher' && !S._ckP2 && chunkSet('speaking') && (chunkSet('speaking').groups || []).includes(CHUNK_P2_OLD)) { S._ckP2 = true; setTimeout(migrateChunkP2, 0); }
   const head = '<div class="head"><div><h1>🍂 IELTS Chunks · Band 6+</h1><div class="sub">Bộ chunk cho lộ trình “Học IELTS qua bộ từ vựng dành cho band 6 trở lên” và game <b>Đi chợ cho mẹ</b>. Học sinh có lộ trình này sẽ thấy chunk trong tab 🍂 IELTS.</div></div></div>';
-  if (!CHUNK_SKILLS.some(([k]) => chunkSet(k))) return head + '<div class="card pad"><p>Chưa có bộ chunk nào.</p><button class="btn pri" data-act="ckInit">Tạo 3 bộ chunk (Speaking, Writing, Listening)</button></div>';
+  if (!CHUNK_SKILLS.some(([k]) => chunkSet(k))) return head + '<div class="card pad"><p>Chưa có bộ chunk nào.</p><button class="btn pri" data-act="ckInit">Tạo các bộ chunk (Speaking, Writing, Listening, Debate)</button></div>';
   const seg = '<div class="seg" style="margin-bottom:14px">' + CHUNK_SKILLS.map(([k, n, i]) => '<button type="button" data-act="ckSkill" data-v="' + k + '" class="' + (k === sk ? 'on' : '') + '">' + i + ' ' + n + ' <span style="opacity:.6">' + (((chunkSet(k) || {}).items) || []).length + '</span></button>').join('') + '</div>';
   if (!set) return head + seg + '<div class="card pad"><button class="btn pri" data-act="ckInit">Tạo bộ ' + name + '</button></div>';
   const items = set.items || [], hasSample = items.some(x => x.sample);
@@ -3084,7 +3104,7 @@ function ieltsTemplate() {
 - 10' Dictation nhanh 5 chunk (giao bài Dictation trong app).
 - Giao bài: nghe lại đoạn băng ở nhà và ghi ra mọi chunk em bắt được.`,
   };
-  const mods = CHUNK_SKILLS.map(([sk, name]) => ({ id: uid('m'), title: name + ' Chunks · Band 6+', skill: sk, chunks: sk, topics: CHUNK_GROUPS[sk].map(t => ({ id: uid('t'), title: t })), _plan: plan[sk] }));
+  const mods = CHUNK_SKILLS.filter(([sk]) => plan[sk]).map(([sk, name]) => ({ id: uid('m'), title: name + ' Chunks · Band 6+', skill: sk, chunks: sk, topics: CHUNK_GROUPS[sk].map(t => ({ id: uid('t'), title: t })), _plan: plan[sk] }));
   return { tpl: { name: 'Học IELTS qua bộ từ vựng dành cho band 6 trở lên', kind: 'ielts6', createdAt: new Date().toISOString(), modules: mods.map(m => ({ id: m.id, title: m.title, skill: m.skill, chunks: m.chunks, topics: m.topics })) }, plans: mods.map(m => [m.id, m._plan]) };
 }
 function chunkBtns(m, owner) { const ck = modChunk(m); return ck ? '<span class="ck-mbtn">' + (owner !== 'teacher' ? '<button class="btn sm" data-act="pCkGo" data-v="' + ck + '">📖 Học chunk</button>' : '<button class="btn sm" data-act="nav" data-v="chunks">📖 Bộ chunk</button>') + '<button class="btn sm teal" data-act="chasePlay" data-id="' + ck + '">🎮 Chơi</button></span>' : ''; }

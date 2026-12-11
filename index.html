@@ -2039,7 +2039,7 @@ const CHUNK_P2_SAMPLES = [
 function chunkP2Kind(it) {
   const t = ((it.text || '') + ' ' + (it.example || '') + ' ' + (it.meaning || '')).toLowerCase();
   if (/\b(he|she|him|her|his|person|someone|somebody|friend|mother|father|mum|dad|grand\w*|teacher|character|personality|look up to|role model|kind-hearted|easy-going|down-to-earth|sense of humou?r)\b|người /.test(t)) return 'people';
-  if (/\b(place|city|town|village|located|scenery|view|lake|beach|mountain|street|caf[eé]|neighbou?rhood|atmosphere|landmark|museum|park|restaurant|off the beaten|hidden gem)\b|nơi|địa điểm|phong cảnh/.test(t)) return 'places';
+  if (/\b(place|city|town|village|located|scenery|view|lake|beach|mountain|street|caf[eé]|neighbou?rhood|atmosphere|landmark|museum|park|restaurant|off the beaten|hidden gem)s?\b|\b(quiet|deserted|crowded|bustling|cosy|cozy|air)\b|nơi|địa điểm|phong cảnh/.test(t)) return 'places';
   return 'exp';
 }
 async function migrateChunkP2() {

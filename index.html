@@ -626,6 +626,32 @@ span.sch-c.busy{cursor:default}
 @media (max-width:640px){
   .pov-stage{max-height:36vh}.pov-who{font-size:12px;left:8px;top:8px}
 }
+
+/* ---- trang học sinh: bố cục ngang ---- */
+.wkhero .wgrid{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(230px,250px);overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 8px;align-items:stretch}
+.wkhero .wgrid>*{scroll-snap-align:start}
+@media (max-width:640px){.wkhero .wgrid{grid-auto-columns:78%}}
+@media (min-width:1100px){
+  .portal{max-width:1480px;padding:24px 32px 60px}
+  .portal.p-ws{max-width:1100px}
+  .p-top{display:flex;gap:14px;align-items:stretch;margin-bottom:16px}
+  .p-top .phead{flex:0 1 460px;min-width:340px;margin:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px}
+  .p-strip{flex:1 1 0;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;align-content:stretch}
+  .p-strip:empty{display:none}
+  .p-strip>*{margin:0!important;height:100%;box-sizing:border-box}
+  .portal .wkhero{margin-bottom:16px}
+  .portal .tabs{position:sticky;top:0;z-index:6;background:var(--bg);margin-top:0}
+  .p-tasks .p-cols>div>.card{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px;background:none;border:0;box-shadow:none;overflow:visible}
+  .p-tasks .p-cols .task{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);flex-wrap:wrap}
+  .p-tasks .p-cols .task .body{flex:1 1 calc(100% - 60px)}
+  .p-tasks .p-cols .ptask-btns{flex-basis:100%}
+  .p-tasks .p-cols .empty{grid-column:1/-1;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}
+  .p-roadmap{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:14px;align-items:start}
+  .p-roadmap .mod{margin:0}
+  .p-learned .kgrid{grid-template-columns:repeat(auto-fit,minmax(380px,1fr))}
+  .p-game .game,.p-game .rpgcard{max-width:1000px;margin-left:auto;margin-right:auto}
+  .p-lesson .ltextv{max-width:1100px}
+}
 </style>
 </head>
 <body>
@@ -4019,7 +4045,7 @@ function renderPortal(previewSid) {
       '<button class="btn pri" style="width:100%;justify-content:center">Vào học</button></form>' + (S.stale ? '<p class="small muted">Chưa kết nối được máy chủ, em thử lại sau.</p>' : '') + (S.role === 'student' ? '<p style="margin:18px 0 0"><button class="btn ghost sm" data-act="toLogin">Giáo viên đăng nhập</button></p>' : '') + '</div>';
   }
   const ts = tasksOf(s.id);
-  if (S.openTask && S.data.tasks[S.openTask] && S.data.tasks[S.openTask].studentId === s.id) return '<div class="portal">' + pv + workspace(s, Object.assign({ id: S.openTask }, S.data.tasks[S.openTask])) + '</div>';
+  if (S.openTask && S.data.tasks[S.openTask] && S.data.tasks[S.openTask].studentId === s.id) return '<div class="portal p-ws">' + pv + workspace(s, Object.assign({ id: S.openTask }, S.data.tasks[S.openTask])) + '</div>';
   const cv = coverage(s);
   const todo = ts.filter(t => ['assigned', 'overdue'].includes(taskState(t))).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
   const done = ts.filter(t => !['assigned', 'overdue'].includes(taskState(t)));
@@ -4045,12 +4071,13 @@ function renderPortal(previewSid) {
     body = '<div class="skgrid">' + G.main.map(skillCard).join('') + '</div><div class="kgrid" style="margin-top:18px">' + G.main.filter(g => g.total).map(g => skillDetail(s, g, false)).join('') + (G.other.total ? skillDetail(s, G.other, false) : '') + '</div>' +
       '<div class="card pad" style="margin-top:18px"><h3 style="margin-bottom:10px">Các buổi học</h3>' + (ss.length ? ss.slice(0, 20).map(x => '<div class="list-item" style="align-items:flex-start"><b style="min-width:52px">' + fmtDateShort(x.date) + '</b><div class="grow"><div class="row" style="gap:4px">' + (x.topicIds || []).filter(i => tm[i]).map(i => '<span class="tag s2">' + esc(tm[i].title) + '</span>').join('') + '</div>' + (x.homework ? '<div class="small" style="margin-top:4px"><b>Bài về nhà:</b> ' + esc(x.homework) + '</div>' : '') + '</div></div>').join('') : '<div class="muted">Chưa có.</div>') + '</div>';
   } else {
-    body = '<h3 style="margin-bottom:10px">Cần làm (' + todo.length + ')</h3><div class="card" style="margin-bottom:22px">' + (todo.length ? todo.map(t => pTaskRow(t)).join('') : '<div class="empty" style="padding:24px">Em đã làm hết bài. Giỏi lắm!</div>') + '</div>' +
-      (done.length ? '<h3 style="margin-bottom:10px">Đã nộp</h3><div class="card">' + done.map(t => pTaskRow(t)).join('') + '</div>' : '');
+    body = '<div class="p-cols"><div><h3 style="margin-bottom:10px">Cần làm (' + todo.length + ')</h3><div class="card" style="margin-bottom:22px">' + (todo.length ? todo.map(t => pTaskRow(t)).join('') : '<div class="empty" style="padding:24px">Em đã làm hết bài. Giỏi lắm!</div>') + '</div></div>' +
+      (done.length ? '<div><h3 style="margin-bottom:10px">Đã nộp (' + done.length + ')</h3><div class="card">' + done.map(t => pTaskRow(t)).join('') + '</div></div>' : '') + '</div>';
   }
-  return '<div class="portal">' + pv + '<div class="phead">' + avatar(s, 52) + '<div class="grow"><h1>Chào ' + esc(s.name) + '!</h1><div class="muted">' + esc(s.goal || s.level || '') + '</div></div>' + (!previewSid ? '<button class="btn sm" data-act="logoutCode" title="Thoát / đổi mã">Thoát</button>' : '') + ring(cv.pct).replace('width="120" height="120"', 'width="86" height="86"').replace('class="ring"', 'class="ring" style="width:86px;height:86px"').replace('font-size:28px', '') + '</div>' +
-    (S.pTab !== 'sched' && S.pTab !== 'game' ? schedBanner(s, !!previewSid) : '') + (S.pTab !== 'lesson' && S.pTab !== 'game' ? lessonTodayBanner(s) : '') + (S.pTab !== 'weekly' && S.pTab !== 'game' ? weeklyHero() : '') + (S.pTab !== 'pov' && S.pTab !== 'game' ? povBanner(s) : '') +
-    '<div class="tabs">' + [['tasks', 'Bài tập', todo.length], ['sched', '📅 Lịch học']].concat(studentChunkSkills(s).length ? [['ielts', '🍂 IELTS']] : []).concat(studentPov(s).length ? [['pov', '🎭 Shadowing']] : []).concat([['lesson', 'Bài giảng'], ['weekly', 'Từ của tuần'], ['game', 'Trò chơi'], ['notes', 'Ghi chú'], ['roadmap', 'Lộ trình'], ['learned', 'Đã học']]).map(([k, l, c]) => '<button class="tab ' + (S.pTab === k ? 'on' : '') + '" data-act="ptab" data-v="' + k + '">' + l + (c ? '<span class="cnt">' + c + '</span>' : '') + '</button>').join('') + '</div>' + body +
+  return '<div class="portal">' + pv + '<div class="p-top"><div class="phead">' + avatar(s, 52) + '<div class="grow"><h1>Chào ' + esc(s.name) + '!</h1><div class="muted">' + esc(s.goal || s.level || '') + '</div></div>' + (!previewSid ? '<button class="btn sm" data-act="logoutCode" title="Thoát / đổi mã">Thoát</button>' : '') + ring(cv.pct).replace('width="120" height="120"', 'width="86" height="86"').replace('class="ring"', 'class="ring" style="width:86px;height:86px"').replace('font-size:28px', '') + '</div>' +
+    '<div class="p-strip">' + (S.pTab !== 'sched' && S.pTab !== 'game' ? schedBanner(s, !!previewSid) : '') + (S.pTab !== 'lesson' && S.pTab !== 'game' ? lessonTodayBanner(s) : '') + (S.pTab !== 'pov' && S.pTab !== 'game' ? povBanner(s) : '') + '</div></div>' +
+    (S.pTab !== 'weekly' && S.pTab !== 'game' ? weeklyHero() : '') +
+    '<div class="tabs">' + [['tasks', 'Bài tập', todo.length], ['sched', '📅 Lịch học']].concat(studentChunkSkills(s).length ? [['ielts', '🍂 IELTS']] : []).concat(studentPov(s).length ? [['pov', '🎭 Shadowing']] : []).concat([['lesson', 'Bài giảng'], ['weekly', 'Từ của tuần'], ['game', 'Trò chơi'], ['notes', 'Ghi chú'], ['roadmap', 'Lộ trình'], ['learned', 'Đã học']]).map(([k, l, c]) => '<button class="tab ' + (S.pTab === k ? 'on' : '') + '" data-act="ptab" data-v="' + k + '">' + l + (c ? '<span class="cnt">' + c + '</span>' : '') + '</button>').join('') + '</div><div class="p-body p-' + esc(S.pTab || 'tasks') + '">' + body + '</div>' +
     (!previewSid ? '<p class="small muted" style="margin-top:30px;text-align:center"><button class="btn ghost sm" data-act="logoutCode">Đổi mã học sinh</button></p>' : '') + '</div>';
 }
 function pTaskRow(t) {

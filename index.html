@@ -653,6 +653,39 @@ span.sch-c.busy{cursor:default}
   .p-game .game,.p-game .rpgcard{max-width:1000px;margin-left:auto;margin-right:auto}
   .p-lesson .ltextv{max-width:1100px}
 }
+
+/* ---- Weekly Reading ---- */
+.rd-wrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+.rd-main{padding:26px 34px 30px}
+.rd-art{max-width:780px;margin:0 auto}
+.rd-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.rd-lv{background:#f8ecd6;color:#a0661a}
+.rd-title{font-size:30px;line-height:1.2;margin:0 0 6px}
+.rd-src{margin-bottom:10px}.rd-src a{color:inherit}
+.rd-hint{font-size:13px;color:#7a6f5e;background:#fbf6ea;border-radius:10px;padding:7px 11px;margin:12px 0 18px}
+.rd-gx{border-bottom:2px dotted #c8902a}
+.rd-body{font-family:Georgia,'Times New Roman',serif;font-size:19px;line-height:1.8;color:#22252b}
+.rd-body p{margin:0 0 1em}.rd-body h3{font-size:21px;margin:1.2em 0 .5em}
+.rd-art .vw{cursor:help;border-radius:3px;transition:background .12s}
+.rd-art .vw:hover{background:#fde7a8}
+.rd-art .vw.g{border-bottom:2px dotted #c8902a;background:#fff6df}
+.rd-box{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}.rd-box h3{font-size:16px;margin:0 0 10px}
+.rd-gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 18px;font-size:15px}
+.rd-qs{font-size:17px;padding-left:22px}.rd-qs li{margin-bottom:6px}
+.rd-foot{margin-top:24px;text-align:center}
+.rd-tbar{display:flex;gap:8px;align-items:center;margin:-8px 0 16px}
+.rd-list{position:sticky;top:64px}.rd-list h3{margin:0 0 10px;font-size:16px}
+.rd-items{display:flex;flex-direction:column;gap:8px}
+.rd-item{display:flex;flex-direction:column;gap:3px;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:11px 13px;cursor:pointer;font:inherit;color:inherit}
+.rd-item:hover{border-color:#d8b98a}.rd-item.on{border-color:#c8502a;box-shadow:0 0 0 2px rgba(200,80,42,.15)}
+.rd-badge{align-self:flex-start;font-size:11.5px;font-weight:600;border-radius:99px;padding:2px 8px;margin-top:3px}
+.rd-badge.rb-new{background:#fde3d8;color:#b2421f}.rd-badge.rb-ok{background:#e3f5ec;color:#1f7a4d}.rd-badge.rb-sch{background:#e8eefc;color:#3b5bb5}
+.rd-tip .pv-star.on{color:#e0a100}
+@media (max-width:900px){
+  .rd-wrap{grid-template-columns:1fr}
+  .rd-list{position:static;order:-1}.rd-items{flex-direction:row;overflow-x:auto;padding-bottom:4px}.rd-item{min-width:210px}
+  .rd-main{padding:18px 16px}.rd-title{font-size:24px}.rd-body{font-size:17.5px}
+}
 </style>
 </head>
 <body>
@@ -3539,6 +3572,176 @@ function wordModal(ws, iid) {
     await putWord(iid ? ws : null, n);
   };
 }
+/* ============ 📖 Weekly Reading ============ */
+/* lưu chung collection 'weekly' (học sinh đã được nhận sẵn, chỉ thấy bài có ngày đăng ≤ hôm nay) với kind: 'reading' */
+const rdAll = () => Object.entries(S.data.weekly || {}).filter(([, d]) => d && d.kind === 'reading').map(([id, d]) => Object.assign({}, d, { id }))
+  .sort((a, b) => String(b.weekStart || '').localeCompare(String(a.weekStart || '')) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+const rdLive = () => rdAll().filter(r => (r.weekStart || '') <= today());
+const rdWords = t => (String(t || '').match(/[A-Za-z0-9]+(?:['’-][A-Za-z]+)*/g) || []).length;
+const rdDone = sid => { try { return JSON.parse(localStorage.getItem('rd_done_' + (sid || 'x')) || '{}'); } catch (e) { return {}; } };
+const rdUnread = s => { const d = rdDone(s && s.id); return rdLive().slice(0, 4).filter(r => !d[r.id]).length; };
+function rdGloss(r) {
+  return String(r.gloss || '').split('\n').map(l => { const m = l.match(/^\s*(.+?)\s*(?:=|:|\s[-–—]\s)\s*(.+)$/); return m ? { ph: m[1].trim(), mean: m[2].trim() } : null; }).filter(x => x && x.ph && x.mean);
+}
+const rdEscRe = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function rdPara(par, gl) {
+  const ranges = [];
+  gl.forEach((g, gi) => {
+    const ws = g.ph.replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/\bsb\b|\bsth\b|\bsomeone('s)?\b|\bsomething\b/gi, ' ').trim().split(/\s+/).filter(Boolean); if (!ws.length) return;
+    const re = new RegExp('(^|[^A-Za-z])(' + ws.map(w => rdEscRe(w) + (w.length >= 4 ? '[a-z]{0,3}' : '')).join('[\\s-]+') + ')(?![A-Za-z])', 'gi'); let m;
+    while ((m = re.exec(par))) { const st = m.index + m[1].length; ranges.push([st, st + m[2].length, gi]); if (re.lastIndex === m.index) re.lastIndex++; }
+  });
+  let out = '', sm; const sre = /[^.!?…]+(?:[.!?…]+["”’)]*)?\s*|[.!?…]+\s*/g;
+  while ((sm = sre.exec(par))) {
+    if (!sm[0]) { sre.lastIndex++; continue; }
+    const s0 = sm.index, seg = sm[0], wre = /[A-Za-z](?:[A-Za-z'’-]*[A-Za-z])?/g; let h = '', last = 0, wm;
+    while ((wm = wre.exec(seg))) {
+      h += esc(seg.slice(last, wm.index)); const at = s0 + wm.index, r = ranges.find(x => at >= x[0] && at < x[1]);
+      h += '<span class="vw' + (r ? ' g' : '') + '" data-w="' + esc(wm[0]) + '"' + (r ? ' data-g="' + r[2] + '"' : '') + '>' + esc(wm[0]) + '</span>'; last = wm.index + wm[0].length;
+    }
+    out += '<span class="rd-s">' + h + esc(seg.slice(last)) + '</span>';
+  }
+  return out;
+}
+function rdReader(r, o = {}) {
+  const gl = rdGloss(r), paras = String(r.text || '').split(/\n+/).map(x => x.trim()).filter(Boolean);
+  const qs = String(r.questions || '').split(/\n+/).map(x => x.replace(/^\s*(\d+[.)]|[-•*])\s*/, '').trim()).filter(Boolean);
+  const n = rdWords(r.text), mins = Math.max(1, Math.round(n / 180)), src = String(r.source || '').trim();
+  const done = o.sid && rdDone(o.sid)[r.id];
+  rdTipInit();
+  return '<article class="rd-art" data-rid="' + esc(r.id) + '"' + (o.sid && S.role === 'student' ? ' data-sid="' + esc(o.sid) + '"' : '') + ' data-title="' + esc(r.title || '') + '">' +
+    '<div class="rd-meta"><span class="tag">📅 ' + esc(fmtDate(r.weekStart)) + '</span>' + (r.level ? '<span class="tag rd-lv">' + esc(r.level) + '</span>' : '') + '<span class="muted small">' + n + ' từ · khoảng ' + mins + ' phút đọc</span></div>' +
+    '<h2 class="rd-title">' + esc(r.title || 'Bài đọc') + '</h2>' +
+    (src ? '<div class="small muted rd-src">Nguồn: ' + (/^https?:\/\//.test(src) ? '<a href="' + esc(src) + '" target="_blank" rel="noopener">' + esc(src.replace(/^https?:\/\/(www\.)?/, '').slice(0, 70)) + '</a>' : esc(src)) + '</div>' : '') +
+    '<div class="rd-hint">💡 ' + (window.matchMedia && window.matchMedia('(hover: hover)').matches ? 'Rê chuột vào' : 'Chạm vào') + ' từ bất kỳ để xem nghĩa tiếng Việt. Bôi đen cả cụm để dịch cụm.' + (gl.length ? ' Từ <span class="rd-gx">gạch chân</span> có chú thích của cô.' : '') + '</div>' +
+    '<div class="rd-body" data-gl="' + esc(JSON.stringify(gl)) + '">' + paras.map(p => /^#{1,3}\s/.test(p) ? '<h3>' + rdPara(p.replace(/^#+\s*/, ''), gl) + '</h3>' : '<p>' + rdPara(p, gl) + '</p>').join('') + '</div>' +
+    (gl.length ? '<div class="rd-box"><h3>📌 Từ vựng chú thích</h3><div class="rd-gl">' + gl.map(g => '<div><b>' + esc(g.ph) + '</b> <span class="muted">—</span> ' + esc(g.mean) + '</div>').join('') + '</div></div>' : '') +
+    (qs.length ? '<div class="rd-box"><h3>💬 Câu hỏi suy nghĩ</h3><ol class="rd-body rd-qs" data-gl="' + esc(JSON.stringify(gl)) + '">' + qs.map(q => '<li>' + rdPara(q, gl) + '</li>').join('') + '</ol></div>' : '') +
+    (o.sid ? '<div class="rd-foot"><button class="btn ' + (done ? '' : 'pri') + '" data-act="rdDone" data-id="' + esc(r.id) + '" data-sid="' + esc(o.sid) + '">' + (done ? '✓ Đã đọc xong' : 'Em đã đọc xong bài này') + '</button></div>' : '') +
+    '</article>';
+}
+function rdListHtml(list, cur, sid, teacher) {
+  const d = sid ? rdDone(sid) : {}, live = rdLive();
+  return '<aside class="rd-list"><h3>' + (teacher ? 'Tất cả bài đọc' : 'Các bài đọc') + ' <span class="tag">' + list.length + '</span></h3><div class="rd-items">' +
+    list.map(r => '<button class="rd-item' + (cur && r.id === cur.id ? ' on' : '') + '" data-act="rdSel" data-id="' + esc(r.id) + '"><b>' + esc(r.title || 'Bài đọc') + '</b><span class="small muted">' + esc(fmtDateShort(r.weekStart)) + (r.level ? ' · ' + esc(r.level) : '') + ' · ' + rdWords(r.text) + ' từ</span>' +
+      (teacher ? ((r.weekStart || '') > today() ? '<span class="rd-badge rb-sch">Hẹn ' + esc(fmtDateShort(r.weekStart)) + '</span>' : live[0] && live[0].id === r.id ? '<span class="rd-badge rb-new">Đang là bài mới nhất</span>' : '')
+        : d[r.id] ? '<span class="rd-badge rb-ok">✓ Đã đọc</span>' : live[0] && live[0].id === r.id ? '<span class="rd-badge rb-new">Mới</span>' : '') + '</button>').join('') + '</div></aside>';
+}
+function readingTab(s) {
+  const list = rdLive();
+  if (!list.length) return '<div class="card"><div class="empty"><h3>Chưa có bài đọc</h3><p>Cô sẽ cập nhật bài đọc mới thường xuyên. Quay lại sau nhé!</p></div></div>';
+  const cur = list.find(r => r.id === S.rdSel) || list[0];
+  return '<div class="rd-wrap"><div class="rd-main card">' + rdReader(cur, { sid: s.id }) + '</div>' + rdListHtml(list, cur, s.id, false) + '</div>';
+}
+function readingBanner(s) {
+  const r = rdLive()[0]; if (!r || rdDone(s.id)[r.id]) return '';
+  return '<div class="banner info rd-ban" style="justify-content:space-between;gap:10px"><span>📖 Bài đọc mới: <b>' + esc(r.title || 'Bài đọc') + '</b></span><button class="btn sm" data-act="ptab" data-v="reading">Đọc ngay</button></div>';
+}
+function vReading() {
+  const all = rdAll(), cur = all.find(r => r.id === S.rdSel) || all[0];
+  const head = '<div class="head"><div><h1>📖 Weekly Reading</h1><div class="sub">Bài đọc cho tất cả học sinh, nằm trong tab <b>📖 Reading</b>. Bài hiện từ ngày đăng bạn chọn; bài mới nhất được báo ở đầu trang học sinh. Học sinh rê chuột hoặc chạm vào từ để xem nghĩa tiếng Việt.</div></div><button class="btn pri" data-act="rdNew">' + ICON.plus + 'Bài đọc mới</button></div>';
+  if (!all.length) return head + '<div class="card"><div class="empty"><h3>Chưa có bài đọc nào</h3><p>Dán một đoạn văn tiếng Anh, thêm vài từ chú thích nếu muốn. Học sinh sẽ thấy ngay từ ngày đăng.</p><div class="row" style="justify-content:center;margin-top:12px"><button class="btn pri" data-act="rdNew">' + ICON.plus + 'Tạo bài đọc đầu tiên</button></div></div></div>';
+  const future = (cur.weekStart || '') > today();
+  return head + '<div class="rd-wrap"><div class="rd-main card"><div class="rd-tbar"><span class="rd-badge ' + (future ? 'rb-sch' : 'rb-new') + '">' + (future ? 'Học sinh thấy từ ' + esc(fmtDate(cur.weekStart)) : 'Học sinh đang thấy') + '</span><span class="grow"></span><button class="btn sm" data-act="rdEdit" data-id="' + esc(cur.id) + '">✏️ Sửa</button><button class="btn sm ghost" data-act="rdDel" data-id="' + esc(cur.id) + '">🗑 Xoá</button></div>' + rdReader(cur, {}) + '</div>' + rdListHtml(all, cur, null, true) + '</div>';
+}
+function rdModal(id) {
+  const r = id ? (S.data.weekly || {})[id] || {} : { weekStart: today() };
+  const m = openModal(mHead(id ? 'Sửa bài đọc' : 'Bài đọc mới') + '<form id="rdf"><div class="mb">' +
+    '<label class="f"><span>Tiêu đề</span><input class="inp" name="title" required value="' + esc(r.title || '') + '" placeholder="VD: Why Vietnamese families prefer homecare"></label>' +
+    '<div class="f2"><label class="f"><span>Ngày đăng (học sinh thấy từ ngày này)</span><input class="inp" type="date" name="weekStart" required value="' + esc(r.weekStart || today()) + '"></label>' +
+    '<label class="f"><span>Trình độ (không bắt buộc)</span><input class="inp" name="level" list="rdLv" value="' + esc(r.level || '') + '" placeholder="VD: B2 · IELTS 6.5"><datalist id="rdLv"><option>A2</option><option>B1</option><option>B2</option><option>C1</option><option>IELTS 6.0</option><option>IELTS 6.5</option><option>IELTS 7.0+</option></datalist></label></div>' +
+    '<label class="f"><span>Nguồn / link (không bắt buộc)</span><input class="inp" name="source" value="' + esc(r.source || '') + '" placeholder="https://… hoặc tên báo"></label>' +
+    '<label class="f"><span>Bài đọc tiếng Anh <span class="muted">· mỗi dòng là một đoạn; dòng bắt đầu bằng ## là tiêu đề nhỏ</span></span><textarea class="inp" name="text" rows="12" required placeholder="Dán bài đọc vào đây…">' + esc(r.text || '') + '</textarea></label>' +
+    '<label class="f"><span>Từ vựng chú thích <span class="muted">· mỗi dòng: từ = nghĩa. Từ này sẽ được gạch chân trong bài</span></span><textarea class="inp" name="gloss" rows="5" placeholder="ubiquitous = có mặt ở khắp nơi&#10;filial piety = lòng hiếu thảo">' + esc(r.gloss || '') + '</textarea></label>' +
+    '<label class="f"><span>Câu hỏi suy nghĩ (không bắt buộc) <span class="muted">· mỗi dòng một câu</span></span><textarea class="inp" name="questions" rows="3" placeholder="Do you agree with the writer? Why?">' + esc(r.questions || '') + '</textarea></label>' +
+    '</div><div class="mf"><button type="button" class="btn" data-close>Huỷ</button><button class="btn pri">' + (id ? 'Lưu' : 'Đăng bài') + '</button></div></form>', { size: 'wide', sticky: true });
+  m.querySelector('#rdf').onsubmit = async e => {
+    e.preventDefault(); const f = Object.fromEntries(new FormData(e.target).entries());
+    const nid = id || 'rd_' + uid('r'), now = new Date().toISOString();
+    const d = Object.assign({}, r, { kind: 'reading', title: f.title.trim(), weekStart: f.weekStart, level: f.level.trim(), source: f.source.trim(), text: f.text.replace(/\r/g, '').trim(), gloss: f.gloss.replace(/\r/g, '').trim(), questions: f.questions.replace(/\r/g, '').trim(), updatedAt: now });
+    if (!d.createdAt) d.createdAt = now; delete d.id;
+    closeModal(); S.rdSel = nid; await saveDoc('weekly', nid, d);
+    toast(id ? 'Đã lưu bài đọc.' : (d.weekStart > today() ? 'Đã hẹn đăng ngày ' + fmtDate(d.weekStart) + '.' : 'Đã đăng. Học sinh thấy ngay trong tab 📖 Reading.'));
+  };
+}
+/* ---- nghĩa tiếng Việt khi rê chuột / chạm vào từ ---- */
+let rdTipEl = null, rdTipFor = null, rdShowT = 0, rdHideT = 0;
+function rdTipBox() { if (!rdTipEl || !rdTipEl.isConnected) { rdTipEl = document.createElement('div'); rdTipEl.className = 'pv-tip rd-tip'; rdTipEl.hidden = true; document.body.appendChild(rdTipEl); } return rdTipEl; }
+function rdPlace(R) {
+  const t = rdTipBox(), W = window.innerWidth, tw = Math.min(320, W - 16); t.style.width = tw + 'px'; t.hidden = false;
+  const h = t.offsetHeight, x = Math.max(8, Math.min(W - tw - 8, R.left + R.width / 2 - tw / 2)), y = R.top - h - 8 >= 8 ? R.top - h - 8 : R.bottom + 8;
+  t.style.left = x + 'px'; t.style.top = y + 'px';
+}
+function rdHide() { clearTimeout(rdShowT); rdTipFor = null; if (rdTipEl) rdTipEl.hidden = true; }
+function rdShow(el, phrase, R0, artEl) {
+  const t = rdTipBox(), w = phrase || el.dataset.w, tok = {}; rdTipFor = phrase ? 'sel' : el; t._tok = tok; clearTimeout(rdHideT);
+  const art = artEl || (el && el.closest('.rd-art')), body = el && el.closest('[data-gl]');
+  let g = null; if (el && el.dataset.g != null && body) { try { g = JSON.parse(body.dataset.gl)[+el.dataset.g] || null; } catch (e) { } }
+  const canSave = !!(art && art.dataset.sid);
+  t.innerHTML = '<div class="pv-tw"><b>' + esc(w) + '</b> <span class="pv-ipa"></span>' + (canSave ? '<button class="pv-star" data-rd="star" title="Lưu vào Ghi chú">☆</button>' : '') + '<button class="spk" data-rd="say" title="Nghe">' + ICON.sound + '</button></div>' +
+    (g ? '<div class="pv-tg">📌 <b>' + esc(g.ph) + '</b>: ' + esc(g.mean) + '</div>' : '') + '<div class="pv-tm"><span class="muted">Đang tra nghĩa…</span></div>' +
+    (el ? '<button class="pv-tsb" data-rd="sent">🇻🇳 Dịch cả câu</button><div class="pv-ts" hidden></div>' : '');
+  Object.assign(t, { _w: w, _g: g, _el: el, _art: art, _vi: '' });
+  const R = R0 || el.getBoundingClientRect(); rdPlace(R);
+  povTranslate(w).then(r => {
+    if (t._tok !== tok) return; const box = t.querySelector('.pv-tm'); t._vi = r && r.main || '';
+    box.innerHTML = r ? '<div class="pv-tvi">' + esc(r.main) + '</div>' + (r.pos || []).map(([p, ts]) => '<div class="pv-tp"><i>' + esc(POV_POS[p] || p) + '</i>: ' + esc(ts.join(', ')) + '</div>').join('') : '<span class="muted">Không tra được nghĩa (kiểm tra mạng).</span>';
+    rdPlace(R);
+  });
+  if (!phrase) { try { ipaWord(w).then(v => { if (t._tok === tok && v) t.querySelector('.pv-ipa').textContent = '/' + String(v).replace(/^\/|\/$/g, '') + '/'; }); } catch (e) { } }
+}
+async function rdStar(b) {
+  const t = rdTipEl, art = t._art; if (!art || !art.dataset.sid) return; b.disabled = true;
+  const sid = art.dataset.sid, rid = art.dataset.rid, nid = ('rdn_' + rid + '_' + sid).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 64);
+  let vi = t._vi; if (!vi) { const r = await Promise.race([povTranslate(t._w), new Promise(ok => setTimeout(() => ok(null), 3000))]).catch(() => null); vi = r && r.main || ''; }
+  const ipa = (t.querySelector('.pv-ipa') || {}).textContent || '', key = '• ' + t._w + ' ';
+  const line = '• ' + t._w + (ipa ? ' ' + ipa : '') + (vi ? ' — ' + vi : '') + (t._g ? '\n   📌 ' + t._g.ph + ': ' + t._g.mean : '');
+  const cur = notesOf(sid).find(n => n.id === nid);
+  if (cur && String(cur.body || '').includes(key)) { toast('Đã có trong ghi chú rồi.'); b.textContent = '★'; b.classList.add('on'); return; }
+  const d = cur ? clone(cur) : { id: nid, studentId: sid, date: today(), title: '📖 Từ mới · ' + (art.dataset.title || 'Weekly Reading'), body: '', skill: 'reading', by: 'student', createdAt: new Date().toISOString() };
+  d.body = (String(d.body || '').replace(/\s+$/, '') + (d.body ? '\n' : '') + line).trim();
+  const body = noteBody(d);
+  if (notesCloudOK() && await saveDoc('notes', nid, body, true)) { const Lc = localNotes(sid); if (Lc[nid]) { delete Lc[nid]; setLocalNotes(sid, Lc); } toast('⭐ Đã lưu “' + t._w + '” vào Ghi chú.'); }
+  else { const Lc = localNotes(sid); Lc[nid] = body; setLocalNotes(sid, Lc); toast('⭐ Đã lưu vào Ghi chú (trên máy này).'); }
+  b.disabled = false; b.textContent = '★'; b.classList.add('on');
+}
+function rdTipInit() {
+  if (rdTipInit.on) return; rdTipInit.on = true;
+  const hov = window.matchMedia && window.matchMedia('(hover: hover)').matches;
+  document.addEventListener('mouseover', e => {
+    if (!hov || !e.target.closest) return;
+    if (e.target.closest('.rd-tip')) { clearTimeout(rdHideT); return; }
+    if (rdTipFor === 'sel') return;
+    const v = e.target.closest('.rd-art .vw');
+    if (v) { clearTimeout(rdHideT); if (v !== rdTipFor) { clearTimeout(rdShowT); rdShowT = setTimeout(() => rdShow(v), 150); } return; }
+    clearTimeout(rdShowT); if (rdTipFor) { clearTimeout(rdHideT); rdHideT = setTimeout(rdHide, 300); }
+  });
+  document.addEventListener('click', e => {
+    if (!e.target.closest) return;
+    const b = e.target.closest('.rd-tip [data-rd]');
+    if (b) {
+      e.preventDefault(); const t = rdTipEl, a = b.dataset.rd;
+      if (a === 'say') speak(t._w);
+      else if (a === 'star') rdStar(b);
+      else if (a === 'sent') { const s = t._el && t._el.closest('.rd-s'), box = t.querySelector('.pv-ts'); if (!s || !box) return; b.disabled = true; box.hidden = false; box.innerHTML = '<span class="muted">Đang dịch…</span>'; povTranslate(s.textContent.trim()).then(r => { box.innerHTML = r ? esc(r.main) : '<span class="muted">Không dịch được.</span>'; if (t._el) rdPlace(t._el.getBoundingClientRect()); }); }
+      return;
+    }
+    if (e.target.closest('.rd-tip')) return;
+    const v = e.target.closest('.rd-art .vw');
+    if (v && !hov) { const sel = String(window.getSelection() || '').trim(); if (!sel) { rdShow(v); return; } }
+    if (v && hov && rdTipFor === v) return;
+    if (rdTipFor === 'sel' && String(window.getSelection() || '').trim()) return;
+    rdHide();
+  });
+  const selTip = e => setTimeout(() => {
+    const sel = window.getSelection(); if (!sel || !sel.rangeCount) return;
+    const q = String(sel).trim().replace(/\s+/g, ' '); if (!q || q.split(' ').length < 2 || q.length > 400) return;
+    const n = sel.anchorNode, el = n && (n.nodeType === 1 ? n : n.parentElement), art = el && el.closest && el.closest('.rd-art'); if (!art) return;
+    const R = sel.getRangeAt(0).getBoundingClientRect(); if (!R.width) return; rdShow(null, q, R, art);
+  }, 20);
+  document.addEventListener('mouseup', selTip); document.addEventListener('touchend', selTip);
+  window.addEventListener('scroll', () => { if (rdTipFor) rdHide(); }, true);
+}
 function vWeekly() {
   const act = activeWords(), up = upcomingWords(), old = expiredWords();
   const grid = (list, title, sub) => list.length ? '<h3 style="margin:24px 0 4px">' + title + ' <span class="tag">' + list.length + '</span></h3>' + (sub ? '<div class="small muted" style="margin-bottom:10px">' + sub + '</div>' : '') + '<div class="wgrid">' + list.map(x => wordCard(x, true, true)).join('') + '</div>' : '';
@@ -3655,6 +3858,7 @@ function go(view, extra = {}) {
   else if (view === 'templates') h = 'mau-lo-trinh';
   else if (view === 'help') h = 'huong-dan';
   else if (view === 'weekly') h = 'tu-cua-tuan';
+  else if (view === 'reading') h = 'weekly-reading';
   else if (view === 'lessons') h = 'bai-giang';
   else if (view === 'game') h = 'tro-choi';
   else if (view === 'sounds') h = 'am-thanh-game';
@@ -3672,6 +3876,7 @@ function readHash() {
   else if (h === 'mau-lo-trinh') S.view = 'templates';
   else if (h === 'huong-dan') S.view = 'help';
   else if (h === 'tu-cua-tuan') S.view = 'weekly';
+  else if (h === 'weekly-reading') S.view = 'reading';
   else if (h === 'bai-giang') S.view = 'lessons';
   else if (h === 'tro-choi') S.view = 'game';
   else if (h === 'am-thanh-game') S.view = 'sounds';
@@ -3747,6 +3952,7 @@ function renderTeacher() {
   else if (S.view === 'templates') main = S.tplId && S.data.templates[S.tplId] ? vTemplateEdit() : vTemplates();
   else if (S.view === 'help') main = vHelp();
   else if (S.view === 'weekly') main = vWeekly();
+  else if (S.view === 'reading') main = vReading();
   else if (S.view === 'lessons') main = vLessons();
   else if (S.view === 'game') main = vGame();
   else if (S.view === 'sounds') main = vSounds();
@@ -3760,7 +3966,7 @@ function renderTeacher() {
   return '<div class="topbar"><button data-act="side">' + ICON.menu + '</button><b>Sổ Lộ Trình</b></div>' +
     '<div class="app"><aside class="side ' + (S.sideOpen ? 'open' : '') + '">' +
     '<div class="brand"><div class="logo">' + ICON.map + '</div><div><b>Sổ Lộ Trình</b><small>Quản lý học sinh gia sư</small></div></div>' +
-    navBtn('overview', 'Tổng quan', ICON.home) + navBtn('lessons', 'Bài giảng', ICON.board, S.view === 'lesson') + navBtn('weekly', 'Từ của tuần', ICON.spark) + navBtn('sched', 'Lịch dạy', ICON.cal) + navBtn('chunks', '🍂 IELTS Chunks', ICON.book) + navBtn('pov', '🎬 Shadowing POV', ICON.head) + navBtn('templates', 'Mẫu lộ trình', ICON.book) + navBtn('sounds', '🎵 Âm thanh game', ICON.head) + navBtn('help', 'Chia sẻ cho học sinh', ICON.share) +
+    navBtn('overview', 'Tổng quan', ICON.home) + navBtn('lessons', 'Bài giảng', ICON.board, S.view === 'lesson') + navBtn('weekly', 'Từ của tuần', ICON.spark) + navBtn('reading', '📖 Weekly Reading', ICON.book) + navBtn('sched', 'Lịch dạy', ICON.cal) + navBtn('chunks', '🍂 IELTS Chunks', ICON.book) + navBtn('pov', '🎬 Shadowing POV', ICON.head) + navBtn('templates', 'Mẫu lộ trình', ICON.book) + navBtn('sounds', '🎵 Âm thanh game', ICON.head) + navBtn('help', 'Chia sẻ cho học sinh', ICON.share) +
     '<div class="sec"><span>Học sinh (' + studs.length + ')</span><button data-act="addStudent">+ Thêm</button></div>' +
     studs.map(s => '<button class="stu-link ' + (S.view === 'student' && S.sid === s.id ? 'on' : '') + '" data-act="openStudent" data-id="' + s.id + '"><span class="dot" style="background:' + esc(s.color) + '"></span><span class="nm">' + esc(s.name) + '</span><span class="pc">' + coverage(s).pct + '%</span></button>').join('') +
     (studs.length ? '' : '<div class="small" style="padding:4px 10px;color:#a09b8d">Chưa có học sinh.</div>') +
@@ -4083,6 +4289,8 @@ function renderPortal(previewSid) {
     body = lessonTab(s, !!previewSid);
   } else if (S.pTab === 'weekly') {
     body = weeklyTab();
+  } else if (S.pTab === 'reading') {
+    body = readingTab(s);
   } else if (S.pTab === 'notes') {
     body = notesView(s, !!previewSid);
   } else if (S.pTab === 'roadmap') {
@@ -4096,9 +4304,9 @@ function renderPortal(previewSid) {
       (done.length ? '<div><h3 style="margin-bottom:10px">Đã nộp (' + done.length + ')</h3><div class="card">' + done.map(t => pTaskRow(t)).join('') + '</div></div>' : '') + '</div>';
   }
   return '<div class="portal">' + pv + '<div class="p-top"><div class="phead">' + avatar(s, 52) + '<div class="grow"><h1>Chào ' + esc(s.name) + '!</h1><div class="muted">' + esc(s.goal || s.level || '') + '</div></div>' + (!previewSid ? '<button class="btn sm" data-act="logoutCode" title="Thoát / đổi mã">Thoát</button>' : '') + ring(cv.pct).replace('width="120" height="120"', 'width="86" height="86"').replace('class="ring"', 'class="ring" style="width:86px;height:86px"').replace('font-size:28px', '') + '</div>' +
-    '<div class="p-strip">' + (S.pTab !== 'sched' && S.pTab !== 'game' ? schedBanner(s, !!previewSid) : '') + (S.pTab !== 'lesson' && S.pTab !== 'game' ? lessonTodayBanner(s) : '') + (S.pTab !== 'pov' && S.pTab !== 'game' ? povBanner(s) : '') + '</div></div>' +
+    '<div class="p-strip">' + (S.pTab !== 'sched' && S.pTab !== 'game' ? schedBanner(s, !!previewSid) : '') + (S.pTab !== 'lesson' && S.pTab !== 'game' ? lessonTodayBanner(s) : '') + (S.pTab !== 'pov' && S.pTab !== 'game' ? povBanner(s) : '') + (S.pTab !== 'reading' && S.pTab !== 'game' ? readingBanner(s) : '') + '</div></div>' +
     (S.pTab !== 'weekly' && S.pTab !== 'game' ? weeklyHero() : '') +
-    '<div class="tabs">' + [['tasks', 'Bài tập', todo.length], ['sched', '📅 Lịch học']].concat(studentChunkSkills(s).length ? [['ielts', '🍂 IELTS']] : []).concat(studentPov(s).length ? [['pov', '🎭 Shadowing']] : []).concat([['lesson', 'Bài giảng'], ['weekly', 'Từ của tuần'], ['game', 'Trò chơi'], ['notes', 'Ghi chú'], ['roadmap', 'Lộ trình'], ['learned', 'Đã học']]).map(([k, l, c]) => '<button class="tab ' + (S.pTab === k ? 'on' : '') + '" data-act="ptab" data-v="' + k + '">' + l + (c ? '<span class="cnt">' + c + '</span>' : '') + '</button>').join('') + '</div><div class="p-body p-' + esc(S.pTab || 'tasks') + '">' + body + '</div>' +
+    '<div class="tabs">' + [['tasks', 'Bài tập', todo.length], ['sched', '📅 Lịch học']].concat(studentChunkSkills(s).length ? [['ielts', '🍂 IELTS']] : []).concat(studentPov(s).length ? [['pov', '🎭 Shadowing']] : []).concat([['lesson', 'Bài giảng'], ['weekly', 'Từ của tuần'], ['reading', '📖 Reading', rdUnread(s)], ['game', 'Trò chơi'], ['notes', 'Ghi chú'], ['roadmap', 'Lộ trình'], ['learned', 'Đã học']]).map(([k, l, c]) => '<button class="tab ' + (S.pTab === k ? 'on' : '') + '" data-act="ptab" data-v="' + k + '">' + l + (c ? '<span class="cnt">' + c + '</span>' : '') + '</button>').join('') + '</div><div class="p-body p-' + esc(S.pTab || 'tasks') + '">' + body + '</div>' +
     (!previewSid ? '<p class="small muted" style="margin-top:30px;text-align:center"><button class="btn ghost sm" data-act="logoutCode">Đổi mã học sinh</button></p>' : '') + '</div>';
 }
 function pTaskRow(t) {
@@ -4732,6 +4940,11 @@ document.addEventListener('click', async e => {
     case 'delSession': if (await confirmBox('Xoá buổi học này? (Trạng thái kiến thức trong lộ trình giữ nguyên.)')) await delDoc('sessions', id); break;
     /* portal */
     case 'ptab': await flushNote(); S.pTab = el.dataset.v; render(); break;
+    case 'rdNew': rdModal(); break;
+    case 'rdEdit': rdModal(id); break;
+    case 'rdSel': S.rdSel = id; rdHide(); render(); { const a = document.querySelector('.rd-main'); if (a && a.getBoundingClientRect().top < 0) a.scrollIntoView({ behavior: 'smooth', block: 'start' }); } break;
+    case 'rdDel': { const r = (S.data.weekly || {})[id]; if (r && await confirmBox('Xoá bài đọc “' + (r.title || '') + '”? Học sinh sẽ không thấy bài này nữa.')) { await delDoc('weekly', id); S.rdSel = null; toast('Đã xoá bài đọc.'); } break; }
+    case 'rdDone': { const sid0 = el.dataset.sid, d = rdDone(sid0); if (d[id]) delete d[id]; else d[id] = today(); try { localStorage.setItem('rd_done_' + sid0, JSON.stringify(d)); } catch (e) { } if (d[id]) toast('👏 Giỏi lắm! Đã đánh dấu đọc xong.'); render(); break; }
     case 'newNote': await newNote(id, S.previewSid ? 'teacher' : 'student'); break;
     case 'tnNew': { const nid = uid('tn'), f = S.tnFilter; await saveDoc('tnotes', nid, { body: '', sid: f && f !== 'open' && f !== 'done' && f !== 'all' ? f : '', pin: false, done: false, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }); if (S.tnFilter === 'done') { S.tnFilter = 'open'; render(); } const ta = $('[data-tn="' + nid + '"]'); if (ta) ta.focus(); break; }
     case 'tnDone': { const n = (S.data.tnotes || {})[id]; if (n) await tnSave(id, { done: !n.done, body: S.tnDraft[id] != null ? S.tnDraft[id] : n.body }); break; }

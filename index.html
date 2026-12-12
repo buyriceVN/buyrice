@@ -686,6 +686,50 @@ span.sch-c.busy{cursor:default}
   .rd-list{position:static;order:-1}.rd-items{flex-direction:row;overflow-x:auto;padding-bottom:4px}.rd-item{min-width:210px}
   .rd-main{padding:18px 16px}.rd-title{font-size:24px}.rd-body{font-size:17.5px}
 }
+
+/* ---- 🌷 Lịch học của cô ---- */
+.tp{position:relative;overflow:hidden;background:linear-gradient(135deg,#fff3f7 0%,#fff9ee 52%,#eef7ff 100%);border:1px solid #f5d9e3;border-radius:24px;padding:20px 22px 18px;margin:0 0 22px;box-shadow:0 8px 26px rgba(232,140,170,.12)}
+.tp:before,.tp:after{content:'✿';position:absolute;color:#f7c6d6;font-size:64px;opacity:.35;pointer-events:none}.tp:before{right:18px;top:-14px;transform:rotate(18deg)}.tp:after{content:'✦';left:46%;bottom:-22px;font-size:58px;color:#c9dcfb}
+.tp-top{display:grid;grid-template-columns:minmax(240px,auto) 1fr;gap:16px;align-items:center;position:relative}
+.tp-hello{display:flex;gap:12px;align-items:center}.tp-hello h2{margin:0;font-size:22px;color:#a23d61}
+.tp-mascot{width:54px;height:54px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:30px;box-shadow:0 4px 12px rgba(232,140,170,.25);animation:tpBob 3s ease-in-out infinite}
+@keyframes tpBob{50%{transform:translateY(-4px) rotate(-4deg)}}
+.tp-sub{font-size:13px;color:#a07a86;margin-top:2px}
+.tp-quote{position:relative;background:#fff;border:1.5px dashed #f3bdd0;border-radius:18px;padding:12px 44px 12px 16px;min-height:52px}
+.tp-q-en{font-family:Georgia,serif;font-style:italic;font-size:16.5px;line-height:1.45;color:#3d3340}.tp-q-a{font-size:12.5px;color:#b0738a;margin-top:3px;font-weight:600}
+.tp-q-vi{font-size:13.5px;color:#5c6a7a;margin-top:5px;background:#f6f9ff;border-radius:10px;padding:5px 9px}.tp-q-load{color:#b0738a;font-size:14px}
+.tp-q-re{position:absolute;right:8px;top:8px;border:0;background:#fff0f5;border-radius:50%;width:30px;height:30px;cursor:pointer;font-size:14px}.tp-q-re:hover{background:#ffe0ea}
+.tp-stats{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px;position:relative}
+.tp-stats span{background:rgba(255,255,255,.85);border:1px solid #f3dfe6;border-radius:99px;padding:5px 12px;font-size:13.5px;color:#5d4a52}.tp-stats b{color:#b23a62}
+.tp-stats .fire{background:#fff1e1;border-color:#ffd8ad}.tp-stats .yay{background:#e6f7ec;border-color:#bfe6cc;color:#24784a;font-weight:600}
+.tp-nav{display:flex;align-items:center;gap:8px;margin:12px 0 10px;position:relative;flex-wrap:wrap}.tp-nav b{color:#6d4d59}
+.tp-nb{width:30px;height:30px;border-radius:50%;border:1px solid #f0cfdb;background:#fff;color:#b23a62;font-size:18px;line-height:1;cursor:pointer}
+.tp-pill{border:1px solid #f0cfdb;background:#fff;border-radius:99px;padding:4px 11px;font:inherit;font-size:12.5px;color:#b23a62;cursor:pointer}
+.tp-legend{display:flex;flex-wrap:wrap;gap:5px}.tp-legend i{font-style:normal;font-size:11.5px;border-radius:99px;padding:2px 8px}
+.tp-week{display:grid;grid-template-columns:repeat(7,minmax(122px,1fr));gap:10px;overflow-x:auto;padding:2px 2px 8px;position:relative}
+.tp-day{background:rgba(255,255,255,.72);border:1px solid #f1e2e8;border-radius:18px;padding:10px 9px;min-height:170px;display:flex;flex-direction:column}
+.tp-day.today{background:#fff;border:2px solid #f6a3bf;box-shadow:0 6px 18px rgba(246,163,191,.28)}.tp-day.past{opacity:.78}
+.tp-dh{display:flex;align-items:baseline;gap:6px;margin:0 2px 8px;flex-wrap:wrap}.tp-dn{font-weight:700;color:#6d4d59}.tp-dd{font-size:12px;color:#a08a92}
+.tp-now{font-size:11px;font-weight:700;color:#fff;background:#f38bb0;border-radius:99px;padding:1px 7px}
+.tp-dp{margin-left:auto;font-size:11.5px;font-weight:700;color:#b23a62;background:#ffe6ee;border-radius:99px;padding:1px 7px}
+.tp-it{display:flex;gap:7px;align-items:flex-start;background:var(--cb);color:var(--cf);border-radius:13px;padding:7px 8px;margin-bottom:7px;font-size:13px;line-height:1.35;cursor:pointer;transition:transform .12s}
+.tp-it:hover{transform:translateY(-1px)}.tp-it .tt{color:#33292d;font-weight:600;word-break:break-word}.tp-tm{font-size:11.5px;font-weight:700}
+.tp-it.done{opacity:.62}.tp-it.done .tt{text-decoration:line-through}
+.tp-ck{flex:none;width:20px;height:20px;margin-top:1px;border-radius:50%;border:2px solid var(--cf);background:#fff;color:#fff;font-size:12px;font-weight:800;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0}
+.tp-it.done .tp-ck{background:var(--cf)}
+.tp-it.teach{background:#f2f1f4;color:#6b6670;cursor:default}.tp-it.teach:hover{transform:none}.tp-ic{font-size:15px}
+.tp-empty{color:#c9b6be;font-size:12.5px;text-align:center;padding:8px 0}
+.tp-add{margin-top:auto;width:100%;border:1.5px dashed #f0bfd0;background:transparent;border-radius:12px;color:#d2708f;padding:5px;font:inherit;font-size:12.5px;cursor:pointer}.tp-add:hover{background:#fff0f5}
+.tp-goals{margin-top:12px;position:relative}.tp-gh{font-weight:700;color:#6d4d59;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.tp-gl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tp-g{display:inline-flex;align-items:center;gap:7px;background:#fff;border:1px solid #f1dce4;border-radius:99px;padding:5px 8px 5px 6px;font-size:13.5px}
+.tp-g button{width:20px;height:20px;border-radius:50%;border:2px solid #f38bb0;background:#fff;color:#fff;font-size:11px;font-weight:800;cursor:pointer;padding:0;display:grid;place-items:center}
+.tp-g.done{background:#f3fbf6;border-color:#cdebd8}.tp-g.done button:first-child{background:#5cbf86;border-color:#5cbf86}.tp-g.done{color:#6f8f7c;text-decoration:line-through}
+.tp-g .x{border:0;color:#c9a9b5;font-size:15px;width:auto;background:none}.tp-g .x:hover{color:#b23a62}
+.tp-gin{display:inline-flex;gap:6px;flex:1 1 300px}.tp-gin input{flex:1;border:1.5px dashed #f0bfd0;border-radius:99px;padding:6px 13px;font:inherit;font-size:13.5px;background:rgba(255,255,255,.8);min-width:0}
+.tp-gin button{border:0;background:#f38bb0;color:#fff;border-radius:99px;padding:6px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.tp-cats{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.tp-cat input{display:none}.tp-cat span{display:inline-block;background:var(--cb);color:var(--cf);border-radius:99px;padding:5px 11px;font-size:13px;cursor:pointer;border:2px solid transparent}.tp-cat input:checked+span{border-color:var(--cf);font-weight:700}
+@media (max-width:900px){.tp{padding:16px 14px}.tp-top{grid-template-columns:1fr}.tp-week{grid-template-columns:repeat(7,78%)}.tp-legend{display:none}}
 </style>
 </head>
 <body>
@@ -776,7 +820,7 @@ const ICON = {
 };
 
 /* ============ state ============ */
-const COLS = ['students', 'tasks', 'sessions', 'subs', 'templates', 'notes', 'plans', 'weekly', 'lessons', 'wordsets', 'rpgsounds', 'sched', 'povp', 'tnotes'];
+const COLS = ['students', 'tasks', 'sessions', 'subs', 'templates', 'notes', 'plans', 'weekly', 'lessons', 'wordsets', 'rpgsounds', 'sched', 'povp', 'tnotes', 'tplan'];
 const S = {
   mode: 'loading', role: null, db: null, user: null, assets: null, canWrite: true,
   data: { students: {}, tasks: {}, sessions: {}, subs: {}, templates: {}, notes: {}, plans: {}, weekly: {}, lessons: {}, wordsets: {}, rpgsounds: {}, sched: {} }, openPlans: {}, gsetOpen: null, wk: null, lessonId: null, lessonOpen: null, lessonFull: {},
@@ -3996,11 +4040,11 @@ function vOverview() {
   const now = new Date();
   let html = '<div class="head"><div><h1>Tổng quan</h1><div class="sub">' + WD[now.getDay()] + ', ' + fmtDate(t0) + '</div></div><div class="row"><button class="btn pri" data-act="addStudent">' + ICON.plus + 'Thêm học sinh</button></div></div>';
   if (!studs.length) {
-    return html + '<div class="card"><div class="empty"><h3>Bắt đầu với học sinh đầu tiên</h3><p>Thêm học sinh, thiết kế lộ trình riêng (hoặc dùng mẫu), rồi giao bài dictation và ghi lại từng buổi học.</p><div class="row" style="justify-content:center;margin-top:14px"><button class="btn pri" data-act="addStudent">' + ICON.plus + 'Thêm học sinh</button>' + (Object.keys(S.data.templates).length ? '' : '<button class="btn" data-act="seedTpl">Tạo mẫu lộ trình gợi ý</button>') + '</div></div></div>' + '<div style="margin-top:16px">' + tnPanel() + '</div>';
+    return html + tpPanel() + '<div class="card"><div class="empty"><h3>Bắt đầu với học sinh đầu tiên</h3><p>Thêm học sinh, thiết kế lộ trình riêng (hoặc dùng mẫu), rồi giao bài dictation và ghi lại từng buổi học.</p><div class="row" style="justify-content:center;margin-top:14px"><button class="btn pri" data-act="addStudent">' + ICON.plus + 'Thêm học sinh</button>' + (Object.keys(S.data.templates).length ? '' : '<button class="btn" data-act="seedTpl">Tạo mẫu lộ trình gợi ý</button>') + '</div></div></div>' + '<div style="margin-top:16px">' + tnPanel() + '</div>';
   }
   html += '<div class="kpis">' +
     kpi(studs.length, 'Học sinh đang học') + kpi(pending.length, 'Bài chờ chấm', pending.length > 0) +
-    kpi(overdue.length, 'Bài quá hạn', overdue.length > 0) + kpi(sess7, 'Buổi học 7 ngày qua') + '</div>';
+    kpi(overdue.length, 'Bài quá hạn', overdue.length > 0) + kpi(sess7, 'Buổi học 7 ngày qua') + '</div>' + tpPanel();
   const attention = pending.map(x => [x, 'submitted']).concat(overdue.map(x => [x, 'overdue']), upcoming.map(x => [x, 'soon']));
   html += '<div class="grid2"><div><h2 style="margin-bottom:12px">Học sinh</h2><div class="sgrid">' + studs.map(sCard).join('') + '</div></div>' +
     '<div><h2 style="margin-bottom:12px">Cần xử lý</h2><div class="card pad">' +
@@ -4011,6 +4055,147 @@ function vOverview() {
     '</div><div style="margin-top:16px">' + tnPanel() + '</div></div></div>';
   return html;
 }
+/* ============ 🌷 Lịch học của cô (trang Tổng quan, chỉ giáo viên thấy) ============ */
+const TP_CATS = [
+  ['learn', '📚', 'Học kiến thức mới', '#ffe0ea', '#b23a62'],
+  ['course', '🎓', 'Khoá học / chứng chỉ', '#ece2ff', '#6a43b5'],
+  ['read', '📖', 'Đọc sách', '#dcf3e5', '#2b7a4e'],
+  ['listen', '🎧', 'Nghe / podcast', '#dde9ff', '#2f5ea8'],
+  ['prep', '✏️', 'Soạn bài', '#ffeccc', '#99590a'],
+  ['self', '🌿', 'Nghỉ ngơi & sức khoẻ', '#d9f4f1', '#22746b'],
+  ['other', '🌸', 'Khác', '#f6e8fa', '#8b4aa0'],
+];
+const tpCat = k => TP_CATS.find(c => c[0] === k) || TP_CATS[0];
+const tpDocs = () => S.data.tplan || {};
+const tpRep = () => (tpDocs().tp_rep || {}).blocks || [];
+const tpWeekDoc = ws => tpDocs()['tp_' + ws] || { week: ws, blocks: [], done: {}, goals: [] };
+const tpMin = hm => { const [h, m] = String(hm || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+const tpDur = b => Math.max(0, tpMin(b.end) - tpMin(b.start));
+const tpDow = iso => { const d = new Date(iso + 'T00:00:00').getDay(); return d === 0 ? 7 : d; };
+function tpDay(date) {
+  const ws = mondayOf(date), W = tpWeekDoc(ws), out = [];
+  tpRep().forEach(b => { if (+b.dow === tpDow(date) && (!b.from || b.from <= date)) out.push(Object.assign({}, b, { ref: 'r:' + b.id, date, done: !!(W.done || {})[b.id + '_' + date], rep: true })); });
+  (W.blocks || []).forEach(b => { if (b.date === date) out.push(Object.assign({}, b, { ref: 'w:' + b.id })); });
+  return out.sort((a, b) => String(a.start || '').localeCompare(String(b.start || '')));
+}
+function tpTeach(date) {
+  try {
+    const c = tCfg(), book = (tSched()['w_' + mondayOf(date)] || {}).book || {};
+    return Object.entries(book).filter(([k, v]) => k.slice(0, 10) === date && v && v.sid).map(([k, v]) => ({ start: k.slice(11), end: slotEnd(k.slice(11), c), name: v.name || (getStudent(v.sid) || {}).name || 'học sinh' })).sort((a, b) => a.start.localeCompare(b.start));
+  } catch (e) { return []; }
+}
+function tpStats() {
+  const t0 = today(), td = tpDay(t0), doneT = td.filter(b => b.done);
+  let wk = 0; for (let i = 0; i < 7; i++) tpDay(addDays(mondayOf(t0), i)).forEach(b => { if (b.done) wk += tpDur(b); });
+  let streak = 0, d = doneT.length ? t0 : addDays(t0, -1);
+  for (let i = 0; i < 400; i++) { if (tpDay(d).some(b => b.done)) { streak++; d = addDays(d, -1); } else break; }
+  return { total: td.length, done: doneT.length, min: doneT.reduce((s, b) => s + tpDur(b), 0), wk, streak };
+}
+const tpHm = m => m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? pad2(m % 60) : '') : m + ' phút';
+/* quote mỗi ngày: lấy từ kho quote online (đổi theo ngày), dịch tiếng Việt bằng Google Dịch, lưu sẵn trên máy */
+const TP_Q_FALLBACK = [
+  ['Live as if you were to die tomorrow. Learn as if you were to live forever.', 'Mahatma Gandhi'],
+  ['The beautiful thing about learning is that no one can take it away from you.', 'B.B. King'],
+  ['An investment in knowledge pays the best interest.', 'Benjamin Franklin'],
+  ['The expert in anything was once a beginner.', 'Helen Hayes'],
+  ['Learning never exhausts the mind.', 'Leonardo da Vinci'],
+  ['It does not matter how slowly you go as long as you do not stop.', 'Confucius'],
+  ['Small steps every day add up to big results.', 'Unknown'],
+];
+function tpQuoteGet() { try { const q = JSON.parse(localStorage.getItem('tp_quote') || 'null'); return q && q.date === today() ? q : null; } catch (e) { return null; } }
+function tpQuoteHtml(q) {
+  if (!q) return '<div class="tp-q-load">✨ Đang lấy câu nói hay cho hôm nay…</div>';
+  return '<div class="tp-q-en">“' + esc(q.q) + '”</div><div class="tp-q-a">— ' + esc(q.a || 'Unknown') + '</div>' + (q.vi ? '<div class="tp-q-vi">🇻🇳 ' + esc(q.vi) + '</div>' : '') +
+    '<button class="tp-q-re" data-act="tpQuoteNew" title="Đổi câu khác">🔄</button>';
+}
+async function tpQuoteFetch(force) {
+  if (tpQuoteFetch.busy) return; if (!force && tpQuoteGet()) return; tpQuoteFetch.busy = true;
+  const day = Math.floor(Date.parse(today() + 'T00:00:00Z') / 864e5) + (force ? Math.floor(Math.random() * 1400) + 1 : 0);
+  let q = null;
+  try { const r = await fetch('https://dummyjson.com/quotes/' + ((day % 1450) + 1)); if (r.ok) { const j = await r.json(); if (j && j.quote) q = { q: j.quote, a: j.author }; } } catch (e) { }
+  if (!q) { try { const r = await fetch('https://quoteslate.vercel.app/api/quotes/random'); if (r.ok) { const j = await r.json(); if (j && j.quote) q = { q: j.quote, a: j.author }; } } catch (e) { } }
+  if (!q) { const f = TP_Q_FALLBACK[day % TP_Q_FALLBACK.length]; q = { q: f[0], a: f[1] }; }
+  q.date = today();
+  try { const r = await Promise.race([povTranslate(q.q), new Promise(ok => setTimeout(() => ok(null), 5000))]); if (r && r.main) q.vi = r.main; } catch (e) { }
+  try { localStorage.setItem('tp_quote', JSON.stringify(q)); } catch (e) { }
+  tpQuoteFetch.busy = false;
+  const box = document.getElementById('tpQuote'); if (box) box.innerHTML = tpQuoteHtml(q);
+}
+function tpPanel() {
+  const t0 = today(), ws = S.tpWeek || mondayOf(t0), W = tpWeekDoc(ws), st = tpStats(), q = tpQuoteGet();
+  if (!q) setTimeout(() => tpQuoteFetch(), 0);
+  if (S._tpScr !== ws) setTimeout(() => { const w = document.querySelector('.tp-week'), t = w && (w.querySelector('.today') || w.firstElementChild); if (!w || !t) return; S._tpScr = ws; if (w.scrollWidth > w.clientWidth + 4) w.scrollLeft = Math.max(0, t.offsetLeft - 10); }, 0);
+  const nowD = new Date(), hr = nowD.getHours(), hi = hr < 11 ? 'Chào buổi sáng' : hr < 14 ? 'Chào buổi trưa' : hr < 18 ? 'Chào buổi chiều' : 'Chào buổi tối';
+  const days = Array.from({ length: 7 }, (_, i) => addDays(ws, i));
+  const col = date => {
+    const items = tpDay(date), teach = tpTeach(date), isT = date === t0, past = date < t0;
+    const all = items.map(b => ({ b, k: b.start || '' })).concat(teach.map(x => ({ x, k: x.start })) ).sort((a, b) => a.k.localeCompare(b.k));
+    const dn = items.filter(b => b.done).length;
+    return '<div class="tp-day' + (isT ? ' today' : '') + (past ? ' past' : '') + '"><div class="tp-dh"><span class="tp-dn">' + WD[new Date(date + 'T00:00:00').getDay()] + '</span><span class="tp-dd">' + fmtDateShort(date) + '</span>' + (isT ? '<span class="tp-now">♡ hôm nay</span>' : '') + (items.length ? '<span class="tp-dp">' + dn + '/' + items.length + '</span>' : '') + '</div>' +
+      all.map(o => {
+        if (o.x) return '<div class="tp-it teach"><span class="tp-ic">👩‍🏫</span><div><div class="tp-tm">' + esc(o.x.start) + '–' + esc(o.x.end) + '</div><div class="tt">Dạy ' + esc(o.x.name) + '</div></div></div>';
+        const b = o.b, c = tpCat(b.cat);
+        return '<div class="tp-it' + (b.done ? ' done' : '') + '" style="--cb:' + c[3] + ';--cf:' + c[4] + '" data-act="tpEdit" data-id="' + esc(b.ref) + '" data-v="' + date + '"><button class="tp-ck" data-act="tpTog" data-id="' + esc(b.ref) + '" data-v="' + date + '" title="' + (b.done ? 'Bỏ đánh dấu' : 'Xong rồi!') + '">' + (b.done ? '✓' : '') + '</button><div class="grow"><div class="tp-tm">' + c[1] + ' ' + esc(b.start || '') + (b.end ? '–' + esc(b.end) : '') + (b.rep ? ' <span title="Lặp lại mỗi tuần">🔁</span>' : '') + '</div><div class="tt">' + esc(b.title) + '</div></div></div>';
+      }).join('') +
+      (!all.length ? '<div class="tp-empty">' + (past ? '·' : 'Trống ☁️') + '</div>' : '') +
+      '<button class="tp-add" data-act="tpAdd" data-v="' + date + '">+ thêm</button></div>';
+  };
+  const goals = W.goals || [], gd = goals.filter(g => g.done).length;
+  return '<section class="tp">' +
+    '<div class="tp-top"><div class="tp-hello"><div class="tp-mascot">🐰</div><div><h2>' + hi + ', cô ơi!</h2><div class="tp-sub">' + WD[nowD.getDay()] + ', ' + fmtDate(t0) + ' · mỗi ngày tiến bộ một chút ✿</div></div></div>' +
+    '<div class="tp-quote" id="tpQuote">' + tpQuoteHtml(q) + '</div></div>' +
+    '<div class="tp-stats"><span>🌷 Hôm nay <b>' + st.done + '/' + st.total + '</b> việc</span><span>⏱ Đã học <b>' + tpHm(st.min) + '</b> hôm nay</span><span>📅 Tuần này <b>' + tpHm(st.wk) + '</b></span><span class="' + (st.streak ? 'fire' : '') + '">🔥 Chuỗi <b>' + st.streak + '</b> ngày</span>' +
+    (st.total && st.done === st.total ? '<span class="yay">🎉 Xong hết việc hôm nay, giỏi quá!</span>' : '') + '</div>' +
+    '<div class="tp-nav"><button class="tp-nb" data-act="tpWeek" data-v="' + addDays(ws, -7) + '">‹</button><b>Tuần ' + fmtDateShort(ws) + ' – ' + fmtDateShort(addDays(ws, 6)) + '</b><button class="tp-nb" data-act="tpWeek" data-v="' + addDays(ws, 7) + '">›</button>' +
+    (ws !== mondayOf(t0) ? '<button class="tp-pill" data-act="tpWeek" data-v="' + mondayOf(t0) + '">Về tuần này</button>' : '') + '<span class="grow"></span><span class="tp-legend">' + TP_CATS.map(c => '<i style="background:' + c[3] + ';color:' + c[4] + '">' + c[1] + ' ' + c[2] + '</i>').join('') + '</span></div>' +
+    '<div class="tp-week">' + days.map(col).join('') + '</div>' +
+    '<div class="tp-goals"><div class="tp-gh">🎯 Mục tiêu học của tuần' + (goals.length ? ' <span class="tp-dp">' + gd + '/' + goals.length + '</span>' : '') + '</div><div class="tp-gl">' +
+    goals.map(g => '<span class="tp-g' + (g.done ? ' done' : '') + '"><button data-act="tpGoal" data-id="' + esc(g.id) + '">' + (g.done ? '✓' : '') + '</button>' + esc(g.text) + '<button class="x" data-act="tpGoalDel" data-id="' + esc(g.id) + '" title="Xoá">×</button></span>').join('') +
+    '<span class="tp-gin"><input id="tpGoalIn" placeholder="VD: Học xong 2 bài khoá IELTS Writing, đọc 50 trang sách…" maxlength="140"><button data-act="tpGoalAdd">Thêm</button></span></div></div>' +
+    '</section>';
+}
+async function tpSaveWeek(ws, fn) { const W = clone(tpWeekDoc(ws)); W.week = ws; W.blocks = W.blocks || []; W.done = W.done || {}; W.goals = W.goals || []; fn(W); W.updatedAt = new Date().toISOString(); await saveDoc('tplan', 'tp_' + ws, W, true); }
+async function tpSaveRep(fn) { const R = clone(tpDocs().tp_rep || { blocks: [] }); R.blocks = R.blocks || []; fn(R); R.updatedAt = new Date().toISOString(); await saveDoc('tplan', 'tp_rep', R, true); }
+function tpFind(ref, date) { const [k, id] = String(ref).split(':'); if (k === 'r') return { rep: true, b: tpRep().find(x => x.id === id) }; return { rep: false, b: (tpWeekDoc(mondayOf(date)).blocks || []).find(x => x.id === id) }; }
+function tpModal(date, ref) {
+  const f0 = ref ? tpFind(ref, date) : { rep: false, b: null }, b = f0.b || { start: '20:00', end: '21:00', cat: 'learn' };
+  if (ref && !f0.b) return;
+  const m = openModal(mHead(ref ? 'Sửa lịch học' : 'Thêm lịch học ✿') + '<form id="tpf"><div class="mb">' +
+    '<label class="f"><span>Học / làm gì?</span><input class="inp" name="title" required maxlength="120" value="' + esc(b.title || '') + '" placeholder="VD: Học khoá Teaching Pronunciation – bài 3"></label>' +
+    '<div class="f"><span>Loại</span><div class="tp-cats">' + TP_CATS.map(c => '<label class="tp-cat" style="--cb:' + c[3] + ';--cf:' + c[4] + '"><input type="radio" name="cat" value="' + c[0] + '"' + ((b.cat || 'learn') === c[0] ? ' checked' : '') + '><span>' + c[1] + ' ' + c[2] + '</span></label>').join('') + '</div></div>' +
+    '<div class="f2"><label class="f"><span>' + (f0.rep ? 'Ngày trong tuần' : 'Ngày') + '</span>' + (f0.rep ? '<select class="inp" name="dow">' + [1, 2, 3, 4, 5, 6, 7].map(d => '<option value="' + d + '"' + (+b.dow === d ? ' selected' : '') + '>' + DOW_VI[d] + '</option>').join('') + '</select>' : '<input class="inp" type="date" name="date" required value="' + esc(b.date || date) + '">') + '</label>' +
+    '<label class="f"><span>Từ – đến</span><div class="row" style="gap:6px;flex-wrap:nowrap"><input class="inp" type="time" name="start" required value="' + esc(b.start || '') + '"><input class="inp" type="time" name="end" value="' + esc(b.end || '') + '"></div></label></div>' +
+    (!ref ? '<label class="row" style="gap:8px;margin:4px 0 10px"><input type="checkbox" name="rep"> 🔁 Lặp lại vào ngày này mỗi tuần</label>' : f0.rep ? '<div class="small muted" style="margin-bottom:10px">🔁 Lịch lặp lại mỗi tuần: sửa ở đây là đổi cho mọi tuần.</div>' : '') +
+    '<label class="f"><span>Ghi chú (không bắt buộc)</span><input class="inp" name="note" maxlength="300" value="' + esc(b.note || '') + '" placeholder="Link khoá học, trang sách…"></label>' +
+    '</div><div class="mf">' + (ref ? '<button type="button" class="btn ghost" id="tpDel">🗑 Xoá' + (f0.rep ? ' (mọi tuần)' : '') + '</button><span class="grow"></span>' : '') + '<button type="button" class="btn" data-close>Huỷ</button><button class="btn pri">' + (ref ? 'Lưu' : 'Thêm vào lịch') + '</button></div></form>', { size: 'narrow' });
+  const del = m.querySelector('#tpDel');
+  if (del) del.onclick = async () => { if (!(await confirmBox('Xoá “' + (b.title || '') + '”' + (f0.rep ? ' khỏi mọi tuần' : '') + '?'))) return; closeModal(); if (f0.rep) await tpSaveRep(R => { R.blocks = R.blocks.filter(x => x.id !== b.id); }); else await tpSaveWeek(mondayOf(b.date), W => { W.blocks = W.blocks.filter(x => x.id !== b.id); }); render(); };
+  m.querySelector('#tpf').onsubmit = async e => {
+    e.preventDefault(); const f = Object.fromEntries(new FormData(e.target).entries());
+    if (f.end && f.end <= f.start) { toast('Giờ kết thúc phải sau giờ bắt đầu nhé.'); return; }
+    const base = { title: f.title.trim(), cat: f.cat || 'learn', start: f.start, end: f.end || '', note: (f.note || '').trim() };
+    closeModal();
+    if (f0.rep) await tpSaveRep(R => { const x = R.blocks.find(y => y.id === b.id); if (x) Object.assign(x, base, { dow: +f.dow }); });
+    else if (ref) {
+      const oldW = mondayOf(b.date), newW = mondayOf(f.date);
+      if (oldW === newW) await tpSaveWeek(oldW, W => { const x = W.blocks.find(y => y.id === b.id); if (x) Object.assign(x, base, { date: f.date }); });
+      else { await tpSaveWeek(oldW, W => { W.blocks = W.blocks.filter(y => y.id !== b.id); }); await tpSaveWeek(newW, W => { W.blocks.push(Object.assign({ id: b.id, done: !!b.done }, base, { date: f.date })); }); }
+    } else if (f.rep) await tpSaveRep(R => { R.blocks.push(Object.assign({ id: uid('tr'), dow: tpDow(f.date), from: mondayOf(f.date) }, base)); });
+    else await tpSaveWeek(mondayOf(f.date), W => { W.blocks.push(Object.assign({ id: uid('tb'), date: f.date, done: false }, base)); });
+    render(); toast(ref ? 'Đã lưu ✿' : 'Đã thêm vào lịch ✿');
+  };
+}
+async function tpToggle(ref, date) {
+  const f = tpFind(ref, date); if (!f.b) return; let now = false;
+  await tpSaveWeek(mondayOf(date), W => { if (f.rep) { const k = f.b.id + '_' + date; now = !W.done[k]; if (now) W.done[k] = 1; else delete W.done[k]; } else { const x = W.blocks.find(y => y.id === f.b.id); if (x) { x.done = !x.done; now = x.done; } } });
+  render(); if (now) { const st = tpStats(); toast(date === today() && st.total && st.done === st.total ? '🎉 Xong hết việc hôm nay rồi! Cô giỏi quá!' : ['🌟 Giỏi lắm!', '💪 Thêm một bước tiến!', '🌷 Tuyệt vời!', '✨ Cứ thế phát huy nhé!'][Math.floor(Math.random() * 4)]); }
+}
+async function tpGoalAdd() {
+  const inp = document.getElementById('tpGoalIn'), v = inp && inp.value.trim(); if (!v) { if (inp) inp.focus(); return; }
+  const ws = S.tpWeek || mondayOf(today()); await tpSaveWeek(ws, W => { W.goals.push({ id: uid('tg'), text: v, done: false }); }); render();
+  const i2 = document.getElementById('tpGoalIn'); if (i2) i2.focus();
+}
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'tpGoalIn') { e.preventDefault(); tpGoalAdd(); } });
 /* ---- ghi chú của giáo viên (trang Tổng quan, chỉ giáo viên thấy) ---- */
 const tnList = () => Object.entries(S.data.tnotes || {}).filter(([, v]) => v).map(([id, v]) => Object.assign({ id }, v)).sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || (a.done ? 1 : 0) - (b.done ? 1 : 0) || String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
 const tnTimers = {}; S.tnDraft = S.tnDraft || {};
@@ -4946,6 +5131,14 @@ document.addEventListener('click', async e => {
     case 'rdDel': { const r = (S.data.weekly || {})[id]; if (r && await confirmBox('Xoá bài đọc “' + (r.title || '') + '”? Học sinh sẽ không thấy bài này nữa.')) { await delDoc('weekly', id); S.rdSel = null; toast('Đã xoá bài đọc.'); } break; }
     case 'rdDone': { const sid0 = el.dataset.sid, d = rdDone(sid0); if (d[id]) delete d[id]; else d[id] = today(); try { localStorage.setItem('rd_done_' + sid0, JSON.stringify(d)); } catch (e) { } if (d[id]) toast('👏 Giỏi lắm! Đã đánh dấu đọc xong.'); render(); break; }
     case 'newNote': await newNote(id, S.previewSid ? 'teacher' : 'student'); break;
+    case 'tpAdd': tpModal(el.dataset.v); break;
+    case 'tpEdit': tpModal(el.dataset.v, id); break;
+    case 'tpTog': await tpToggle(id, el.dataset.v); break;
+    case 'tpWeek': S.tpWeek = el.dataset.v; render(); break;
+    case 'tpQuoteNew': { const b = document.getElementById('tpQuote'); if (b) b.innerHTML = tpQuoteHtml(null); await tpQuoteFetch(true); break; }
+    case 'tpGoalAdd': await tpGoalAdd(); break;
+    case 'tpGoal': { const ws = S.tpWeek || mondayOf(today()); let on = false; await tpSaveWeek(ws, W => { const g = W.goals.find(x => x.id === id); if (g) { g.done = !g.done; on = g.done; } }); render(); if (on) toast('🎯 Hoàn thành mục tiêu! Tự hào về cô!'); break; }
+    case 'tpGoalDel': { const ws = S.tpWeek || mondayOf(today()); await tpSaveWeek(ws, W => { W.goals = W.goals.filter(x => x.id !== id); }); render(); break; }
     case 'tnNew': { const nid = uid('tn'), f = S.tnFilter; await saveDoc('tnotes', nid, { body: '', sid: f && f !== 'open' && f !== 'done' && f !== 'all' ? f : '', pin: false, done: false, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }); if (S.tnFilter === 'done') { S.tnFilter = 'open'; render(); } const ta = $('[data-tn="' + nid + '"]'); if (ta) ta.focus(); break; }
     case 'tnDone': { const n = (S.data.tnotes || {})[id]; if (n) await tnSave(id, { done: !n.done, body: S.tnDraft[id] != null ? S.tnDraft[id] : n.body }); break; }
     case 'tnPin': { const n = (S.data.tnotes || {})[id]; if (n) await tnSave(id, { pin: !n.pin, body: S.tnDraft[id] != null ? S.tnDraft[id] : n.body }); break; }

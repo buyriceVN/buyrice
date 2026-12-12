@@ -673,6 +673,12 @@ span.sch-c.busy{cursor:default}
 .rd-gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 18px;font-size:15px}
 .rd-qs{font-size:17px;padding-left:22px}.rd-qs li{margin-bottom:6px}
 .rd-foot{margin-top:24px;text-align:center}
+.rd-qs .rd-ans{display:block;width:100%;margin:6px 0 10px;font-family:inherit;font-size:15px;line-height:1.5;resize:vertical;box-sizing:border-box}
+.rd-ansbar{display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin-top:4px}
+.rd-anslist{margin-top:16px;background:#fbf7ef;border-radius:14px;padding:12px 14px}.rd-anslist h3{font-size:15px;margin:0 0 8px}
+.rd-ansitem{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}.rd-ansitem:first-of-type{border-top:0}
+.rd-anstext{white-space:pre-wrap;font-size:14px;margin-top:4px;color:#33292d}
+
 .rd-tbar{display:flex;gap:8px;align-items:center;margin:-8px 0 16px}
 .rd-list{position:sticky;top:64px}.rd-list h3{margin:0 0 10px;font-size:16px}
 .rd-items{display:flex;flex-direction:column;gap:8px}
@@ -3627,6 +3633,28 @@ const rdUnread = s => { const d = rdDone(s && s.id); return rdLive().slice(0, 4)
 function rdGloss(r) {
   return String(r.gloss || '').split('\n').map(l => { const m = l.match(/^\s*(.+?)\s*(?:=|:|\s[-–—]\s)\s*(.+)$/); return m ? { ph: m[1].trim(), mean: m[2].trim() } : null; }).filter(x => x && x.ph && x.mean);
 }
+const rdAnsId = (sid, rid) => ('rda_' + rid + '_' + sid).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 64);
+const rdAns = (sid, rid) => { try { return JSON.parse(localStorage.getItem('rd_ans_' + sid + '_' + rid) || '{}'); } catch (e) { return {}; } };
+const rdAnsNote = (sid, rid) => notesOf(sid).find(n => n.id === rdAnsId(sid, rid)) || null;
+function rdAnsList(r) {
+  const got = activeStudents().map(st => [st, rdAnsNote(st.id, r.id)]).filter(x => x[1]);
+  return '<div class="rd-anslist"><h3>📨 Câu trả lời của học sinh <span class="tag">' + got.length + '</span></h3>' + (got.length ? got.map(([st, n]) => '<div class="rd-ansitem">' + avatar(st, 28) + '<div class="grow"><b>' + esc(st.name) + '</b> <span class="small muted">' + esc(fmtDateShort(n.date || '')) + '</span><div class="rd-anstext">' + esc(n.body || '') + '</div></div></div>').join('') : '<div class="small muted">Chưa có học sinh nào gửi câu trả lời.</div>') + '</div>';
+}
+async function rdSendAns(rid, sid) {
+  const r = (S.data.weekly || {})[rid]; if (!r) return;
+  const qs = String(r.questions || '').split(/\n+/).map(x => x.replace(/^\s*(\d+[.)]|[-•*])\s*/, '').trim()).filter(Boolean);
+  const A = rdAns(sid, rid); document.querySelectorAll('.rd-ans[data-rid="' + rid + '"]').forEach(t => { A[t.dataset.i] = t.value; });
+  try { localStorage.setItem('rd_ans_' + sid + '_' + rid, JSON.stringify(A)); } catch (e) { }
+  if (!qs.some((q, i) => String(A[i] || '').trim())) { toast('Em viết ít nhất một câu trả lời trước nhé.'); return; }
+  const nid = rdAnsId(sid, rid), cur = rdAnsNote(sid, rid);
+  const d = Object.assign(cur ? clone(cur) : { id: nid, studentId: sid, createdAt: new Date().toISOString() }, { date: today(), title: '📖 Trả lời · ' + (r.title || 'Weekly Reading'), skill: 'reading', by: 'student',
+    body: qs.map((q, i) => (i + 1) + '. ' + q + '\n→ ' + (String(A[i] || '').trim() || '(chưa trả lời)')).join('\n\n') });
+  const body = noteBody(d);
+  if (notesCloudOK() && await saveDoc('notes', nid, body, true)) { const Lc = localNotes(sid); if (Lc[nid]) { delete Lc[nid]; setLocalNotes(sid, Lc); } toast('📨 Đã gửi câu trả lời cho cô!'); }
+  else { const Lc = localNotes(sid); Lc[nid] = body; setLocalNotes(sid, Lc); toast('Đã lưu câu trả lời trên máy này (chưa gửi được lên mạng).'); }
+  render();
+}
+document.addEventListener('input', e => { const t = e.target; if (!t || !t.classList || !t.classList.contains('rd-ans')) return; const A = rdAns(t.dataset.sid, t.dataset.rid); A[t.dataset.i] = t.value; try { localStorage.setItem('rd_ans_' + t.dataset.sid + '_' + t.dataset.rid, JSON.stringify(A)); } catch (e2) { } });
 const rdEscRe = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 function rdPara(par, gl) {
   const ranges = [];
@@ -3660,7 +3688,10 @@ function rdReader(r, o = {}) {
     '<div class="rd-hint">💡 ' + (window.matchMedia && window.matchMedia('(hover: hover)').matches ? 'Rê chuột vào' : 'Chạm vào') + ' từ bất kỳ để xem nghĩa tiếng Việt. Bôi đen cả cụm để dịch cụm.' + (gl.length ? ' Từ <span class="rd-gx">gạch chân</span> có chú thích của cô.' : '') + '</div>' +
     '<div class="rd-body" data-gl="' + esc(JSON.stringify(gl)) + '">' + paras.map(p => /^#{1,3}\s/.test(p) ? '<h3>' + rdPara(p.replace(/^#+\s*/, ''), gl) + '</h3>' : '<p>' + rdPara(p, gl) + '</p>').join('') + '</div>' +
     (gl.length ? '<div class="rd-box"><h3>📌 Từ vựng chú thích</h3><div class="rd-gl">' + gl.map(g => '<div><b>' + esc(g.ph) + '</b> <span class="muted">—</span> ' + esc(g.mean) + '</div>').join('') + '</div></div>' : '') +
-    (qs.length ? '<div class="rd-box"><h3>💬 Câu hỏi suy nghĩ</h3><ol class="rd-body rd-qs" data-gl="' + esc(JSON.stringify(gl)) + '">' + qs.map(q => '<li>' + rdPara(q, gl) + '</li>').join('') + '</ol></div>' : '') +
+    (qs.length ? '<div class="rd-box"><h3>💬 Câu hỏi suy nghĩ' + (o.sid ? ' <span class="small muted" style="font-weight:400">· viết câu trả lời rồi gửi cho cô</span>' : '') + '</h3><ol class="rd-body rd-qs" data-gl="' + esc(JSON.stringify(gl)) + '">' +
+      qs.map((q, i) => '<li>' + rdPara(q, gl) + (o.sid ? '<textarea class="inp rd-ans" data-rid="' + esc(r.id) + '" data-sid="' + esc(o.sid) + '" data-i="' + i + '" rows="2" placeholder="Em trả lời bằng tiếng Anh nhé…">' + esc((rdAns(o.sid, r.id)[i]) || '') + '</textarea>' : '') + '</li>').join('') + '</ol>' +
+      (o.sid ? '<div class="rd-ansbar">' + (rdAnsNote(o.sid, r.id) ? '<span class="rd-badge rb-ok">✓ Đã gửi cho cô ' + esc(fmtDateShort(rdAnsNote(o.sid, r.id).date || '')) + '</span>' : '') + '<button class="btn teal" data-act="rdAns" data-id="' + esc(r.id) + '" data-sid="' + esc(o.sid) + '">📨 ' + (rdAnsNote(o.sid, r.id) ? 'Gửi lại câu trả lời' : 'Gửi câu trả lời cho cô') + '</button></div>' : '') +
+      (o.teacher ? rdAnsList(r) : '') + '</div>' : '') +
     (o.sid ? '<div class="rd-foot"><button class="btn ' + (done ? '' : 'pri') + '" data-act="rdDone" data-id="' + esc(r.id) + '" data-sid="' + esc(o.sid) + '">' + (done ? '✓ Đã đọc xong' : 'Em đã đọc xong bài này') + '</button></div>' : '') +
     '</article>';
 }
@@ -3686,7 +3717,7 @@ function vReading() {
   const head = '<div class="head"><div><h1>📖 Weekly Reading</h1><div class="sub">Bài đọc cho tất cả học sinh, nằm trong tab <b>📖 Reading</b>. Bài hiện từ ngày đăng bạn chọn; bài mới nhất được báo ở đầu trang học sinh. Học sinh rê chuột hoặc chạm vào từ để xem nghĩa tiếng Việt.</div></div><button class="btn pri" data-act="rdNew">' + ICON.plus + 'Bài đọc mới</button></div>';
   if (!all.length) return head + '<div class="card"><div class="empty"><h3>Chưa có bài đọc nào</h3><p>Dán một đoạn văn tiếng Anh, thêm vài từ chú thích nếu muốn. Học sinh sẽ thấy ngay từ ngày đăng.</p><div class="row" style="justify-content:center;margin-top:12px"><button class="btn pri" data-act="rdNew">' + ICON.plus + 'Tạo bài đọc đầu tiên</button></div></div></div>';
   const future = (cur.weekStart || '') > today();
-  return head + '<div class="rd-wrap"><div class="rd-main card"><div class="rd-tbar"><span class="rd-badge ' + (future ? 'rb-sch' : 'rb-new') + '">' + (future ? 'Học sinh thấy từ ' + esc(fmtDate(cur.weekStart)) : 'Học sinh đang thấy') + '</span><span class="grow"></span><button class="btn sm" data-act="rdEdit" data-id="' + esc(cur.id) + '">✏️ Sửa</button><button class="btn sm ghost" data-act="rdDel" data-id="' + esc(cur.id) + '">🗑 Xoá</button></div>' + rdReader(cur, {}) + '</div>' + rdListHtml(all, cur, null, true) + '</div>';
+  return head + '<div class="rd-wrap"><div class="rd-main card"><div class="rd-tbar"><span class="rd-badge ' + (future ? 'rb-sch' : 'rb-new') + '">' + (future ? 'Học sinh thấy từ ' + esc(fmtDate(cur.weekStart)) : 'Học sinh đang thấy') + '</span><span class="grow"></span><button class="btn sm" data-act="rdEdit" data-id="' + esc(cur.id) + '">✏️ Sửa</button><button class="btn sm ghost" data-act="rdDel" data-id="' + esc(cur.id) + '">🗑 Xoá</button></div>' + rdReader(cur, { teacher: true }) + '</div>' + rdListHtml(all, cur, null, true) + '</div>';
 }
 function rdModal(id) {
   const r = id ? (S.data.weekly || {})[id] || {} : { weekStart: today() };
@@ -5125,6 +5156,7 @@ document.addEventListener('click', async e => {
     /* portal */
     case 'ptab': await flushNote(); S.pTab = el.dataset.v; render(); break;
     case 'rdNew': rdModal(); break;
+    case 'rdAns': await rdSendAns(id, el.dataset.sid); break;
     case 'rdEdit': rdModal(id); break;
     case 'rdSel': S.rdSel = id; rdHide(); render(); { const a = document.querySelector('.rd-main'); if (a && a.getBoundingClientRect().top < 0) a.scrollIntoView({ behavior: 'smooth', block: 'start' }); } break;
     case 'rdDel': { const r = (S.data.weekly || {})[id]; if (r && await confirmBox('Xoá bài đọc “' + (r.title || '') + '”? Học sinh sẽ không thấy bài này nữa.')) { await delDoc('weekly', id); S.rdSel = null; toast('Đã xoá bài đọc.'); } break; }

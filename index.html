@@ -4102,7 +4102,7 @@ const TP_Q_FALLBACK = [
   ['It does not matter how slowly you go as long as you do not stop.', 'Confucius'],
   ['Small steps every day add up to big results.', 'Unknown'],
 ];
-function tpQuoteGet() { try { const q = JSON.parse(localStorage.getItem('tp_quote') || 'null'); return q && q.date === today() ? q : null; } catch (e) { return null; } }
+function tpQuoteGet() { try { const q = JSON.parse(localStorage.getItem('tp_quote2') || 'null'); return q && q.date === today() ? q : null; } catch (e) { return null; } }
 function tpQuoteHtml(q) {
   if (!q) return '<div class="tp-q-load">✨ Đang lấy câu nói hay cho hôm nay…</div>';
   return '<div class="tp-q-en">“' + esc(q.q) + '”</div><div class="tp-q-a">— ' + esc(q.a || 'Unknown') + '</div>' + (q.vi ? '<div class="tp-q-vi">🇻🇳 ' + esc(q.vi) + '</div>' : '') +
@@ -4112,12 +4112,11 @@ async function tpQuoteFetch(force) {
   if (tpQuoteFetch.busy) return; if (!force && tpQuoteGet()) return; tpQuoteFetch.busy = true;
   const day = Math.floor(Date.parse(today() + 'T00:00:00Z') / 864e5) + (force ? Math.floor(Math.random() * 1400) + 1 : 0);
   let q = null;
-  try { const r = await fetch('https://dummyjson.com/quotes/' + ((day % 1450) + 1)); if (r.ok) { const j = await r.json(); if (j && j.quote) q = { q: j.quote, a: j.author }; } } catch (e) { }
-  if (!q) { try { const r = await fetch('https://quoteslate.vercel.app/api/quotes/random'); if (r.ok) { const j = await r.json(); if (j && j.quote) q = { q: j.quote, a: j.author }; } } catch (e) { } }
+  try { const r = await fetch('https://quoteslate.vercel.app/api/quotes/random?tags=motivation,inspiration,success&maxLength=170'); if (r.ok) { const j = await r.json(); if (j && j.quote) q = { q: j.quote, a: j.author }; } } catch (e) { }
   if (!q) { const f = TP_Q_FALLBACK[day % TP_Q_FALLBACK.length]; q = { q: f[0], a: f[1] }; }
   q.date = today();
   try { const r = await Promise.race([povTranslate(q.q), new Promise(ok => setTimeout(() => ok(null), 5000))]); if (r && r.main) q.vi = r.main; } catch (e) { }
-  try { localStorage.setItem('tp_quote', JSON.stringify(q)); } catch (e) { }
+  try { localStorage.setItem('tp_quote2', JSON.stringify(q)); } catch (e) { }
   tpQuoteFetch.busy = false;
   const box = document.getElementById('tpQuote'); if (box) box.innerHTML = tpQuoteHtml(q);
 }

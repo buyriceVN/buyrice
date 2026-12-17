@@ -3323,7 +3323,7 @@ function openDict(lid) {
     let p; try { p = await getYT(); } catch (e) { b.classList.remove('on'); b.textContent = '▶ Nghe câu này'; toast('Không tải được video. Kiểm tra mạng rồi thử lại nhé.'); return; }
     try { p.setPlaybackRate(rate); p.unMute(); p.setVolume(100); p.seekTo(Math.max(0, s.t), true); p.playVideo(); } catch (e) { }
     plays++; b.textContent = '🔊 Đang phát…';
-    stopT = setInterval(() => { let c = 0; try { c = p.getCurrentTime(); } catch (e) { } if (c >= s.e || c < s.t - 2.5) { try { p.pauseVideo(); } catch (e) { } clearInterval(stopT); b.classList.remove('on'); b.textContent = '🔁 Nghe lại (Ctrl)'; } }, 60);
+    const pt0 = Date.now(); stopT = setInterval(() => { let c = 0; try { c = p.getCurrentTime(); } catch (e) { } if (c >= s.e || (c < s.t - 2.5 && Date.now() - pt0 > 2500)) { try { p.pauseVideo(); } catch (e) { } clearInterval(stopT); b.classList.remove('on'); b.textContent = '🔁 Nghe lại (Ctrl)'; } }, 60);
     setTimeout(() => $in.focus(), 30);
   };
   const exp = () => dcNorm(segs[i].text);

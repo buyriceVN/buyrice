@@ -673,6 +673,11 @@ span.sch-c.busy{cursor:default}
 .rd-gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 18px;font-size:15px}
 .rd-qs{font-size:17px;padding-left:22px}.rd-qs li{margin-bottom:6px}
 .rd-foot{margin-top:24px;text-align:center}
+.rd-tts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:-6px 0 18px}
+.rd-tsel{width:auto;padding:7px 10px;font-size:13.5px}.rd-vsel{max-width:260px}
+.rd-s.tts-on{background:#fff0c2;border-radius:4px;box-shadow:0 0 0 3px #fff0c2;transition:background .2s}
+.rd-rec .rec-live,.rd-rec .rec-prev{margin-top:4px}
+
 .rd-qs .rd-ans{display:block;width:100%;margin:6px 0 10px;font-family:"Be Vietnam Pro",system-ui,sans-serif;font-size:15px;line-height:1.5;resize:vertical;box-sizing:border-box}
 .rd-ansbar{display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin-top:4px}
 .rd-anslist{margin-top:16px;background:#fbf7ef;border-radius:14px;padding:12px 14px}.rd-anslist h3{font-size:15px;margin:0 0 8px}
@@ -3919,18 +3924,20 @@ function rdReader(r, o = {}) {
   const qs = String(r.questions || '').split(/\n+/).map(x => x.replace(/^\s*(\d+[.)]|[-•*])\s*/, '').trim()).filter(Boolean);
   const n = rdWords(r.text), mins = Math.max(1, Math.round(n / 180)), src = String(r.source || '').trim();
   const done = o.sid && rdDone(o.sid)[r.id];
-  rdTipInit();
+  rdTipInit(); if (rdTts.on && rdTts.rid === r.id) setTimeout(rdTtsMark, 0);
   return '<article class="rd-art" data-rid="' + esc(r.id) + '"' + (o.sid && S.role === 'student' ? ' data-sid="' + esc(o.sid) + '"' : '') + ' data-title="' + esc(r.title || '') + '">' +
     '<div class="rd-meta"><span class="tag">📅 ' + esc(fmtDate(r.weekStart)) + '</span>' + (r.level ? '<span class="tag rd-lv">' + esc(r.level) + '</span>' : '') + '<span class="muted small">' + n + ' từ · khoảng ' + mins + ' phút đọc</span></div>' +
     '<h2 class="rd-title">' + esc(r.title || 'Bài đọc') + '</h2>' +
     (src ? '<div class="small muted rd-src">Nguồn: ' + (/^https?:\/\//.test(src) ? '<a href="' + esc(src) + '" target="_blank" rel="noopener">' + esc(src.replace(/^https?:\/\/(www\.)?/, '').slice(0, 70)) + '</a>' : esc(src)) + '</div>' : '') +
     '<div class="rd-hint">💡 ' + (window.matchMedia && window.matchMedia('(hover: hover)').matches ? 'Rê chuột vào' : 'Chạm vào') + ' từ bất kỳ để xem nghĩa tiếng Việt. Bôi đen cả cụm để dịch cụm.' + (gl.length ? ' Từ <span class="rd-gx">gạch chân</span> có chú thích của cô.' : '') + '</div>' +
+    rdTtsBar(r) +
     '<div class="rd-body" data-gl="' + esc(JSON.stringify(gl)) + '">' + paras.map(p => /^#{1,3}\s/.test(p) ? '<h3>' + rdPara(p.replace(/^#+\s*/, ''), gl) + '</h3>' : '<p>' + rdPara(p, gl) + '</p>').join('') + '</div>' +
     (gl.length ? '<div class="rd-box"><h3>📌 Từ vựng chú thích</h3><div class="rd-gl">' + gl.map(g => '<div><b>' + esc(g.ph) + '</b> <span class="muted">—</span> ' + esc(g.mean) + '</div>').join('') + '</div></div>' : '') +
     (qs.length ? '<div class="rd-box"><h3>💬 Câu hỏi suy nghĩ' + (o.sid ? ' <span class="small muted" style="font-weight:400">· viết câu trả lời rồi gửi cho cô</span>' : '') + '</h3><ol class="rd-body rd-qs" data-gl="' + esc(JSON.stringify(gl)) + '">' +
       qs.map((q, i) => '<li>' + rdPara(q, gl) + (o.sid ? '<textarea class="inp rd-ans" data-rid="' + esc(r.id) + '" data-sid="' + esc(o.sid) + '" data-i="' + i + '" rows="2" placeholder="Em trả lời bằng tiếng Anh nhé…">' + esc((rdAns(o.sid, r.id)[i]) || '') + '</textarea>' : '') + '</li>').join('') + '</ol>' +
       (o.sid ? '<div class="rd-ansbar">' + (rdAnsNote(o.sid, r.id) ? '<span class="rd-badge rb-ok">✓ Đã gửi cho cô ' + esc(fmtDateShort(rdAnsNote(o.sid, r.id).date || '')) + '</span>' : '') + '<button class="btn teal" data-act="rdAns" data-id="' + esc(r.id) + '" data-sid="' + esc(o.sid) + '">📨 ' + (rdAnsNote(o.sid, r.id) ? 'Gửi lại câu trả lời' : 'Gửi câu trả lời cho cô') + '</button></div>' : '') +
       (o.teacher ? rdAnsList(r) : '') + '</div>' : '') +
+    (o.sid || o.teacher ? rrBox(r, o) : '') +
     (o.sid ? '<div class="rd-foot"><button class="btn ' + (done ? '' : 'pri') + '" data-act="rdDone" data-id="' + esc(r.id) + '" data-sid="' + esc(o.sid) + '">' + (done ? '✓ Đã đọc xong' : 'Em đã đọc xong bài này') + '</button></div>' : '') +
     '</article>';
 }
@@ -3978,6 +3985,121 @@ function rdModal(id) {
     toast(id ? 'Đã lưu bài đọc.' : (d.weekStart > today() ? 'Đã hẹn đăng ngày ' + fmtDate(d.weekStart) + '.' : 'Đã đăng. Học sinh thấy ngay trong tab 📖 Reading.'));
   };
 }
+/* ---- 🔊 đọc cả bài bằng giọng tự nhiên nhất mà trình duyệt có ---- */
+function rdVoiceList() {
+  let vs = []; try { vs = (window.speechSynthesis && speechSynthesis.getVoices()) || []; } catch (e) { }
+  const sc = v => (/natural|neural/i.test(v.name) ? 100 : /online/i.test(v.name) ? 90 : /google/i.test(v.name) ? 70 : /premium|enhanced/i.test(v.name) ? 65 : /siri|samantha|daniel|karen|moira|serena|arthur|ava|evan|zoe/i.test(v.name) ? 55 : 10) + (/^en[-_](US|GB)/i.test(v.lang) ? 5 : 0) - (/multilingual/i.test(v.name) ? 3 : 0);
+  return vs.filter(v => /^en/i.test(v.lang)).sort((a, b) => sc(b) - sc(a) || a.name.localeCompare(b.name)).map(v => ({ v, s: sc(v) }));
+}
+const rdVoice = () => { const L = rdVoiceList(), want = lsGet('rd_voice'); return (L.find(x => x.v.name === want) || L[0] || {}).v || null; };
+const rdVoiceLabel = v => v.name.replace(/^Microsoft\s+|^Google\s+/i, '').replace(/\s+Online\s+\(Natural\)/i, ' ✨').replace(/\s*-\s*English\s*/i, ' · ').replace(/\(([^)]+)\)/, '$1').trim();
+const rdTts = { rid: null, idx: 0, on: false, tok: 0 };
+function rdTtsBar(r) {
+  if (!SPEECH_OK) return '';
+  const L = rdVoiceList(), cur = rdVoice(), rate = +lsGet('rd_rate') || 0.95, on = rdTts.on && rdTts.rid === r.id;
+  if (!L.length && !rdTtsBar.wait) { rdTtsBar.wait = 1; try { speechSynthesis.addEventListener('voiceschanged', () => render(), { once: true }); } catch (e) { } }
+  const human = L.length && L[0].s >= 65;
+  return '<div class="rd-tts"><button class="btn ' + (on ? '' : 'pri') + '" data-act="rdTts" data-id="' + esc(r.id) + '">' + (on ? '⏸ Tạm dừng' : rdTts.rid === r.id && rdTts.idx ? '▶ Nghe tiếp' : '🔊 Nghe cả bài') + '</button>' +
+    (rdTts.rid === r.id && (on || rdTts.idx) ? '<button class="btn ghost" data-act="rdTtsStop" title="Về đầu bài">■</button>' : '') +
+    '<select class="inp rd-tsel" data-rdv="rate" title="Tốc độ">' + [0.75, 0.85, 0.95, 1.05].map(x => '<option value="' + x + '"' + (Math.abs(x - rate) < .01 ? ' selected' : '') + '>' + (x === 0.95 ? 'Vừa' : x < 0.95 ? (x === 0.75 ? 'Rất chậm' : 'Chậm') : 'Nhanh') + '</option>').join('') + '</select>' +
+    (L.length ? '<select class="inp rd-tsel rd-vsel" data-rdv="voice" title="Giọng đọc">' + L.slice(0, 40).map(x => '<option value="' + esc(x.v.name) + '"' + (cur && cur.name === x.v.name ? ' selected' : '') + '>' + esc(rdVoiceLabel(x.v)) + '</option>').join('') + '</select>' : '') +
+    (L.length && !human ? '<span class="small muted">Mẹo: mở bằng Microsoft Edge để có giọng đọc tự nhiên như người thật.</span>' : '') + '</div>';
+}
+function rdTtsMark() {
+  document.querySelectorAll('.rd-s.tts-on').forEach(x => x.classList.remove('tts-on'));
+  if (!rdTts.on) return; const art = document.querySelector('.rd-art[data-rid="' + rdTts.rid + '"]'); if (!art) return;
+  const ss = art.querySelectorAll('.rd-body:not(.rd-qs) .rd-s'), el = ss[rdTts.idx]; if (!el) return;
+  el.classList.add('tts-on'); const R = el.getBoundingClientRect(); if (R.top < 70 || R.bottom > window.innerHeight - 40) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function rdTtsSay() {
+  const art = document.querySelector('.rd-art[data-rid="' + rdTts.rid + '"]'); if (!art || !rdTts.on) { rdTts.on = false; rdTtsMark(); return; }
+  const ss = [...art.querySelectorAll('.rd-body:not(.rd-qs) .rd-s')];
+  if (rdTts.idx >= ss.length) { rdTts.on = false; rdTts.idx = 0; rdTtsMark(); render(); toast('Đã đọc hết bài 🎉'); return; }
+  const text = ss[rdTts.idx].textContent.trim(); rdTtsMark();
+  if (!text || !/[A-Za-z0-9]/.test(text)) { rdTts.idx++; rdTtsSay(); return; }
+  const u = new SpeechSynthesisUtterance(text), v = rdVoice(), tok = ++rdTts.tok;
+  if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-US';
+  u.rate = +lsGet('rd_rate') || 0.95; u.pitch = 1;
+  u.onend = () => { if (tok !== rdTts.tok || !rdTts.on) return; rdTts.idx++; setTimeout(rdTtsSay, 180); };
+  u.onerror = e => { if (tok !== rdTts.tok || !rdTts.on) return; if (e && (e.error === 'interrupted' || e.error === 'canceled')) return; rdTts.idx++; setTimeout(rdTtsSay, 200); };
+  try { speechSynthesis.speak(u); } catch (e) { }
+}
+function rdTtsToggle(rid, from) {
+  if (!SPEECH_OK) { toast('Trình duyệt này không đọc được. Em mở bằng Chrome, Edge hoặc Safari nhé.'); return; }
+  if (rdTts.on && rdTts.rid === rid && from == null) { rdTts.on = false; rdTts.tok++; try { speechSynthesis.cancel(); } catch (e) { } rdTtsMark(); render(); return; }
+  try { speechSynthesis.cancel(); } catch (e) { }
+  if (rdTts.rid !== rid) rdTts.idx = 0; if (from != null) rdTts.idx = from;
+  rdTts.rid = rid; rdTts.on = true; rdHide(); render(); setTimeout(rdTtsSay, 60);
+}
+function rdTtsStop() { rdTts.on = false; rdTts.tok++; rdTts.idx = 0; try { speechSynthesis.cancel(); } catch (e) { } rdTtsMark(); render(); }
+document.addEventListener('change', e => {
+  const t = e.target; if (!t || !t.dataset || !t.dataset.rdv) return;
+  lsSet(t.dataset.rdv === 'rate' ? 'rd_rate' : 'rd_voice', t.value);
+  if (rdTts.on) { rdTts.tok++; try { speechSynthesis.cancel(); } catch (x) { } setTimeout(rdTtsSay, 80); } else if (t.dataset.rdv === 'voice') rdSayOne('Hello! This is how I sound.');
+});
+function rdSayOne(text) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text), v = rdVoice(); if (v) { u.voice = v; u.lang = v.lang; } u.rate = +lsGet('rd_rate') || 0.95; speechSynthesis.speak(u); } catch (e) { } }
+/* ---- 🎙️ học sinh ghi âm đọc cả bài (docs col 'rrec', xem update_reading_rec.sql) ---- */
+const RR_MAX = 480;
+const rrState = {}; let rrCur = null;
+async function rrList(rid, force) {
+  const r = rrState[rid] || (rrState[rid] = {}); if (r.loading || (r.list && !force)) return; r.loading = true;
+  try {
+    if (S.role === 'teacher') {
+      const { data, error } = await sb.from('docs').select('id,data').eq('col', 'rrec').eq('data->>readingId', rid); if (error) throw error;
+      r.list = (data || []).map(x => ({ id: x.id, sid: x.data.studentId, src: x.data.src, dur: x.data.dur, createdAt: x.data.createdAt })).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+    } else { const { data, error } = await sb.rpc('student_rrec_list', { p_code: S.studentCode, p_reading: rid }); if (error) throw error; r.list = data || []; }
+    r.err = null;
+  } catch (e) { r.err = /function|schema cache/i.test((e && e.message) || '') ? 'setup' : 'net'; r.list = r.list || []; }
+  r.loading = false; render();
+}
+function rrBox(r, o) {
+  const rid = r.id, st = rrState[rid] || {}, cloud = sb && S.mode === 'cloud';
+  const listH = () => {
+    if (!cloud) return '<div class="small muted">Ghi âm chỉ gửi được khi dùng bản online.</div>';
+    if (!st.list) { if (!S.previewSid || S.role === 'student') rrList(rid); return '<div class="small muted">Đang tải…</div>'; }
+    if (st.err === 'setup') return '<div class="small muted">Chưa bật tính năng ghi âm bài đọc trên Supabase (chạy file update_reading_rec.sql).</div>';
+    if (o.teacher) {
+      if (!st.list.length) return '<div class="small muted">Chưa có học sinh nào gửi bản đọc.</div>';
+      return '<div class="recs">' + st.list.map(x => { const s = getStudent(x.sid) || {}; return '<div class="rec-item">' + (s.id ? avatar(s, 26) : '') + '<b class="small">' + esc(s.name || 'Học sinh') + '</b><audio controls preload="none" src="' + esc(x.src) + '"></audio><span class="small muted">' + (x.dur ? fmtDur(x.dur) + ' · ' : '') + fmtDate(x.createdAt) + '</span><button class="btn sm ghost" data-act="rrTDel" data-id="' + esc(x.id) + '" data-v="' + esc(rid) + '" title="Xoá">' + ICON.trash + '</button></div>'; }).join('') + '</div>';
+    }
+    if (!st.list.length) return '<div class="small muted">Em chưa gửi bản đọc nào.</div>';
+    return '<div class="recs">' + st.list.map((x, i) => '<div class="rec-item"><span class="rec-n">🎙️ ' + (i + 1) + '</span><audio controls preload="metadata" src="' + esc(x.src) + '"></audio><span class="small muted">' + (x.dur ? fmtDur(x.dur) + ' · ' : '') + fmtDate(x.createdAt) + '</span>' + (!S.previewSid ? '<button class="btn sm ghost" data-act="rrDel" data-id="' + esc(x.id) + '" data-v="' + esc(rid) + '" title="Xoá">' + ICON.trash + '</button>' : '') + '</div>').join('') + '</div>';
+  };
+  if (o.teacher) return '<div class="rd-box"><h3>🎙️ Bản đọc to của học sinh</h3>' + listH() + '</div>';
+  const c = rrCur && rrCur.rid === rid ? rrCur : null, mime = recMime();
+  let body;
+  if (S.previewSid) body = '<button class="btn pri" disabled>● Bắt đầu ghi âm</button><span class="small muted" style="margin-left:10px">Bản xem trước: học sinh bấm nút này, đọc to cả bài, nghe lại rồi gửi cho cô.</span>';
+  else if (mime === null || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) body = '<div class="small muted">Trình duyệt này chưa ghi âm được. Em mở bằng Chrome, Edge hoặc Safari nhé.</div>';
+  else if (c && c.mr) body = '<div class="rec-live"><span class="rec-dot"></span><b class="rec-time" data-rr-time>' + fmtDur((Date.now() - c.t0) / 1000) + '</b><span class="small muted">/ ' + fmtDur(RR_MAX) + ' · em đọc to cả bài nhé</span><button class="btn pri" data-act="rrStop" data-id="' + esc(rid) + '">■ Dừng</button></div>';
+  else if (c && c.url) body = '<div class="rec-prev"><audio controls src="' + c.url + '"></audio><span class="small muted">' + fmtDur(c.dur) + '</span></div><div class="row" style="margin-top:10px;gap:8px"><button class="btn teal" data-act="rrSend" data-id="' + esc(rid) + '"' + (c.sending ? ' disabled' : '') + '>' + (c.sending ? 'Đang gửi…' : '📨 Gửi cho cô') + '</button><button class="btn" data-act="rrRedo" data-id="' + esc(rid) + '">↺ Ghi lại</button></div>';
+  else body = '<button class="btn pri" data-act="rrStart" data-id="' + esc(rid) + '">● Bắt đầu ghi âm</button><span class="small muted" style="margin-left:10px">Đọc to cả bài, tối đa ' + (RR_MAX / 60) + ' phút. Mẹo: nghe 🔊 cả bài trước rồi đọc theo.</span>';
+  return '<div class="rd-box rd-rec"><h3>🎙️ Em đọc to cả bài</h3>' + body + '<div class="small" style="font-weight:600;margin:14px 0 6px">Bản đọc đã gửi</div>' + listH() + '</div>';
+}
+async function rrStart(rid) {
+  if (rrCur && rrCur.mr) return; rrDiscard(); if (rdTts.on) rdTtsStop();
+  let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+  catch (e) { toast(e && e.name === 'NotAllowedError' ? 'Em cần cho phép dùng micro (biểu tượng 🔒 cạnh địa chỉ trang) rồi bấm lại.' : 'Không mở được micro. Em kiểm tra micro rồi thử lại nhé.'); return; }
+  const mime = recMime(); let mr; try { mr = new MediaRecorder(stream, Object.assign({ audioBitsPerSecond: 32000 }, mime ? { mimeType: mime } : {})); } catch (e) { mr = new MediaRecorder(stream); }
+  const c = rrCur = { rid, mr, stream, chunks: [], t0: Date.now(), mime: mr.mimeType || mime || 'audio/webm' };
+  mr.ondataavailable = e => { if (e.data && e.data.size) c.chunks.push(e.data); };
+  mr.onstop = () => { c.stream.getTracks().forEach(x => x.stop()); clearInterval(c.timer); c.dur = Math.round((Date.now() - c.t0) / 1000); c.blob = new Blob(c.chunks, { type: c.mime.split(';')[0] }); c.url = URL.createObjectURL(c.blob); c.mr = null; render(); };
+  mr.start(1000);
+  c.timer = setInterval(() => { const el = document.querySelector('[data-rr-time]'), s = (Date.now() - c.t0) / 1000; if (el) el.textContent = fmtDur(s); if (s >= RR_MAX) rrStop(); }, 250);
+  render();
+}
+function rrStop() { if (rrCur && rrCur.mr && rrCur.mr.state !== 'inactive') rrCur.mr.stop(); }
+function rrDiscard() { if (!rrCur) return; try { if (rrCur.mr && rrCur.mr.state !== 'inactive') { rrCur.mr.onstop = null; rrCur.mr.stop(); } } catch (e) { } try { rrCur.stream && rrCur.stream.getTracks().forEach(x => x.stop()); } catch (e) { } clearInterval(rrCur.timer); if (rrCur.url) URL.revokeObjectURL(rrCur.url); rrCur = null; }
+async function rrSend(rid) {
+  const c = rrCur; if (!c || c.rid !== rid || !c.blob || c.sending) return;
+  if (c.blob.size > 3600000) { toast('Bản ghi dài quá, em đọc gọn hơn nhé.'); return; }
+  c.sending = true; render();
+  const src = await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result)); fr.readAsDataURL(c.blob); });
+  try {
+    const { data, error } = await sb.rpc('student_rrec_save', { p_code: S.studentCode, p_id: uid('rr'), p_reading: rid, p_src: src.replace(/^data:([^;,]+)(;[^,]*)?;base64,/, (m, a) => 'data:' + a + ';base64,'), p_dur: c.dur || 0 });
+    if (error) throw error; if (!data) { toast('Chưa gửi được bản ghi. Em thử lại nhé.'); c.sending = false; render(); return; }
+    rrDiscard(); toast('📨 Đã gửi bản đọc cho cô!'); await rrList(rid, true);
+  } catch (e) { c.sending = false; toast(/function|schema cache/i.test((e && e.message) || '') ? 'Cô chưa bật tính năng ghi âm bài đọc.' : 'Mất kết nối, chưa gửi được. Em thử lại nhé.'); render(); }
+}
 /* ---- nghĩa tiếng Việt khi rê chuột / chạm vào từ ---- */
 let rdTipEl = null, rdTipFor = null, rdShowT = 0, rdHideT = 0;
 function rdTipBox() { if (!rdTipEl || !rdTipEl.isConnected) { rdTipEl = document.createElement('div'); rdTipEl.className = 'pv-tip rd-tip'; rdTipEl.hidden = true; document.body.appendChild(rdTipEl); } return rdTipEl; }
@@ -3994,7 +4116,7 @@ function rdShow(el, phrase, R0, artEl) {
   const canSave = !!(art && art.dataset.sid);
   t.innerHTML = '<div class="pv-tw"><b>' + esc(w) + '</b> <span class="pv-ipa"></span>' + (canSave ? '<button class="pv-star" data-rd="star" title="Lưu vào Ghi chú">☆</button>' : '') + '<button class="spk" data-rd="say" title="Nghe">' + ICON.sound + '</button></div>' +
     (g ? '<div class="pv-tg">📌 <b>' + esc(g.ph) + '</b>: ' + esc(g.mean) + '</div>' : '') + '<div class="pv-tm"><span class="muted">Đang tra nghĩa…</span></div>' +
-    (el ? '<button class="pv-tsb" data-rd="sent">🇻🇳 Dịch cả câu</button><div class="pv-ts" hidden></div>' : '');
+    (el ? '<div class="row" style="gap:6px;flex-wrap:wrap"><button class="pv-tsb" data-rd="sent">🇻🇳 Dịch cả câu</button><button class="pv-tsb" data-rd="from">🔊 Đọc từ câu này</button></div><div class="pv-ts" hidden></div>' : '');
   Object.assign(t, { _w: w, _g: g, _el: el, _art: art, _vi: '' });
   const R = R0 || el.getBoundingClientRect(); rdPlace(R);
   povTranslate(w).then(r => {
@@ -4037,6 +4159,7 @@ function rdTipInit() {
       e.preventDefault(); const t = rdTipEl, a = b.dataset.rd;
       if (a === 'say') speak(t._w);
       else if (a === 'star') rdStar(b);
+      else if (a === 'from') { const sEl = t._el && t._el.closest('.rd-s'), art = t._art; if (!sEl || !art) return; const ss = [...art.querySelectorAll('.rd-body:not(.rd-qs) .rd-s')], k = ss.indexOf(sEl); if (k < 0) rdSayOne(sEl.textContent.trim()); else rdTtsToggle(art.dataset.rid, k); }
       else if (a === 'sent') { const s = t._el && t._el.closest('.rd-s'), box = t.querySelector('.pv-ts'); if (!s || !box) return; b.disabled = true; box.hidden = false; box.innerHTML = '<span class="muted">Đang dịch…</span>'; povTranslate(s.textContent.trim()).then(r => { box.innerHTML = r ? esc(r.main) : '<span class="muted">Không dịch được.</span>'; if (t._el) rdPlace(t._el.getBoundingClientRect()); }); }
       return;
     }
@@ -5400,6 +5523,14 @@ document.addEventListener('click', async e => {
     /* portal */
     case 'ptab': await flushNote(); S.pTab = el.dataset.v; render(); break;
     case 'rdNew': rdModal(); break;
+    case 'rdTts': rdTtsToggle(id); break;
+    case 'rdTtsStop': rdTtsStop(); break;
+    case 'rrStart': await rrStart(id); break;
+    case 'rrStop': rrStop(); break;
+    case 'rrSend': await rrSend(id); break;
+    case 'rrRedo': rrDiscard(); render(); break;
+    case 'rrDel': { if (!(await confirmBox('Xoá bản đọc này? Cô sẽ không nghe được nữa.', 'Xoá', true))) break; const { data } = await sb.rpc('student_rrec_delete', { p_code: S.studentCode, p_id: id }); if (!data) toast('Chưa xoá được.'); await rrList(el.dataset.v, true); break; }
+    case 'rrTDel': { if (!(await confirmBox('Xoá bản đọc này của học sinh?', 'Xoá', true))) break; const { error } = await sb.from('docs').delete().match({ col: 'rrec', id }); if (error) toast('Chưa xoá được.'); await rrList(el.dataset.v, true); break; }
     case 'dcNew': dcModal(); break;
     case 'dcEdit': dcModal(id); break;
     case 'dcOpen': openDict(id); break;

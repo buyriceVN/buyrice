@@ -736,6 +736,44 @@ span.sch-c.busy{cursor:default}
 .tp-gin button{border:0;background:#f38bb0;color:#fff;border-radius:99px;padding:6px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .tp-cats{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.tp-cat input{display:none}.tp-cat span{display:inline-block;background:var(--cb);color:var(--cf);border-radius:99px;padding:5px 11px;font-size:13px;cursor:pointer;border:2px solid transparent}.tp-cat input:checked+span{border-color:var(--cf);font-weight:700}
 @media (max-width:900px){.tp{padding:16px 14px}.tp-top{grid-template-columns:1fr}.tp-week{grid-template-columns:repeat(7,78%)}.tp-legend{display:none}}
+
+/* ---- ✍️ Học dictation ---- */
+.dc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.dc-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column}
+.dc-th{aspect-ratio:16/9;background:#222 center/cover;position:relative}
+.dc-mins{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.7);color:#fff;font-size:12px;border-radius:6px;padding:2px 7px}
+.dc-pct{position:absolute;right:8px;top:8px;background:#d6402b;color:#fff;font-weight:700;font-size:13px;border-radius:99px;padding:2px 9px}
+.dc-cb{padding:12px 14px}.dc-ct{display:block;font-size:15.5px;margin-bottom:4px}
+.dc-bar{height:7px;background:#eee6da;border-radius:99px;overflow:hidden;margin:8px 0 5px}.dc-bar i{display:block;height:100%;background:linear-gradient(90deg,#2a9d6a,#5cc28d);border-radius:99px}
+.dc-st{display:inline-block;background:#f4efe6;border-radius:99px;padding:2px 9px;margin:2px 4px 2px 0}
+.dc-ov{position:fixed;inset:0;z-index:70;background:#f7f3ec;display:flex;flex-direction:column;overflow:auto}
+.dc-top{display:flex;align-items:center;gap:12px;padding:12px 20px;background:#fff;border-bottom:1px solid var(--line)}
+.dc-cnt{font-size:13.5px;color:#6b6257}.dc-x{border:0;background:#f1ebe2;border-radius:50%;width:34px;height:34px;font-size:15px;cursor:pointer}
+.dc-bar2{height:5px;background:#eadfcf}.dc-bar2 i{display:block;height:100%;width:0;background:#2a9d6a;transition:width .4s}
+.dc-main{display:grid;grid-template-columns:minmax(260px,380px) minmax(0,1fr);gap:24px;padding:22px 26px;max-width:1300px;width:100%;margin:0 auto;box-sizing:border-box}
+.dc-vid{position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#1d2230}
+.dc-vid iframe,#dcYT{position:absolute;inset:0;width:100%;height:100%}
+.dc-cover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#fff;font-weight:600;background:linear-gradient(135deg,#2f3c5c,#4a3560);z-index:2}
+.dc-ear{font-size:46px;animation:tpBob 2.4s ease-in-out infinite}
+.dc-ctl{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.dc-play{flex:1;min-width:170px;border:0;border-radius:14px;background:#d9622b;color:#fff;font:inherit;font-weight:700;font-size:16px;padding:12px;cursor:pointer}.dc-play.on{background:#b54d1d}
+.dc-rates{display:flex;gap:4px}.dc-rates button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 10px;font:inherit;font-size:13px;cursor:pointer}.dc-rates button.on{background:#2b2f3a;color:#fff;border-color:#2b2f3a}
+.dc-keys{font-size:12.5px;color:#8a8073;margin:10px 2px}
+.dc-dots{display:flex;flex-wrap:wrap;gap:5px;max-height:220px;overflow:auto;padding:2px}
+.dc-dots button{width:32px;height:28px;border-radius:8px;border:1px solid var(--line);background:#fff;font:inherit;font-size:12px;cursor:pointer;color:#6b6257}
+.dc-dots button.ok{background:#dff3e8;border-color:#a8dcbf;color:#1f7a4d}.dc-dots button.cur{outline:2px solid #d9622b;outline-offset:1px;font-weight:700}.dc-dots button:disabled{opacity:.35;cursor:not-allowed}
+.dc-right{min-width:0}
+.dc-q{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}.dc-n{font-size:22px;font-weight:800;color:#2b2f3a}.dc-okt{color:#1f7a4d;font-weight:600;font-size:14px}
+.dc-in{width:100%;box-sizing:border-box;font:inherit;font-size:20px;line-height:1.5;padding:14px 16px;border:2px solid #e2d6c4;border-radius:16px;background:#fff;resize:vertical;outline:none}
+.dc-in:focus{border-color:#d9622b;box-shadow:0 0 0 4px rgba(217,98,43,.12)}.dc-in.good{border-color:#2a9d6a;background:#f3fbf6}
+.dc-btns{display:flex;gap:8px;align-items:center;margin:12px 0}
+.dc-fb{font-size:18px;line-height:1.9}
+.dc-mask{background:#fff;border:1px dashed #e2d6c4;border-radius:14px;padding:12px 16px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:17px;letter-spacing:.5px;word-break:break-word}
+.dc-mask .ok{color:#1f7a4d;font-weight:700;font-family:inherit}.dc-mask .bad{color:#c0392b;text-decoration:line-through;font-weight:600}.dc-mask .nx{color:#d9622b;font-weight:700}.dc-mask .mk{color:#b9ad9c}
+.dc-bad{color:#a0461f;font-size:15px;margin-bottom:6px}.dc-hint{font-size:15px;margin-bottom:6px;background:#fff7df;border-radius:10px;padding:6px 12px}
+.dc-good{font-size:22px;font-weight:800;color:#1f7a4d}.dc-ans{font-size:20px;font-family:Georgia,serif;color:#22252b;margin:4px 0}.dc-vi{font-size:15px}
+.dc-nextb{margin-top:10px}.dc-fin{text-align:center;background:#fff;border-radius:18px;padding:22px;font-size:16px}.dc-fin b{font-size:22px;display:block;margin:6px 0}
+@media (max-width:820px){.dc-main{grid-template-columns:1fr;padding:14px}.dc-vid{max-width:420px}.dc-dots{max-height:110px}.dc-in{font-size:18px}}
 </style>
 </head>
 <body>
@@ -1494,7 +1532,7 @@ function avatarImg(a) { return avImgs[a.id] || (avImgs[a.id] = Object.assign(new
 const GS_POS = ['', 'noun (n.)', 'verb (v.)', 'adjective (adj.)', 'adverb (adv.)', 'phrasal verb', 'idiom', 'collocation', 'phrase'];
 function gameSets() {
   const weekly = { id: '__weekly', name: 'Từ của tuần', items: gameWords(), auto: true };
-  const rest = Object.entries(S.data.wordsets || {}).filter(([, v]) => v && v.kind !== 'pov').map(([id, v]) => ({ id, name: v.name || 'Folder', items: (v.items || []).filter(i => i && i.text), order: v.order || 0 }))
+  const rest = Object.entries(S.data.wordsets || {}).filter(([, v]) => v && v.kind !== 'pov' && v.kind !== 'dict').map(([id, v]) => ({ id, name: v.name || 'Folder', items: (v.items || []).filter(i => i && i.text), order: v.order || 0 }))
     .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
   return [weekly].concat(rest);
 }
@@ -3161,6 +3199,207 @@ function povTab(s) {
   povLoadSrv();
   return povProgress(ls, S.role === 'student' ? null : s && s.id).html + '<div class="small muted" style="margin:12px 2px">🎭 Em vào vai nhân vật trong video và trò chuyện với các nhân vật khác: họ nói (giọng thật trong clip gốc), em đọc to lời của mình. Có thêm 🗣 Shadowing. Nên đeo tai nghe.</div>' + povGrouped(ls, false, s && s.id);
 }
+/* ============ ✍️ Học dictation qua video YouTube ============
+   wordsets kind 'dict': { title, vid, level, segs:[{id,t,e,text}] }. Học sinh chỉ nghe (video bị che), gõ lại câu;
+   chỉ qua câu khi gõ đúng nội dung (bỏ qua dấu câu, viết hoa). Tiến độ lưu trên máy + gửi lên qua student_pov_save. */
+const dcLessons = () => Object.entries(S.data.wordsets || {}).filter(([, v]) => v && v.kind === 'dict').map(([id, v]) => Object.assign({}, v, { id }))
+  .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+const studentDict = () => dcLessons().filter(l => (l.segs || []).length && !l.hidden);
+function dcStore(lid) { try { const v = JSON.parse(lsGet('dc_' + lid) || '{}'); v.done = v.done || {}; v.tries = v.tries || {}; v.hints = v.hints || {}; return v; } catch (e) { return { done: {}, tries: {}, hints: {} }; } }
+const DC_ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+const DC_TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+function dcN2W(n) { n = +n; if (n < 20) return DC_ONES[n]; if (n < 100) return DC_TENS[Math.floor(n / 10)] + (n % 10 ? ' ' + DC_ONES[n % 10] : ''); if (n < 1000) return DC_ONES[Math.floor(n / 100)] + ' hundred' + (n % 100 ? ' ' + dcN2W(n % 100) : ''); return String(n); }
+const DC_SYN = { okay: 'ok', doctor: 'dr', mister: 'mr', percent: 'per cent', programme: 'program', behaviour: 'behavior', centimetres: 'centimeters', centimetre: 'centimeter', idealised: 'idealized', realise: 'realize', colour: 'color', favourite: 'favorite' };
+function dcNorm(s) {
+  let x = String(s || '').toLowerCase().replace(/[’‘`´]/g, "'").replace(/(\d),(\d)/g, '$1$2').replace(/\d+/g, m => ' ' + dcN2W(m) + ' ')
+    .replace(/[-–—_/]/g, ' ').replace(/'/g, '').replace(/[^a-z0-9\s]/g, ' ');
+  return x.split(/\s+/).filter(Boolean).flatMap(w => (DC_SYN[w] || w).split(' '));
+}
+/* từ gốc (giữ dấu câu) + số token chuẩn hoá của từng từ, để tô xanh phần đã đúng */
+const dcWords = text => String(text).split(/\s+/).filter(Boolean).map(w => ({ w, n: dcNorm(w).length }));
+function dcStats(L, lid) {
+  const st = dcStore(lid), segs = (L.segs || []).filter(x => x && x.text), done = segs.filter(x => st.done[x.id]).length;
+  let r = { n: segs.length, done, time: st.time || 0, tries: Object.values(st.tries).reduce((a, b) => a + b, 0), hints: Object.values(st.hints).reduce((a, b) => a + b, 0) };
+  if (S.role !== 'student') r = Object.assign(r, { done: 0, time: 0, tries: 0, hints: 0 });
+  return r;
+}
+const dcSrv = (lid, sid) => S.role === 'student' ? (S.povSrv || {})[lid] || null : Object.values(S.data.povp || {}).find(x => x && x.studentId === sid && x.lessonId === lid) || null;
+const dcSyncT = {};
+function dcSync(lid, now) {
+  if (S.role !== 'student' || !S.studentCode || S.mode !== 'cloud') return;
+  clearTimeout(dcSyncT[lid]);
+  const go = async () => { const L = (S.data.wordsets || {})[lid]; if (!L) return; const d = dcStats(L, lid); try { await sb.rpc('student_pov_save', { p_code: S.studentCode, p_lesson: lid, p_data: { kind: 'dict', done: d.done, n: d.n, tries: d.tries, hints: d.hints, time: d.time } }); } catch (e) { } };
+  if (now) go(); else dcSyncT[lid] = setTimeout(go, 2500);
+}
+const dcPct = (a, b) => b ? Math.round(a * 100 / b) : 0;
+const dcThumb = vid => 'https://i.ytimg.com/vi/' + encodeURIComponent(vid || '') + '/mqdefault.jpg';
+function dcCard(l, teacher, sid) {
+  const n = (l.segs || []).length; let d = dcStats(l, l.id);
+  const sv = !teacher ? dcSrv(l.id, sid) : null; if (sv) { d.done = Math.max(d.done, Math.min(n, +sv.done || 0)); d.time = Math.max(d.time, +sv.time || 0); }
+  const pct = dcPct(d.done, n), mins = Math.max(1, Math.round(((l.segs || []).slice(-1)[0] || {}).e / 60 || 1));
+  const prog = teacher ? Object.values(S.data.povp || {}).filter(x => x && x.lessonId === l.id && (S.data.students || {})[x.studentId]) : [];
+  return '<div class="dc-card"><div class="dc-th" style="background-image:url(' + esc(dcThumb(l.vid)) + ')"><span class="dc-mins">' + mins + ' phút · ' + n + ' câu</span>' + (!teacher && d.done ? '<span class="dc-pct">' + pct + '%</span>' : '') + '</div>' +
+    '<div class="dc-cb"><b class="dc-ct">' + esc(l.title || 'Bài dictation') + '</b>' + (l.level ? '<span class="tag">' + esc(l.level) + '</span>' : '') +
+    (!teacher ? '<div class="dc-bar"><i style="width:' + pct + '%"></i></div><div class="small muted">' + (d.done >= n && n ? '🏆 Hoàn thành ' + n + '/' + n + ' câu' : d.done ? 'Đã đúng ' + d.done + '/' + n + ' câu' : 'Chưa bắt đầu') + (d.time ? ' · ' + Math.max(1, Math.round(d.time / 60)) + ' phút' : '') + '</div>' : '') +
+    (teacher ? '<div class="small muted" style="margin-top:4px">' + (prog.length ? prog.map(p => '<span class="dc-st">' + esc((getStudent(p.studentId) || {}).name || '') + ' <b>' + dcPct(+p.done || 0, +p.n || n) + '%</b></span>').join('') : 'Chưa học sinh nào làm.') + '</div>' : '') +
+    '<div class="row" style="gap:6px;margin-top:10px"><button class="btn sm pri" data-act="dcOpen" data-id="' + esc(l.id) + '">' + (teacher ? '▶ Làm thử' : d.done >= n && n ? '🔁 Làm lại' : d.done ? '▶ Làm tiếp' : '▶ Bắt đầu') + '</button>' +
+    (teacher ? '<button class="btn sm" data-act="dcEdit" data-id="' + esc(l.id) + '">' + ICON.edit + 'Sửa</button><button class="btn sm ghost" data-act="dcDel" data-id="' + esc(l.id) + '">🗑</button>' : '') + '</div></div></div>';
+}
+function vDict() {
+  const ls = dcLessons();
+  return '<div class="head"><div><h1>✍️ Học dictation</h1><div class="sub">Học sinh nghe từng câu trong video YouTube (hình bị che, chỉ có tiếng) và gõ lại. Chỉ qua câu khi gõ đúng nội dung; không tính dấu câu và chữ hoa. Bài nằm ở tab <b>✍️ Dictation</b> của học sinh.</div></div><button class="btn pri" data-act="dcNew">' + ICON.plus + 'Bài mới</button></div>' +
+    (ls.length ? '<div class="dc-grid">' + ls.map(l => dcCard(l, true)).join('') + '</div>' : '<div class="card pad muted">Chưa có bài nào. Bấm “Bài mới”, dán link YouTube và lời thoại có mốc thời gian.</div>');
+}
+function dictTab(s) {
+  const ls = studentDict(); if (!ls.length) return '<div class="card pad muted">Chưa có bài dictation nào.</div>';
+  povLoadSrv();
+  return '<div class="small muted" style="margin:0 2px 12px">✍️ Em nghe từng câu rồi gõ lại. Gõ đúng nội dung mới qua câu tiếp theo; không cần đúng dấu câu hay chữ hoa. Mẹo: bấm <b>Ctrl</b> để nghe lại, <b>Enter</b> để kiểm tra.</div><div class="dc-grid">' + ls.map(l => dcCard(l, false, s && s.id)).join('') + '</div>';
+}
+const dcFmtT = t => { t = Math.max(0, +t || 0); const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1).replace(/\.0$/, ''); };
+const dcParseT = x => { if (!x) return null; const p = String(x).split(':').map(Number); return p.some(isNaN) ? null : p.reduce((a, b) => a * 60 + b, 0); };
+const dcVidOf = u => { const m = String(u || '').match(/(?:youtu\.be\/|v=|embed\/|shorts\/|live\/)([A-Za-z0-9_-]{11})/) || String(u || '').trim().match(/^([A-Za-z0-9_-]{11})$/); return m ? m[1] : ''; };
+function dcParseSegs(txt) {
+  const T = '(\\d+:\\d{1,2}(?::\\d{1,2})?(?:\\.\\d+)?|\\d+(?:\\.\\d+)?)', re = new RegExp('^\\s*\\[?' + T + '\\]?\\s*(?:[-–—>]+\\s*\\[?' + T + '\\]?)?\\s*\\|?\\s*(.*)$');
+  const out = []; let pend = null;
+  String(txt || '').split('\n').forEach(line => {
+    const l = line.trim(); if (!l) return; const m = l.match(re);
+    if (m && (m[1].includes(':') || m[2] || /\|/.test(l))) { pend = { t: dcParseT(m[1]), e: m[2] ? dcParseT(m[2]) : null, text: m[3].trim() }; out.push(pend); }
+    else if (pend) pend.text = (pend.text + ' ' + l).trim();
+  });
+  const segs = out.filter(x => x.text && x.t != null);
+  segs.forEach((x, i) => { if (x.e == null || x.e <= x.t) x.e = segs[i + 1] ? segs[i + 1].t : x.t + Math.max(2, x.text.split(/\s+/).length * 0.45); });
+  return segs;
+}
+function dcModal(id) {
+  const L = id ? (S.data.wordsets || {})[id] || {} : {};
+  const segTxt = (L.segs || []).map(x => dcFmtT(x.t) + ' - ' + dcFmtT(x.e) + ' | ' + x.text).join('\n');
+  const m = openModal(mHead(id ? 'Sửa bài dictation' : 'Bài dictation mới') + '<form id="dcf"><div class="mb">' +
+    '<label class="f"><span>Tên bài</span><input class="inp" name="title" required value="' + esc(L.title || '') + '" placeholder="VD: 6 Minute English – The benefits of doing nothing"></label>' +
+    '<div class="f2"><label class="f"><span>Link YouTube</span><input class="inp" name="yt" required value="' + esc(L.vid ? 'https://youtu.be/' + L.vid : '') + '" placeholder="https://youtu.be/…"></label>' +
+    '<label class="f"><span>Trình độ (không bắt buộc)</span><input class="inp" name="level" value="' + esc(L.level || '') + '" placeholder="VD: B1 · IELTS 5.5"></label></div>' +
+    '<label class="f"><span>Từng câu và mốc thời gian <span class="muted">· mỗi dòng: <code>0:09 - 0:13.4 | câu tiếng Anh</code>. Có thể dán transcript copy từ YouTube (dòng giờ rồi dòng chữ); thiếu giờ kết thúc thì lấy giờ của câu sau.</span></span><textarea class="inp" name="segs" rows="14" required style="font-family:ui-monospace,Menlo,monospace;font-size:13px">' + esc(segTxt) + '</textarea></label>' +
+    '<label class="row" style="gap:8px"><input type="checkbox" name="hidden"' + (L.hidden ? ' checked' : '') + '> Tạm ẩn với học sinh</label>' +
+    '</div><div class="mf"><span class="small muted grow" id="dcCount"></span><button type="button" class="btn" data-close>Huỷ</button><button class="btn pri">Lưu</button></div></form>', { size: 'wide', sticky: true });
+  const ta = m.querySelector('[name=segs]'), cnt = m.querySelector('#dcCount'), upd = () => { cnt.textContent = dcParseSegs(ta.value).length + ' câu'; };
+  ta.addEventListener('input', upd); upd();
+  m.querySelector('#dcf').onsubmit = async e => {
+    e.preventDefault(); const f = new FormData(e.target), vid = dcVidOf(f.get('yt')), segs = dcParseSegs(f.get('segs'));
+    if (!vid) { toast('Link YouTube chưa đúng.'); return; } if (!segs.length) { toast('Chưa đọc được câu nào. Kiểm tra định dạng mốc thời gian nhé.'); return; }
+    const old = {}; (L.segs || []).forEach(x => { old[x.text] = x.id; });
+    const nid = id || 'dict_' + uid('d'), now = new Date().toISOString();
+    const d = Object.assign({}, L, { kind: 'dict', name: '✍️ ' + String(f.get('title')).trim(), title: String(f.get('title')).trim(), vid, level: String(f.get('level') || '').trim(), hidden: !!f.get('hidden'),
+      segs: segs.map((x, i) => ({ id: old[x.text] || 'd' + uid('s').slice(-6) + i, t: Math.round(x.t * 100) / 100, e: Math.round(x.e * 100) / 100, text: x.text })), updatedAt: now });
+    if (!d.createdAt) d.createdAt = now; delete d.id;
+    closeModal(); await saveDoc('wordsets', nid, d); toast(id ? 'Đã lưu bài.' : 'Đã tạo bài ' + d.segs.length + ' câu.');
+  };
+}
+/* ---- trình làm bài (lớp phủ toàn màn hình) ---- */
+function openDict(lid) {
+  const L = (S.data.wordsets || {})[lid]; if (!L) return;
+  const segs = (L.segs || []).filter(x => x && x.text); if (!segs.length) { toast('Bài này chưa có câu nào.'); return; }
+  const st = dcStore(lid), save = () => { lsSet('dc_' + lid, JSON.stringify(st)); dcSync(lid); };
+  const firstTodo = () => { const k = segs.findIndex(x => !st.done[x.id]); return k < 0 ? segs.length : k; };
+  let i = Math.min(st.cur != null ? st.cur : firstTodo(), segs.length - 1); if (i > firstTodo()) i = firstTodo(); if (i >= segs.length) i = 0;
+  let rate = st.rate || 1, yt = null, ytReady = null, stopT = 0, plays = 0, hintN = 0, solved = false, t0 = Date.now(), fin = firstTodo() >= segs.length;
+  const ov = document.createElement('div'); ov.className = 'dc-ov';
+  ov.innerHTML = '<div class="dc-top"><b>✍️ ' + esc(L.title || 'Dictation') + '</b><span class="grow"></span><span class="dc-cnt"></span><button class="dc-x" data-dc="close" title="Đóng">✕</button></div>' +
+    '<div class="dc-bar2"><i></i></div><div class="dc-main"><div class="dc-left"><div class="dc-vid"><div id="dcYT"></div><div class="dc-cover"><div class="dc-ear">🎧</div><div>Chỉ nghe thôi nhé!</div></div></div>' +
+    '<div class="dc-ctl"><button class="dc-play" data-dc="play">▶ Nghe câu này</button><div class="dc-rates">' + [1, 0.75, 0.5].map(r => '<button data-dc="rate" data-v="' + r + '">' + r + 'x</button>').join('') + '</div></div>' +
+    '<div class="dc-keys">⌨️ <b>Ctrl</b> nghe lại · <b>Enter</b> kiểm tra</div><div class="dc-dots"></div></div>' +
+    '<div class="dc-right"><div class="dc-q"></div><textarea class="dc-in" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Gõ lại câu em vừa nghe…"></textarea>' +
+    '<div class="dc-btns"><button class="btn pri" data-dc="check">Kiểm tra ↵</button><button class="btn" data-dc="hint">💡 Gợi ý 1 từ</button><span class="grow"></span><button class="btn ghost" data-dc="prev">‹ Câu trước</button></div>' +
+    '<div class="dc-fb"></div></div></div>';
+  document.body.appendChild(ov); const prevOv = document.body.style.overflow; document.body.style.overflow = 'hidden';
+  const $ = s => ov.querySelector(s), $in = $('.dc-in'), $fb = $('.dc-fb');
+  const tick = setInterval(() => { if (document.hidden) return; st.time = (st.time || 0) + 5; lsSet('dc_' + lid, JSON.stringify(st)); }, 5000);
+  const getYT = () => ytReady || (ytReady = povYTApi().then(YT => new Promise((res, rej) => {
+    const to = setTimeout(() => rej(new Error('yt')), 15000);
+    yt = new YT.Player('dcYT', { videoId: L.vid, host: 'https://www.youtube-nocookie.com', playerVars: { playsinline: 1, rel: 0, modestbranding: 1, controls: 0, disablekb: 1, cc_load_policy: 0, iv_load_policy: 3, fs: 0, start: Math.floor(segs[0].t || 0) },
+      events: { onReady: () => { clearTimeout(to); try { yt.unloadModule && yt.unloadModule('captions'); } catch (e) { } res(yt); } } });
+  })).catch(e => { ytReady = null; throw e; }));
+  getYT().catch(() => { });
+  const play = async () => {
+    const s = segs[i]; clearInterval(stopT); const b = $('.dc-play'); b.classList.add('on'); b.textContent = '⏳ Đang tải…';
+    let p; try { p = await getYT(); } catch (e) { b.classList.remove('on'); b.textContent = '▶ Nghe câu này'; toast('Không tải được video. Kiểm tra mạng rồi thử lại nhé.'); return; }
+    try { p.setPlaybackRate(rate); p.unMute(); p.setVolume(100); p.seekTo(Math.max(0, s.t), true); p.playVideo(); } catch (e) { }
+    plays++; b.textContent = '🔊 Đang phát…';
+    stopT = setInterval(() => { let c = 0; try { c = p.getCurrentTime(); } catch (e) { } if (c >= s.e || c < s.t - 2.5) { try { p.pauseVideo(); } catch (e) { } clearInterval(stopT); b.classList.remove('on'); b.textContent = '🔁 Nghe lại (Ctrl)'; } }, 60);
+    setTimeout(() => $in.focus(), 30);
+  };
+  const exp = () => dcNorm(segs[i].text);
+  const maskW = w => w.replace(/[A-Za-z0-9]/g, '_');
+  const showMask = (k, got) => {   // k = số token đúng liên tiếp từ đầu
+    let used = 0, h = '', bad = false;
+    dcWords(segs[i].text).forEach(o => {
+      if (used + o.n <= k && !bad) { h += '<span class="ok">' + esc(o.w) + '</span> '; used += o.n; return; }
+      if (!bad && o.n) { bad = true; h += (got ? '<span class="bad">' + esc(got) + '</span> ' : '') + '<span class="nx">' + esc(maskW(o.w)) + '</span> '; used += o.n; return; }
+      h += '<span class="mk">' + esc(o.n ? maskW(o.w) : o.w) + '</span> ';
+    });
+    return h;
+  };
+  const draw = () => {
+    const done = segs.filter(x => st.done[x.id]).length, ft = firstTodo();
+    $('.dc-cnt').textContent = 'Câu ' + Math.min(i + 1, segs.length) + '/' + segs.length + ' · đúng ' + done;
+    $('.dc-bar2 i').style.width = dcPct(done, segs.length) + '%';
+    $('.dc-dots').innerHTML = segs.map((x, k) => '<button class="' + (st.done[x.id] ? 'ok' : '') + (k === i ? ' cur' : '') + '" data-dc="go" data-v="' + k + '"' + (k > ft ? ' disabled' : '') + ' title="Câu ' + (k + 1) + '">' + (k + 1) + '</button>').join('');
+    ov.querySelectorAll('.dc-rates button').forEach(b => b.classList.toggle('on', +b.dataset.v === rate));
+    $('[data-dc=prev]').disabled = i === 0;
+  };
+  const load = k => {
+    i = Math.max(0, Math.min(k, segs.length - 1)); st.cur = i; fin = false; save(); plays = 0; hintN = 0; solved = !!st.done[segs[i].id];
+    $('.dc-q').innerHTML = '<span class="dc-n">Câu ' + (i + 1) + '</span>' + (solved ? '<span class="dc-okt">✓ Em đã làm đúng câu này</span>' : '<span class="small muted">Nghe rồi gõ lại toàn bộ câu</span>');
+    $in.value = ''; $in.disabled = false; $in.classList.remove('good');
+    $fb.innerHTML = solved ? '<div class="dc-ans">' + esc(segs[i].text) + '</div>' : '<div class="dc-mask">' + showMask(0) + '</div>';
+    draw(); play();
+  };
+  const finish = () => {
+    const tries = Object.values(st.tries).reduce((a, b) => a + b, 0), hints = Object.values(st.hints).reduce((a, b) => a + b, 0);
+    $fb.innerHTML = '<div class="dc-fin">🏆 <b>Hoàn thành cả bài!</b><div>' + segs.length + ' câu · ' + tries + ' lần kiểm tra · ' + hints + ' gợi ý · ' + Math.max(1, Math.round((st.time || 0) / 60)) + ' phút</div><div class="row" style="justify-content:center;gap:8px;margin-top:10px"><button class="btn" data-dc="redo">🔁 Làm lại từ đầu</button><button class="btn pri" data-dc="close">Xong</button></div></div>';
+    fin = true; $in.disabled = true; povSfx('chase_win'); dcSync(lid, true);
+  };
+  const check = () => {
+    if (fin) return; if (solved) { next(); return; }
+    const want = exp(), got = dcNorm($in.value); if (!got.length) { $in.focus(); return; }
+    st.tries[segs[i].id] = (st.tries[segs[i].id] || 0) + 1;
+    let k = 0; while (k < want.length && k < got.length && want[k] === got[k]) k++;
+    if (k === want.length && got.length === want.length) {
+      solved = true; st.done[segs[i].id] = Date.now(); save(); povSfx('chase_collect');
+      $in.classList.add('good');
+      $fb.innerHTML = '<div class="dc-good">🎉 Chính xác!</div><div class="dc-ans">' + esc(segs[i].text) + '</div><div class="dc-vi small muted">…</div><div class="dc-nextb"><button class="btn pri" data-dc="next">' + (firstTodo() >= segs.length ? '🏆 Xem kết quả' : 'Câu tiếp ↵') + '</button></div>';
+      povTranslate(segs[i].text).then(r => { const v = $fb.querySelector('.dc-vi'); if (v) v.textContent = r && r.main ? '🇻🇳 ' + r.main : ''; });
+      draw(); return;
+    }
+    const extra = k === want.length && got.length > want.length;
+    $fb.innerHTML = '<div class="dc-bad">' + (extra ? '✋ Câu này ngắn hơn: em gõ thừa từ ở cuối.' : k ? '👍 Đúng ' + k + ' từ đầu. Từ tiếp theo chưa đúng, nghe lại đoạn đó nhé.' : '🤔 Chưa đúng ngay từ đầu. Nghe lại nhé!') + '</div><div class="dc-mask">' + showMask(k, extra ? null : (got[k] || '')) + '</div>';
+  };
+  const next = () => { const ft = firstTodo(); if (i < segs.length - 1 && i + 1 <= ft) load(i + 1); else if (ft < segs.length) load(ft); else if (!fin) finish(); };
+  const hint = () => {
+    if (solved) return; const want = exp(), got = dcNorm($in.value); let k = 0; while (k < want.length && k < got.length && want[k] === got[k]) k++;
+    if (k >= want.length) { check(); return; }
+    st.hints[segs[i].id] = (st.hints[segs[i].id] || 0) + 1; hintN++; save();
+    let used = 0, word = ''; for (const o of dcWords(segs[i].text)) { if (o.n && used + o.n > k) { word = o.w.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, ''); break; } used += o.n; }
+    $fb.innerHTML = '<div class="dc-hint">💡 Từ tiếp theo là: <b>' + esc(word) + '</b> <span class="small muted">(em vẫn phải tự gõ vào nhé)</span></div><div class="dc-mask">' + showMask(k) + '</div>';
+    $in.focus();
+  };
+  const close = () => { clearInterval(stopT); clearInterval(tick); try { yt && yt.destroy(); } catch (e) { } document.removeEventListener('keydown', onKey, true); document.removeEventListener('keyup', onKeyUp, true); ov.remove(); document.body.style.overflow = prevOv; dcSync(lid, true); render(); };
+  let ctrlOnly = false;
+  const onKey = e => {
+    if (!ov.isConnected) return;
+    if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+    if (e.key === 'Control') { ctrlOnly = true; return; } ctrlOnly = false;
+    if (e.key === 'Enter' && !e.shiftKey && (e.target === $in || e.target === document.body || ov.contains(e.target))) { e.preventDefault(); check(); }
+  };
+  const onKeyUp = e => { if (e.key === 'Control' && ctrlOnly) { ctrlOnly = false; play(); } };
+  document.addEventListener('keydown', onKey, true); document.addEventListener('keyup', onKeyUp, true);
+  ov.addEventListener('click', e => {
+    const b = e.target.closest('[data-dc]'); if (!b || b.disabled) return; const a = b.dataset.dc;
+    if (a === 'close') close(); else if (a === 'play') play(); else if (a === 'check') check(); else if (a === 'hint') hint(); else if (a === 'next') next();
+    else if (a === 'prev') load(i - 1); else if (a === 'go') load(+b.dataset.v);
+    else if (a === 'rate') { rate = +b.dataset.v; st.rate = rate; save(); draw(); play(); }
+    else if (a === 'redo') { st.done = {}; st.tries = {}; st.hints = {}; fin = false; save(); load(0); }
+  });
+  if (fin) { fin = false; i = segs.length - 1; draw(); $('.dc-q').innerHTML = '<span class="dc-n">Đã xong</span>'; finish(); } else load(i);
+}
 /* ---------- mẫu lộ trình ---------- */
 function ieltsTemplate() {
   const plan = {
@@ -3934,6 +4173,7 @@ function go(view, extra = {}) {
   else if (view === 'help') h = 'huong-dan';
   else if (view === 'weekly') h = 'tu-cua-tuan';
   else if (view === 'reading') h = 'weekly-reading';
+  else if (view === 'dict') h = 'hoc-dictation';
   else if (view === 'lessons') h = 'bai-giang';
   else if (view === 'game') h = 'tro-choi';
   else if (view === 'sounds') h = 'am-thanh-game';
@@ -3952,6 +4192,7 @@ function readHash() {
   else if (h === 'huong-dan') S.view = 'help';
   else if (h === 'tu-cua-tuan') S.view = 'weekly';
   else if (h === 'weekly-reading') S.view = 'reading';
+  else if (h === 'hoc-dictation') S.view = 'dict';
   else if (h === 'bai-giang') S.view = 'lessons';
   else if (h === 'tro-choi') S.view = 'game';
   else if (h === 'am-thanh-game') S.view = 'sounds';
@@ -4028,6 +4269,7 @@ function renderTeacher() {
   else if (S.view === 'help') main = vHelp();
   else if (S.view === 'weekly') main = vWeekly();
   else if (S.view === 'reading') main = vReading();
+  else if (S.view === 'dict') main = vDict();
   else if (S.view === 'lessons') main = vLessons();
   else if (S.view === 'game') main = vGame();
   else if (S.view === 'sounds') main = vSounds();
@@ -4041,7 +4283,7 @@ function renderTeacher() {
   return '<div class="topbar"><button data-act="side">' + ICON.menu + '</button><b>Sổ Lộ Trình</b></div>' +
     '<div class="app"><aside class="side ' + (S.sideOpen ? 'open' : '') + '">' +
     '<div class="brand"><div class="logo">' + ICON.map + '</div><div><b>Sổ Lộ Trình</b><small>Quản lý học sinh gia sư</small></div></div>' +
-    navBtn('overview', 'Tổng quan', ICON.home) + navBtn('lessons', 'Bài giảng', ICON.board, S.view === 'lesson') + navBtn('weekly', 'Từ của tuần', ICON.spark) + navBtn('reading', '📖 Weekly Reading', ICON.book) + navBtn('sched', 'Lịch dạy', ICON.cal) + navBtn('chunks', '🍂 IELTS Chunks', ICON.book) + navBtn('pov', '🎬 Shadowing POV', ICON.head) + navBtn('templates', 'Mẫu lộ trình', ICON.book) + navBtn('sounds', '🎵 Âm thanh game', ICON.head) + navBtn('help', 'Chia sẻ cho học sinh', ICON.share) +
+    navBtn('overview', 'Tổng quan', ICON.home) + navBtn('lessons', 'Bài giảng', ICON.board, S.view === 'lesson') + navBtn('weekly', 'Từ của tuần', ICON.spark) + navBtn('reading', '📖 Weekly Reading', ICON.book) + navBtn('sched', 'Lịch dạy', ICON.cal) + navBtn('chunks', '🍂 IELTS Chunks', ICON.book) + navBtn('pov', '🎬 Shadowing POV', ICON.head) + navBtn('dict', '✍️ Học dictation', ICON.edit) + navBtn('templates', 'Mẫu lộ trình', ICON.book) + navBtn('sounds', '🎵 Âm thanh game', ICON.head) + navBtn('help', 'Chia sẻ cho học sinh', ICON.share) +
     '<div class="sec"><span>Học sinh (' + studs.length + ')</span><button data-act="addStudent">+ Thêm</button></div>' +
     studs.map(s => '<button class="stu-link ' + (S.view === 'student' && S.sid === s.id ? 'on' : '') + '" data-act="openStudent" data-id="' + s.id + '"><span class="dot" style="background:' + esc(s.color) + '"></span><span class="nm">' + esc(s.name) + '</span><span class="pc">' + coverage(s).pct + '%</span></button>').join('') +
     (studs.length ? '' : '<div class="small" style="padding:4px 10px;color:#a09b8d">Chưa có học sinh.</div>') +
@@ -4498,6 +4740,8 @@ function renderPortal(previewSid) {
     body = schedTab(s, !!previewSid);
   } else if (S.pTab === 'ielts') {
     body = ieltsTab(s, !!previewSid);
+  } else if (S.pTab === 'dict') {
+    body = dictTab(s);
   } else if (S.pTab === 'pov') {
     body = povTab(s);
   } else if (S.pTab === 'lesson') {
@@ -4521,7 +4765,7 @@ function renderPortal(previewSid) {
   return '<div class="portal">' + pv + '<div class="p-top"><div class="phead">' + avatar(s, 52) + '<div class="grow"><h1>Chào ' + esc(s.name) + '!</h1><div class="muted">' + esc(s.goal || s.level || '') + '</div></div>' + (!previewSid ? '<button class="btn sm" data-act="logoutCode" title="Thoát / đổi mã">Thoát</button>' : '') + ring(cv.pct).replace('width="120" height="120"', 'width="86" height="86"').replace('class="ring"', 'class="ring" style="width:86px;height:86px"').replace('font-size:28px', '') + '</div>' +
     '<div class="p-strip">' + (S.pTab !== 'sched' && S.pTab !== 'game' ? schedBanner(s, !!previewSid) : '') + (S.pTab !== 'lesson' && S.pTab !== 'game' ? lessonTodayBanner(s) : '') + (S.pTab !== 'pov' && S.pTab !== 'game' ? povBanner(s) : '') + (S.pTab !== 'reading' && S.pTab !== 'game' ? readingBanner(s) : '') + '</div></div>' +
     (S.pTab !== 'weekly' && S.pTab !== 'game' ? weeklyHero() : '') +
-    '<div class="tabs">' + [['tasks', 'Bài tập', todo.length], ['sched', '📅 Lịch học']].concat(studentChunkSkills(s).length ? [['ielts', '🍂 IELTS']] : []).concat(studentPov(s).length ? [['pov', '🎭 Shadowing']] : []).concat([['lesson', 'Bài giảng'], ['weekly', 'Từ của tuần'], ['reading', '📖 Reading', rdUnread(s)], ['game', 'Trò chơi'], ['notes', 'Ghi chú'], ['roadmap', 'Lộ trình'], ['learned', 'Đã học']]).map(([k, l, c]) => '<button class="tab ' + (S.pTab === k ? 'on' : '') + '" data-act="ptab" data-v="' + k + '">' + l + (c ? '<span class="cnt">' + c + '</span>' : '') + '</button>').join('') + '</div><div class="p-body p-' + esc(S.pTab || 'tasks') + '">' + body + '</div>' +
+    '<div class="tabs">' + [['tasks', 'Bài tập', todo.length], ['sched', '📅 Lịch học']].concat(studentChunkSkills(s).length ? [['ielts', '🍂 IELTS']] : []).concat(studentPov(s).length ? [['pov', '🎭 Shadowing']] : []).concat(studentDict().length ? [['dict', '✍️ Dictation']] : []).concat([['lesson', 'Bài giảng'], ['weekly', 'Từ của tuần'], ['reading', '📖 Reading', rdUnread(s)], ['game', 'Trò chơi'], ['notes', 'Ghi chú'], ['roadmap', 'Lộ trình'], ['learned', 'Đã học']]).map(([k, l, c]) => '<button class="tab ' + (S.pTab === k ? 'on' : '') + '" data-act="ptab" data-v="' + k + '">' + l + (c ? '<span class="cnt">' + c + '</span>' : '') + '</button>').join('') + '</div><div class="p-body p-' + esc(S.pTab || 'tasks') + '">' + body + '</div>' +
     (!previewSid ? '<p class="small muted" style="margin-top:30px;text-align:center"><button class="btn ghost sm" data-act="logoutCode">Đổi mã học sinh</button></p>' : '') + '</div>';
 }
 function pTaskRow(t) {
@@ -5156,6 +5400,10 @@ document.addEventListener('click', async e => {
     /* portal */
     case 'ptab': await flushNote(); S.pTab = el.dataset.v; render(); break;
     case 'rdNew': rdModal(); break;
+    case 'dcNew': dcModal(); break;
+    case 'dcEdit': dcModal(id); break;
+    case 'dcOpen': openDict(id); break;
+    case 'dcDel': { const L = (S.data.wordsets || {})[id]; if (L && await confirmBox('Xoá bài dictation “' + (L.title || '') + '”?')) { await delDoc('wordsets', id); toast('Đã xoá bài.'); } break; }
     case 'rdAns': await rdSendAns(id, el.dataset.sid); break;
     case 'rdEdit': rdModal(id); break;
     case 'rdSel': S.rdSel = id; rdHide(); render(); { const a = document.querySelector('.rd-main'); if (a && a.getBoundingClientRect().top < 0) a.scrollIntoView({ behavior: 'smooth', block: 'start' }); } break;
